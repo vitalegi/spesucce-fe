@@ -125,4 +125,18 @@ describe('apiClient', () => {
       })
     })
   })
+
+  describe('given a plain text request', () => {
+    describe('when it is sent', () => {
+      it('then the text is sent as is with a text/plain content type', async () => {
+        useAuthStore().accessToken = 'valid-token'
+        stubFetch().mockResolvedValue(response(200))
+
+        await apiFetch('/api/boards/1/import/cosucce', { method: 'POST', text: 'a\tb' })
+
+        expect(sentOptions().body).toBe('a\tb')
+        expect(sentHeaders().get('Content-Type')).toBe('text/plain; charset=UTF-8')
+      })
+    })
+  })
 })

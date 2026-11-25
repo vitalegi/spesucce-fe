@@ -1,6 +1,6 @@
 # Spesucce — Contesto di lavoro per una nuova sessione
 
-> Aggiornato al 25/11/2026 (dopo BE-13…BE-18). Riassume decisioni, stato, convenzioni e indicazioni pratiche raccolte nelle sessioni
+> Aggiornato al 25/11/2026 (dopo BE-13…BE-18 e FE-08…FE-15). Riassume decisioni, stato, convenzioni e indicazioni pratiche raccolte nelle sessioni
 > precedenti. Le fonti più dettagliate restano i `CLAUDE.md` e le cartelle `docs/` dei due repository: in caso di
 > dubbio vince quanto scritto lì e nel codice.
 
@@ -141,25 +141,18 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
   BE-13 obiettivi, BE-14 stato obiettivi, BE-15 ricorrenze, BE-16 cashflow, BE-17 audit log, BE-18 import/export CSV.
   244 test verdi.
 - Frontend: FE-01 setup, FE-02 autenticazione, FE-03 layout e navigazione, FE-04 board e membri,
-  FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry. Ultimo commit frontend: `aa9c262`.
-  79 test verdi.
+  FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry, FE-08 operazioni in blocco,
+  FE-09 trasferimenti, FE-10 statistiche e grafici, FE-11 obiettivi, FE-12 ricorrenze, FE-13 cashflow,
+  FE-14 storico (audit log), FE-15 import/export CSV. 144 test verdi.
 - Documentazione `docs/` in entrambi i repository; CI GitHub Actions verde.
 
 ### Aperte (ordine di lavoro concordato: tutte, in ordine)
 | Backend | Frontend |
 |---|---|
-| #19 BE-19 Deploy | #8 FE-08 Operazioni in blocco (**prossima**) |
-| #20 BE-20 Archiviazione account/categorie | #9 FE-09 Trasferimenti |
-| #21 BE-21 Colore e icona | #10 FE-10 Statistiche e grafici |
-| #22 BE-22 Nome visualizzato | #11 FE-11 Obiettivi |
-| | #12 FE-12 Ricorrenze |
-| | #13 FE-13 Cashflow (entry spalmata su N mesi) |
-| | #14 FE-14 Audit log |
-| | #15 FE-15 Import/export CSV |
-| | #16 FE-16 Archiviazione |
-| | #17 FE-17 Colore e icona |
-| | #18 FE-18 Nome visualizzato |
-| | #19 FE-19 Coda offline (fase 2) |
+| #19 BE-19 Deploy | #16 FE-16 Archiviazione (dopo BE-20) |
+| #20 BE-20 Archiviazione account/categorie | #17 FE-17 Colore e icona (dopo BE-21) |
+| #21 BE-21 Colore e icona | #18 FE-18 Nome visualizzato (dopo BE-22) |
+| #22 BE-22 Nome visualizzato | #19 FE-19 Coda offline (fase 2) |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
 
@@ -173,8 +166,10 @@ ordinamento date/amount/description/tag, paginazione), `/entries/bulk-delete|bul
 (+ `occurrences`), `/cashflow`, `/audit`, `/export/*`, `/import/entries|transfers|cosucce|budget-buddy`. Dettagli nel `CLAUDE.md` e in `docs/flows.md` del backend.
 
 Frontend: login PKCE e sessione, selettore della board corrente, pagina Board (elenco e creazione), Impostazioni
-(Generale, Account con preferito, Categorie, Tag, Membri con link d'invito), Movimenti (tabella lazy con ricerca,
-filtri, ordinamento, dialog di inserimento/modifica, eliminazione).
+(Generale, Account con preferito, Categorie, Tag, Membri con link d'invito, Import/Export, Storico), Movimenti (tabella
+lazy con ricerca, filtri, ordinamento, operazioni in blocco, occorrenze delle ricorrenze, dialog con "spalma nel
+cashflow"), Ricorrenze, Trasferimenti, Statistiche (Andamento con grafici Chart.js e Cashflow), Obiettivi (saldo
+cumulato per account, stato del periodo, definizione).
 
 ## 8. Indicazioni pratiche per le sessioni cloud
 

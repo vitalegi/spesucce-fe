@@ -6,6 +6,7 @@ export function fakeResponse(status: number, body: unknown = {}): Response {
     status,
     ok: status >= 200 && status < 300,
     json: async () => body,
+    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
   } as unknown as Response
 }
 

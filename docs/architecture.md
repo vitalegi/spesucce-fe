@@ -24,7 +24,7 @@ flowchart TD
 | `components/` | componenti riutilizzabili, raggruppati per area (`board/`, `entry/`, `transfer/`, …) |
 | `stores/` | stato condiviso Pinia (sessione, board, anagrafiche) |
 | `api/` | funzioni tipizzate che chiamano il backend (una per endpoint); `query.ts` costruisce le query string |
-| `apiClient.ts` | `fetch` con header di autenticazione, refresh su 401, errori `ApiError` |
+| `apiClient.ts` | `fetch` con header di autenticazione, refresh su 401, errori `ApiError`; corpo JSON (`body`) o testo (`text`, `text/plain`) |
 | `composables/` | utilità senza stato: messaggi d'errore, formattazione, periodi delle statistiche (`period.ts`), azioni sulle anagrafiche |
 | `types/api.ts` | tipi delle risorse e delle richieste del backend |
 | `config.ts` | variabili d'ambiente Vite (Cognito, utente sandbox, licenza PrimeUI) |
@@ -46,7 +46,7 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/stats` | `stats` | `StatsView`: schede "Andamento" (periodo, totali, grafici, tabella per account) e "Cashflow" | sì |
 | `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi | sì |
-| `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri, Storico | sì |
+| `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri, Import/Export, Storico | sì |
 | altro | `not-found` | `NotFoundView` | no |
 
 La guardia globale (`router/index.ts`) al primo ingresso prova a rigenerare la sessione dal cookie di refresh, poi
@@ -83,6 +83,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi" |
 | `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite e tabella con netto e netto progressivo |
+| `csv/CsvPanel` | scheda "Import/Export": download CSV di movimenti e trasferimenti (tutti i membri); import per l'owner da testo incollato o file, nei formati Spesucce (movimenti/trasferimenti), cosucce e budget-buddy, con esito, righe scartate ed errori per riga |
 | `audit/AuditPanel` | storico delle modifiche (scheda "Storico" delle impostazioni, per tutti i membri): tabella paginata dal più recente con quando, chi, azione, tipo di elemento e riassunto; filtro per tipo di elemento |
 | `PeriodPicker` | tipo di periodo (mese, anno, 30/90 giorni, tutto) e navigazione avanti/indietro, `v-model` su un `Period` |
 | `goal/GoalStatusPanel` | saldo cumulato per account ("devi / ti devono / in pari"; il preferito per primo, evidenziato e in seconda persona) e tabella del periodo (speso, atteso, differenza), uscite senza obiettivo |
@@ -151,6 +152,15 @@ dall'istantanea salvata dal backend: per movimenti e ricorrenze data, importo co
 descrizione; per i trasferimenti "origine → destinazione" e importo; per anagrafiche e board il nome; per gli
 obiettivi l'ambito; per i membri lo username. I nomi di account e categorie sono quelli attuali delle anagrafiche
 ("?" se l'elemento è stato eliminato).
+
+### Import / export CSV
+L'export passa da `apiFetch` (serve l'header di autenticazione, quindi niente link diretto) e il testo si scarica con
+`composables/download.ts` (`<board>-movimenti.csv`, `<board>-trasferimenti.csv`). L'import manda il testo così com'è
+(`text/plain`) a `POST /import/<formato>`: il testo si incolla (es. righe copiate da un foglio di calcolo, separate da
+tab, come in cosucce) o si legge da un file. Il backend importa tutto o niente: con un 400 il pannello elenca le righe
+errate (`errors`) e conserva il testo per correggerlo; se va a buon fine mostra i conteggi, le righe scartate
+(`skipped`, es. importi negativi di cosucce) e ricarica le anagrafiche, perché account, categorie e tag mancanti sono
+stati creati.
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata

@@ -12,7 +12,10 @@ export class ApiError extends Error {
 
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   skipAuth?: boolean
+  /** serializzato in JSON */
   body?: unknown
+  /** inviato cosi' com'e' come text/plain (es. CSV da importare) */
+  text?: string
 }
 
 async function goToSessionExpired() {
@@ -23,7 +26,7 @@ async function goToSessionExpired() {
 /** fetch verso il backend con autenticazione e un tentativo di refresh su 401. */
 export async function apiFetch(url: string, options: RequestOptions = {}): Promise<Response> {
   const auth = useAuthStore()
-  const { skipAuth, body, ...init } = options
+  const { skipAuth, body, text, ...init } = options
 
   const doFetch = () => {
     const headers = new Headers(init.headers)
@@ -34,6 +37,9 @@ export async function apiFetch(url: string, options: RequestOptions = {}): Promi
     if (body !== undefined) {
       headers.set('Content-Type', 'application/json')
       payload = JSON.stringify(body)
+    } else if (text !== undefined) {
+      headers.set('Content-Type', 'text/plain; charset=UTF-8')
+      payload = text
     }
     return fetch(url, { ...init, headers, body: payload, credentials: 'include' })
   }
