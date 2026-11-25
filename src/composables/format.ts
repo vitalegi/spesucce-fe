@@ -1,6 +1,9 @@
-/** Importo formattato nella valuta della board, es. "1.250,50 €". */
+/**
+ * Importo formattato nella valuta della board, es. "1.500,00 €".
+ * `useGrouping: 'always'` forza il separatore delle migliaia anche con 4 cifre (l'italiano di default non lo mette).
+ */
 export function formatMoney(amount: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('it-IT', { style: 'currency', currency }).format(amount)
+  return new Intl.NumberFormat('it-IT', { style: 'currency', currency, useGrouping: 'always' }).format(amount)
 }
 
 /** Data ISO (yyyy-mm-dd) in formato italiano. */

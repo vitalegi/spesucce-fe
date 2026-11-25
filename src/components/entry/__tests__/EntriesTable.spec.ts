@@ -87,7 +87,7 @@ describe('EntriesTable', () => {
         expect(text).toContain('Spesa')
         expect(text).toContain('vacanza')
         expect(text).toMatch(/-42,50\s€/)
-        expect(text).toMatch(/\+?1500,00\s€/)
+        expect(text).toMatch(/1\.500,00\s€/)
       })
     })
 
