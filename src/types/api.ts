@@ -257,3 +257,33 @@ export interface CashflowPoint {
   expense: number
   net: number
 }
+
+export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE'
+export type AuditEntityType =
+  'BOARD' | 'MEMBER' | 'ACCOUNT' | 'CATEGORY' | 'TAG' | 'ENTRY' | 'TRANSFER' | 'RECURRENCE' | 'GOAL'
+
+/** Modifica registrata: `data` e' l'elemento dopo la modifica (o prima dell'eliminazione), come dalle API. */
+export interface AuditLog {
+  id: number
+  createdAt: string
+  user: string | null
+  entityType: AuditEntityType
+  entityId: number
+  action: AuditAction
+  data: Record<string, unknown>
+}
+
+export interface AuditQuery {
+  entityType?: AuditEntityType
+  entityId?: number
+  action?: AuditAction
+  page?: number
+  size?: number
+}
+
+export interface AuditPage {
+  items: AuditLog[]
+  total: number
+  page: number
+  size: number
+}

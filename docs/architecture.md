@@ -46,7 +46,7 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/stats` | `stats` | `StatsView`: schede "Andamento" (periodo, totali, grafici, tabella per account) e "Cashflow" | sì |
 | `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi | sì |
-| `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri | sì |
+| `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri, Storico | sì |
 | altro | `not-found` | `NotFoundView` | no |
 
 La guardia globale (`router/index.ts`) al primo ingresso prova a rigenerare la sessione dal cookie di refresh, poi
@@ -83,6 +83,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi" |
 | `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite e tabella con netto e netto progressivo |
+| `audit/AuditPanel` | storico delle modifiche (scheda "Storico" delle impostazioni, per tutti i membri): tabella paginata dal più recente con quando, chi, azione, tipo di elemento e riassunto; filtro per tipo di elemento |
 | `PeriodPicker` | tipo di periodo (mese, anno, 30/90 giorni, tutto) e navigazione avanti/indietro, `v-model` su un `Period` |
 | `goal/GoalStatusPanel` | saldo cumulato per account ("devi / ti devono / in pari"; il preferito per primo, evidenziato e in seconda persona) e tabella del periodo (speso, atteso, differenza), uscite senza obiettivo |
 | `goal/GoalsPanel` | elenco degli obiettivi (ambito, validità, quote); l'owner crea, modifica, elimina |
@@ -143,6 +144,13 @@ l'anno intero (`from` = 1/1, `to` = 31/12, quindi include anche le occorrenze fu
 netto progressivo (`cashflow/cashflowData.ts`). Le schede di `StatsView` montano il pannello solo quando sono attive;
 il grafico del cashflow è senza animazione perché nasce mentre la scheda non è ancora visibile (con l'animazione
 Chart.js calcolerebbe le barre senza disegnarle).
+
+### Storico (audit log)
+`AuditPanel` legge `GET /audit` pagina per pagina. Il riassunto di ogni riga (`audit/auditFormat.ts`) si ricava
+dall'istantanea salvata dal backend: per movimenti e ricorrenze data, importo con segno, categoria, account e
+descrizione; per i trasferimenti "origine → destinazione" e importo; per anagrafiche e board il nome; per gli
+obiettivi l'ambito; per i membri lo username. I nomi di account e categorie sono quelli attuali delle anagrafiche
+("?" se l'elemento è stato eliminato).
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata

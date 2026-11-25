@@ -11,6 +11,7 @@ import MembersPanel from '@/components/board/MembersPanel.vue'
 import AccountsPanel from '@/components/board/AccountsPanel.vue'
 import CategoriesPanel from '@/components/board/CategoriesPanel.vue'
 import TagsPanel from '@/components/board/TagsPanel.vue'
+import AuditPanel from '@/components/audit/AuditPanel.vue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 
@@ -32,6 +33,7 @@ watch(boardId, (id) => void registry.ensureLoaded(id), { immediate: true })
         <Tab value="categories">Categorie</Tab>
         <Tab value="tags">Tag</Tab>
         <Tab value="members">Membri</Tab>
+        <Tab value="audit">Storico</Tab>
       </TabList>
       <TabPanels>
         <TabPanel value="general"
@@ -41,6 +43,7 @@ watch(boardId, (id) => void registry.ensureLoaded(id), { immediate: true })
         <TabPanel value="categories"><CategoriesPanel /></TabPanel>
         <TabPanel value="tags"><TagsPanel /></TabPanel>
         <TabPanel value="members"><MembersPanel :key="boardId" :board-id="boardId" /></TabPanel>
+        <TabPanel value="audit"><AuditPanel :key="boardId" /></TabPanel>
       </TabPanels>
     </Tabs>
   </section>
