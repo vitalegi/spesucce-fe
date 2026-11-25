@@ -1,22 +1,26 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import App from '../App.vue'
 import { createAppRouter } from '../router'
+import { useAuthStore } from '../stores/auth'
 
 describe('App', () => {
   describe('given the application mounted on the root path', () => {
     let wrapper: VueWrapper
 
     beforeEach(async () => {
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      vi.spyOn(useAuthStore(), 'refresh').mockResolvedValue(false)
       const router = createAppRouter(createMemoryHistory())
       await router.push('/')
       await router.isReady()
 
       wrapper = mount(App, {
-        global: { plugins: [createPinia(), router, PrimeVue] },
+        global: { plugins: [pinia, router, PrimeVue] },
       })
     })
 

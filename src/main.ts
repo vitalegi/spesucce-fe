@@ -8,6 +8,7 @@ import Aura from '@primeuix/themes/aura'
 
 import App from './App.vue'
 import router from './router'
+import { useAuthStore } from './stores/auth'
 
 const app = createApp(App)
 
@@ -18,6 +19,8 @@ app.use(PrimeVue, {
     preset: Aura,
   },
 })
+
+useAuthStore().startProactiveRefresh()
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

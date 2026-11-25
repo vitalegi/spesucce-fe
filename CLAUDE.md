@@ -16,6 +16,14 @@ Frontend di Spesucce (spese personali e condivise), PWA. Backend: `vitalegi/spes
 - **Nuove librerie: chiedere prima** di aggiungerle a `package.json`.
 - Branch principale: `main`.
 
+## Autenticazione
+- Login PKCE sulla Hosted UI Cognito (`stores/auth.ts`), callback su `/callback`, refresh token in cookie httpOnly
+  gestito dal backend; `apiClient.ts` aggiunge gli header e ritenta una volta dopo un refresh su 401.
+- Variabili in `.env.local` (vedi `.env.example`).
+- **Login simulato (solo sandbox di Claude):** `VITE_SANDBOX_USER=<sub>` con il backend avviato in profilo `sandbox`;
+  le chiamate portano l'header `X-Sandbox-User`.
+- Nei test: `stubFetch()` / `fakeResponse()` da `src/test/http.ts` (mock tipizzati, richiesti da oxlint).
+
 ## Comandi
 - `pnpm dev` (proxy `/api` verso `http://localhost:8080`)
 - `pnpm exec vitest run`, `pnpm lint`, `pnpm format`, `pnpm build` (include type-check)
