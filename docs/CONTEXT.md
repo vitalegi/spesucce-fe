@@ -1,6 +1,6 @@
 # Spesucce — Contesto di lavoro per una nuova sessione
 
-> Aggiornato al 25/11/2026. Riassume decisioni, stato, convenzioni e indicazioni pratiche raccolte nelle sessioni
+> Aggiornato al 25/11/2026 (dopo BE-13…BE-18). Riassume decisioni, stato, convenzioni e indicazioni pratiche raccolte nelle sessioni
 > precedenti. Le fonti più dettagliate restano i `CLAUDE.md` e le cartelle `docs/` dei due repository: in caso di
 > dubbio vince quanto scritto lì e nel codice.
 
@@ -61,7 +61,7 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 - Parametri sempre `#{...}`; `${...}` solo per testo SQL interno (proprietà di `<include>`) o valori da whitelist
   (es. `EntrySort` per l'ORDER BY), mai input dell'utente.
 - Righe DB: classi Lombok `@Data`; richieste: `record` validati con Bean Validation.
-- Migrazioni Flyway `V0.0.<n>__descrizione.sql`; l'ultima è `V0.0.10__transfers.sql`. Non modificare migrazioni già
+- Migrazioni Flyway `V0.0.<n>__descrizione.sql`; l'ultima è `V0.0.14__audit_log.sql`. Non modificare migrazioni già
   scritte: aggiungerne di nuove.
 - Importi `NUMERIC(19,6)`, `BigDecimal`, validazione `@Digits(integer = 13, fraction = 6)`, sempre > 0: il segno di
   una entry dipende dal tipo della categoria.
@@ -107,24 +107,27 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
   (inserisce/modifica entry e trasferimenti su tutti gli account). Inviti via link monouso valido 7 giorni.
 - Cancellazione board logica, eliminazione definitiva dopo 30 giorni (all'avvio dell'app). Account con entry o
   trasferimenti e categorie con entry non sono cancellabili (409).
-- **Obiettivi** (BE-13/14, da implementare):
+- **Obiettivi** (BE-13/14, implementati: vedi `docs/flows.md` del backend):
   - percentuale per account, per intervallo di **date esatte** (es. 5/12/2026–25/12/2026, estremi inclusi);
   - un obiettivo **senza date vale sempre** (default) e cede a quelli con intervallo;
   - globali o per categoria; un obiettivo di categoria deve esistere per **tutti** gli account e vince sul globale;
   - calcolati sulle uscite nette a livello di board (modello B); il cashflow non entra negli obiettivi;
   - **saldo cumulato** per account dall'inizio della board (speso − atteso), mostrato come "gli altri ti devono X /
     devi Y / sei in pari" (come cosucce).
-- **Ricorrenze** (BE-15): settimanali/mensili, data fine opzionale, occorrenze calcolate al volo (niente job né tabella
-  di eccezioni); modifica "applica a tutte" o "solo questa e le future" (chiude la ricorrenza e ne crea una nuova).
+- **Ricorrenze** (BE-15, implementate): settimanali/mensili, data fine opzionale, occorrenze calcolate al volo (niente job né tabella
+  di eccezioni); modifica "applica a tutte" o "solo questa e le future" (chiude la ricorrenza e ne crea una nuova). Le occorrenze contano come entry in elenco movimenti (fino a `to`
+  o a oggi), saldi, statistiche e obiettivi.
+- **Cashflow** (BE-16, implementato): una entry esistente si spalma su N mesi (`cashflowMonths`, 2–120) nella sola
+  vista `/cashflow`; statistiche e obiettivi usano l'importo intero.
+- **Audit log** (BE-17, implementato): ogni scrittura registra autore, azione e istantanea JSON; leggibile dai membri.
 - **Archiviazione** (BE-20/FE-16): flag su account e categorie, nascosti nei menu ma visibili in storico, filtri e
   statistiche; eliminazione possibile solo senza movimenti.
-- **Import** (BE-18): importer dedicati per cosucce (TSV incollato o CSV; username → account persona; categoria testo →
+- **Import** (BE-18, implementato; il backup JSON di budget-buddy non è supportato): importer dedicati per cosucce (TSV incollato o CSV; username → account persona; categoria testo →
   categoria creata al volo) e budget-buddy (CSV `date;debit account;credit account;category;amount;currency;description`
   o backup JSON; solo addebito = uscita, solo accredito = entrata, entrambi = trasferimento senza categoria).
   Gli importi negativi di cosucce si analizzano in migrazione: attesi come trasferimenti.
 
 ### Decisioni aperte
-- Cashflow (BE-16/FE-13): lo split parte da una entry esistente spalmata su N mesi o è una definizione a parte?
 - Dove/come mostrare lo stato degli obiettivi nelle board multi-utente (FE-11): ipotesi per account, visibile a tutti,
   evidenziando l'account preferito.
 - Valuta: sulla board (attuale) o EUR fisso.
@@ -134,8 +137,9 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 
 ### Completate
 - Backend: BE-01 setup, BE-02 autenticazione, BE-03 utenti, BE-04 board, BE-05 inviti e membri, BE-06 account,
-  BE-07 categorie, BE-08 tag, BE-09 entry, BE-10 operazioni in blocco, BE-11 trasferimenti, BE-12 saldi e statistiche.
-  Ultimo commit backend: `93c2468`. 144 test verdi.
+  BE-07 categorie, BE-08 tag, BE-09 entry, BE-10 operazioni in blocco, BE-11 trasferimenti, BE-12 saldi e statistiche,
+  BE-13 obiettivi, BE-14 stato obiettivi, BE-15 ricorrenze, BE-16 cashflow, BE-17 audit log, BE-18 import/export CSV.
+  244 test verdi.
 - Frontend: FE-01 setup, FE-02 autenticazione, FE-03 layout e navigazione, FE-04 board e membri,
   FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry. Ultimo commit frontend: `aa9c262`.
   79 test verdi.
@@ -144,28 +148,20 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 ### Aperte (ordine di lavoro concordato: tutte, in ordine)
 | Backend | Frontend |
 |---|---|
-| #13 BE-13 Obiettivi: definizione (**prossima**) | #8 FE-08 Operazioni in blocco |
-| #14 BE-14 Obiettivi: stato | #9 FE-09 Trasferimenti |
-| #15 BE-15 Ricorrenze entrate/uscite | #10 FE-10 Statistiche e grafici |
-| #16 BE-16 Cashflow (decisione aperta) | #11 FE-11 Obiettivi |
-| #17 BE-17 Audit log | #12 FE-12 Ricorrenze |
-| #18 BE-18 Import/export CSV | #13 FE-13 Cashflow (decisione aperta) |
-| #19 BE-19 Deploy | #14 FE-14 Audit log |
-| #20 BE-20 Archiviazione account/categorie | #15 FE-15 Import/export CSV |
-| #21 BE-21 Colore e icona | #16 FE-16 Archiviazione |
-| #22 BE-22 Nome visualizzato | #17 FE-17 Colore e icona |
+| #19 BE-19 Deploy | #8 FE-08 Operazioni in blocco (**prossima**) |
+| #20 BE-20 Archiviazione account/categorie | #9 FE-09 Trasferimenti |
+| #21 BE-21 Colore e icona | #10 FE-10 Statistiche e grafici |
+| #22 BE-22 Nome visualizzato | #11 FE-11 Obiettivi |
+| | #12 FE-12 Ricorrenze |
+| | #13 FE-13 Cashflow (entry spalmata su N mesi) |
+| | #14 FE-14 Audit log |
+| | #15 FE-15 Import/export CSV |
+| | #16 FE-16 Archiviazione |
+| | #17 FE-17 Colore e icona |
 | | #18 FE-18 Nome visualizzato |
 | | #19 FE-19 Coda offline (fase 2) |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
-
-### Proposta di design per BE-13 (non ancora implementata, da confermare se serve)
-- Tabelle `goal` (board, `category_id` null = globale, `valid_from`/`valid_to` entrambi null = default oppure entrambi
-  valorizzati con from ≤ to) e `goal_share` (goal, account, percentuale `NUMERIC`).
-- Una quota per **ogni** account della board, somma 100% (tolleranza 0,01); account creati dopo valgono 0%.
-- Nello stesso ambito niente intervalli sovrapposti e al massimo un default (409).
-- Precedenza per una data: categoria con intervallo > default di categoria > globale con intervallo > default globale.
-- API: `GET/POST /boards/{id}/goals`, `PUT/DELETE .../{goalId}` (owner), `GET .../goals/applicable?date&categoryId`.
 
 ## 7. Funzionalità implementate (API e UI)
 
@@ -173,7 +169,8 @@ Backend (prefisso `/api` lato frontend, rimosso dal proxy):
 `/auth/*`, `/users/me`, `/boards` (CRUD, ruoli), `/boards/{id}/invites`, `/invites/{token}/accept`,
 `/boards/{id}/members`, `/accounts`, `/favourite-account`, `/categories`, `/tags`, `/entries` (ricerca con filtri,
 ordinamento date/amount/description/tag, paginazione), `/entries/bulk-delete|bulk-update`, `/transfers`,
-`/balances`, `/stats/summary|trend|balance-trend`. Dettagli nel `CLAUDE.md` e in `docs/flows.md` del backend.
+`/balances`, `/stats/summary|trend|balance-trend`, `/goals` (+ `applicable`, `status`), `/recurrences`
+(+ `occurrences`), `/cashflow`, `/audit`, `/export/*`, `/import/entries|transfers|cosucce|budget-buddy`. Dettagli nel `CLAUDE.md` e in `docs/flows.md` del backend.
 
 Frontend: login PKCE e sessione, selettore della board corrente, pagina Board (elenco e creazione), Impostazioni
 (Generale, Account con preferito, Categorie, Tag, Membri con link d'invito), Movimenti (tabella lazy con ricerca,
