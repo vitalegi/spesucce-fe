@@ -100,3 +100,40 @@ export interface EntryPage {
   page: number
   size: number
 }
+
+export interface Transfer {
+  id: number
+  boardId: number
+  date: string
+  fromAccountId: number
+  toAccountId: number
+  amount: number
+  description: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedBy: string | null
+  updatedAt: string
+}
+
+export interface TransferRequest {
+  date: string
+  fromAccountId: number
+  toAccountId: number
+  amount: number
+  description: string | null
+}
+
+export interface TransferQuery {
+  accountId?: number
+  from?: string
+  to?: string
+  page?: number
+  size?: number
+}
+
+export interface TransferPage {
+  items: Transfer[]
+  total: number
+  page: number
+  size: number
+}

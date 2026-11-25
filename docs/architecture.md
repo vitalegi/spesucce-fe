@@ -21,9 +21,9 @@ flowchart TD
 | Cartella | Ruolo |
 |---|---|
 | `views/` | pagine associate alle rotte; orchestrano componenti e store |
-| `components/` | componenti riutilizzabili, raggruppati per area (`board/`, `entry/`) |
+| `components/` | componenti riutilizzabili, raggruppati per area (`board/`, `entry/`, `transfer/`, …) |
 | `stores/` | stato condiviso Pinia (sessione, board, anagrafiche) |
-| `api/` | funzioni tipizzate che chiamano il backend (una per endpoint) |
+| `api/` | funzioni tipizzate che chiamano il backend (una per endpoint); `query.ts` costruisce le query string |
 | `apiClient.ts` | `fetch` con header di autenticazione, refresh su 401, errori `ApiError` |
 | `composables/` | utilità senza stato: messaggi d'errore, formattazione, azioni sulle anagrafiche |
 | `types/api.ts` | tipi delle risorse e delle richieste del backend |
@@ -42,6 +42,7 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/session-expired` | `session-expired` | `SessionExpiredView` | no |
 | `/boards` | `boards` | `BoardsView`: elenco e creazione board | sì |
 | `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti e dialog di inserimento/modifica | sì |
+| `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri | sì |
 | altro | `not-found` | `NotFoundView` | no |
 
@@ -63,7 +64,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | Componente | Cosa fa |
 |---|---|
-| `App.vue` | barra con voci Movimenti / Impostazioni / Board, `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
+| `App.vue` | barra con voci Movimenti / Trasferimenti / Impostazioni / Board, `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
 | `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
 | `board/BoardGeneralPanel` | nome, valuta, cancellazione board (owner) |
 | `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
@@ -73,6 +74,9 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `board/EditableNameRow` | riga con rinomina inline ed eliminazione (usata dai pannelli anagrafiche) |
 | `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag |
 | `entry/EntriesTable` | DataTable lazy: ricerca con debounce, filtri tag/account/categoria, ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione; selezione multipla con barra delle operazioni in blocco; occorrenze delle ricorrenze marcate con l'icona ⟳ |
+
+| `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione |
+| `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
 
 I componenti mostrano le azioni da owner solo se `boards.isOwner`; il backend applica comunque i permessi.
 
@@ -93,6 +97,11 @@ messaggi italiani.
 ### Inserimento di un movimento
 `EntriesView` apre `EntryFormDialog`; il form parte come uscita di oggi sull'account preferito
 (`entryForm.emptyForm`). Al salvataggio si crea o modifica l'entry e la tabella si ricarica dalla prima pagina.
+
+### Trasferimenti
+`TransfersView` apre `TransferFormDialog`; il form (`transfer/transferForm.ts`) parte da oggi con l'account preferito
+come origine ed è completo solo con due account diversi e un importo positivo. Al salvataggio la tabella si ricarica
+dalla prima pagina. I trasferimenti non hanno categoria (modello B: contano solo nelle uscite nette per account).
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata

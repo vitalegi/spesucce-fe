@@ -1,19 +1,11 @@
 import { apiFetchJson } from '@/apiClient'
+import { queryString } from './query'
 import type { Entry, EntryPage, EntryQuery, EntryRequest } from '@/types/api'
 
 const base = (boardId: number) => `/api/boards/${boardId}/entries`
 
 /** Query string della ricerca: i tag sono ripetuti (tagIds=1&tagIds=2), i campi vuoti omessi. */
-export function entryQueryString(query: EntryQuery): string {
-  const params = new URLSearchParams()
-  for (const [key, value] of Object.entries(query)) {
-    if (value === undefined || value === null || value === '') continue
-    if (Array.isArray(value)) value.forEach((v) => params.append(key, String(v)))
-    else params.set(key, String(value))
-  }
-  const qs = params.toString()
-  return qs ? `?${qs}` : ''
-}
+export const entryQueryString = (query: EntryQuery) => queryString(query)
 
 export const entriesApi = {
   search: (boardId: number, query: EntryQuery = {}) =>

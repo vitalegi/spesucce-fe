@@ -42,6 +42,11 @@ const items = computed(() => {
       command: () => router.push({ name: 'entries', params: { boardId } }),
     },
     {
+      label: 'Trasferimenti',
+      icon: 'pi pi-arrow-right-arrow-left',
+      command: () => router.push({ name: 'transfers', params: { boardId } }),
+    },
+    {
       label: 'Impostazioni',
       icon: 'pi pi-cog',
       command: () => router.push({ name: 'board-settings', params: { boardId } }),
