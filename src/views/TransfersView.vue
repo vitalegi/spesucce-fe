@@ -41,7 +41,13 @@ function onSaved() {
   <section data-testid="transfers-view">
     <div class="header">
       <h1>Trasferimenti · {{ boards.currentBoard?.name }}</h1>
-      <Button label="Nuovo" icon="pi pi-plus" data-testid="new-transfer" @click="openNew" />
+      <Button
+        label="Nuovo"
+        icon="pi pi-plus"
+        class="fab-mobile"
+        data-testid="new-transfer"
+        @click="openNew"
+      />
     </div>
     <TransfersTable
       v-if="registry.boardId === boardId"

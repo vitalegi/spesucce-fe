@@ -1,3 +1,13 @@
+:root {
+  --bottom-nav-height: 3.5rem;
+}
+
+html {
+  /* iOS non ingrandisce il testo in orizzontale */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   font-family:
@@ -6,8 +16,77 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #app {
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* niente ritardo del doppio tocco sui controlli */
+a,
+button,
+input,
+select,
+textarea,
+[role='button'],
+[role='option'] {
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  h1 {
+    font-size: 1.5rem;
+    margin: 0.5rem 0 0.75rem;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  /* dialog: occupano quasi tutto lo schermo e scorrono dentro, anche con la tastiera aperta */
+  .p-dialog {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem);
+  }
+
+  /* pulsante principale ("Nuovo") fisso in basso a destra, sopra la barra di navigazione */
+  .fab-mobile.p-button {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem);
+    z-index: 901;
+    border-radius: 999px;
+    padding: 0.85rem 1.25rem;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+  }
+
+  /* colonne alternative: su mobile una riga compatta al posto delle colonne */
+  .desktop-col {
+    display: none !important;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-col {
+    display: none !important;
+  }
+}
+
+/* touch: testo dei campi a 16px (sotto, Safari iOS ingrandisce la pagina al focus) e bersagli piu' grandi */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  .p-inputtext,
+  .p-select-label,
+  .p-multiselect-label,
+  .p-datepicker-input {
+    font-size: 16px !important;
+  }
+
+  .p-button.p-button-icon-only {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
 }

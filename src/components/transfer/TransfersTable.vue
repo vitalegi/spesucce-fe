@@ -117,19 +117,38 @@ defineExpose({ accountId, reload, remove })
     @row-click="(e) => emit('edit', e.data as Transfer)"
   >
     <template #empty>Nessun trasferimento.</template>
-    <Column header="Data">
+    <Column header="Trasferimento" class="mobile-col" header-class="mobile-col">
+      <template #body="{ data }">
+        <div class="compact">
+          <div class="compact-main">
+            <span class="compact-title"
+              >{{ registry.accountName(data.fromAccountId) }} →
+              {{ registry.accountName(data.toAccountId) }}</span
+            >
+            <span class="compact-amount">{{
+              formatMoney(data.amount, boards.currentBoard?.currency)
+            }}</span>
+          </div>
+          <div class="compact-details">
+            {{ formatDate(data.date)
+            }}<template v-if="data.description"> · {{ data.description }}</template>
+          </div>
+        </div>
+      </template>
+    </Column>
+    <Column header="Data" class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">{{ formatDate(data.date) }}</template>
     </Column>
-    <Column header="Da">
+    <Column header="Da" class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">{{ registry.accountName(data.fromAccountId) }}</template>
     </Column>
-    <Column header="A">
+    <Column header="A" class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">{{ registry.accountName(data.toAccountId) }}</template>
     </Column>
-    <Column header="Descrizione">
+    <Column header="Descrizione" class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">{{ data.description ?? '—' }}</template>
     </Column>
-    <Column header="Importo" class="amount-col">
+    <Column header="Importo" class="amount-col desktop-col" header-class="amount-col desktop-col">
       <template #body="{ data }">{{
         formatMoney(data.amount, boards.currentBoard?.currency)
       }}</template>
@@ -155,6 +174,26 @@ defineExpose({ accountId, reload, remove })
   flex-wrap: wrap;
   gap: 0.5rem;
   margin: 1rem 0;
+}
+
+.compact-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.compact-title {
+  font-weight: 600;
+}
+
+.compact-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-details {
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
 }
 
 :deep(.amount-col) {

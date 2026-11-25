@@ -60,7 +60,7 @@ function onSaved() {
   <section data-testid="recurrences-view">
     <div class="header">
       <h1>Ricorrenze · {{ boards.currentBoard?.name }}</h1>
-      <Button label="Nuova" icon="pi pi-plus" @click="open(null)" />
+      <Button label="Nuova" icon="pi pi-plus" class="fab-mobile" @click="open(null)" />
     </div>
     <p class="hint">
       Le occorrenze non si salvano: compaiono tra i movimenti, nei saldi, nelle statistiche e negli
@@ -75,19 +75,32 @@ function onSaved() {
       @row-click="(e) => open(e.data as Recurrence)"
     >
       <template #empty>Nessuna ricorrenza.</template>
-      <Column header="Descrizione">
+      <Column header="Ricorrenza" class="mobile-col" header-class="mobile-col">
+        <template #body="{ data }">
+          <div class="compact-main">
+            <strong>{{ data.description ?? registry.categoryName(data.categoryId) }}</strong>
+            <span class="nowrap">{{
+              formatMoney(signedAmount(data), boards.currentBoard?.currency)
+            }}</span>
+          </div>
+          <div class="compact-details">
+            {{ describeRecurrence(data) }} · {{ registry.accountName(data.accountId) }}
+          </div>
+        </template>
+      </Column>
+      <Column header="Descrizione" class="desktop-col" header-class="desktop-col">
         <template #body="{ data }">{{ data.description ?? '—' }}</template>
       </Column>
-      <Column header="Quando">
+      <Column header="Quando" class="desktop-col" header-class="desktop-col">
         <template #body="{ data }">{{ describeRecurrence(data) }}</template>
       </Column>
-      <Column header="Categoria">
+      <Column header="Categoria" class="desktop-col" header-class="desktop-col">
         <template #body="{ data }">{{ registry.categoryName(data.categoryId) }}</template>
       </Column>
-      <Column header="Account">
+      <Column header="Account" class="desktop-col" header-class="desktop-col">
         <template #body="{ data }">{{ registry.accountName(data.accountId) }}</template>
       </Column>
-      <Column header="Importo" class="amount-col">
+      <Column header="Importo" class="amount-col desktop-col" header-class="amount-col desktop-col">
         <template #body="{ data }">{{
           formatMoney(signedAmount(data), boards.currentBoard?.currency)
         }}</template>
@@ -114,6 +127,21 @@ function onSaved() {
 .hint {
   color: var(--p-text-muted-color);
   font-size: 0.9rem;
+}
+
+.compact-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.compact-details {
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
 }
 
 :deep(.amount-col) {

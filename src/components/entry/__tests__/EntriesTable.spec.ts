@@ -104,6 +104,18 @@ describe('EntriesTable', () => {
       })
     })
 
+    describe('when the compact (mobile) row is rendered', () => {
+      it('then it shows description, signed amount and date with category and account', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        const rows = wrapper.findAll('[data-testid="entry-compact"]')
+        expect(rows).toHaveLength(2)
+        expect(rows[0]!.find('.compact-amount').text()).toMatch(/^-42,50\s€$/)
+        expect(rows[0]!.find('.compact-details').text()).toBe('20/11/2026 · Spesa · Intesa')
+      })
+    })
+
     describe('when a search is typed', () => {
       it('then the entries are searched by description', async () => {
         const wrapper = mountWithApp(EntriesTable, { pinia })

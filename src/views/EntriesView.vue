@@ -82,7 +82,13 @@ function onSaved() {
           data-testid="new-recurrence"
           @click="openNewRecurrence"
         />
-        <Button label="Nuovo" icon="pi pi-plus" data-testid="new-entry" @click="openNew" />
+        <Button
+          label="Nuovo"
+          icon="pi pi-plus"
+          class="fab-mobile"
+          data-testid="new-entry"
+          @click="openNew"
+        />
       </div>
     </div>
     <EntriesTable

@@ -67,7 +67,9 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | Componente | Cosa fa |
 |---|---|
-| `App.vue` | barra con voci Movimenti / Trasferimenti / Statistiche / Obiettivi / Impostazioni / Board, `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
+| `navigation.ts` | sezioni di una board (`boardSections`) e sezione attiva per rotta (`activeSection`), usate dal menu desktop e dalla barra in basso |
+| `BottomNav` | su schermi ≤ 768px: barra fissa in basso con le cinque sezioni della board (Ricorrenze conta come Movimenti), con margine per la safe area di iOS |
+| `App.vue` | barra con voci Movimenti / Trasferimenti / Statistiche / Obiettivi / Impostazioni / Board (su mobile solo titolo, board, icona Board e logout; le sezioni passano a `BottomNav`), `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
 | `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
 | `board/BoardGeneralPanel` | nome, valuta, cancellazione board (owner) |
 | `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
@@ -161,6 +163,20 @@ tab, come in cosucce) o si legge da un file. Il backend importa tutto o niente: 
 errate (`errors`) e conserva il testo per correggerlo; se va a buon fine mostra i conteggi, le righe scartate
 (`skipped`, es. importi negativi di cosucce) e ricarica le anagrafiche, perché account, categorie e tag mancanti sono
 stati creati.
+
+### Mobile (Safari e Chrome su iOS)
+L'app è pensata anche per l'uso da telefono e come PWA installata (`viewport-fit=cover`, `apple-mobile-web-app-*`).
+Le regole globali sono in `assets/main.css`, la soglia è 768px:
+- navigazione: sezioni nella barra in basso (`BottomNav`), barra in alto fissa con margine per la safe area;
+- il pulsante principale delle pagine ("Nuovo" in Movimenti, Trasferimenti e Ricorrenze, classe `fab-mobile`) diventa
+  un pulsante flottante sopra la barra in basso; il contenuto ha un margine inferiore per non finirci sotto;
+- tabelle di movimenti, trasferimenti e ricorrenze: su mobile le colonne (`desktop-col`) lasciano il posto a una riga
+  compatta (`mobile-col`: descrizione e importo, sotto data · categoria · account); le altre tabelle scorrono in
+  orizzontale dentro un contenitore, mai la pagina;
+- con puntatore touch i campi hanno testo a 16px (sotto, Safari ingrandisce la pagina al focus) e i pulsanti solo
+  icona sono almeno 44×44px; `touch-action: manipulation` toglie il ritardo del doppio tocco;
+- dialog alti al massimo lo schermo dinamico (`100dvh`) meno le safe area, con scorrimento interno;
+- selettore di periodo a tutta larghezza senza a capo, riquadri delle statistiche su una riga.
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata

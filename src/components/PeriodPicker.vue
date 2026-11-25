@@ -63,6 +63,30 @@ function shift(step: number) {
   margin: 1rem 0;
 }
 
+.period :deep(.p-togglebutton) {
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .period {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .period :deep(.p-selectbutton) {
+    display: flex;
+  }
+
+  .period :deep(.p-togglebutton) {
+    flex: 1;
+    padding-inline: 0.25rem;
+  }
+
+  .nav {
+    justify-content: space-between;
+  }
+}
+
 .nav {
   display: flex;
   align-items: center;

@@ -171,6 +171,14 @@ function onRowClick(entry: Entry) {
   else if (entry.recurrenceId !== null) emit('editOccurrence', entry.recurrenceId, entry.date)
 }
 
+/** Riga compatta (mobile): data · categoria · account */
+const details = (entry: Entry) =>
+  [
+    formatDate(entry.date),
+    registry.categoryName(entry.categoryId),
+    registry.accountName(entry.accountId),
+  ].join(' · ')
+
 const money = (entry: Entry) => formatMoney(signedAmount(entry), boards.currentBoard?.currency)
 
 defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowClick })
@@ -290,10 +298,37 @@ defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowC
   >
     <template #empty>Nessun movimento.</template>
     <Column selection-mode="multiple" header-style="width: 3rem" />
-    <Column field="date" header="Data" sortable>
+    <Column header="Movimento" class="mobile-col" header-class="mobile-col">
+      <template #body="{ data }">
+        <div class="compact" data-testid="entry-compact">
+          <div class="compact-main">
+            <span class="compact-title">
+              <i
+                v-if="data.recurrenceId !== null"
+                class="pi pi-replay recurring"
+                title="Occorrenza di una ricorrenza"
+              />
+              {{ data.description ?? registry.categoryName(data.categoryId) }}
+            </span>
+            <span
+              :class="['compact-amount', data.categoryType === 'EXPENSE' ? 'expense' : 'income']"
+              >{{ money(data) }}</span
+            >
+          </div>
+          <div class="compact-details">{{ details(data) }}</div>
+        </div>
+      </template>
+    </Column>
+    <Column field="date" header="Data" sortable class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">{{ formatDate(data.date) }}</template>
     </Column>
-    <Column field="description" header="Descrizione" sortable>
+    <Column
+      field="description"
+      header="Descrizione"
+      sortable
+      class="desktop-col"
+      header-class="desktop-col"
+    >
       <template #body="{ data }">
         <i
           v-if="data.recurrenceId !== null"
@@ -304,13 +339,13 @@ defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowC
         {{ data.description ?? '—' }}
       </template>
     </Column>
-    <Column header="Categoria">
+    <Column header="Categoria" class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">{{ registry.categoryName(data.categoryId) }}</template>
     </Column>
-    <Column header="Account">
+    <Column header="Account" class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">{{ registry.accountName(data.accountId) }}</template>
     </Column>
-    <Column field="tag" header="Tag" sortable>
+    <Column field="tag" header="Tag" sortable class="desktop-col" header-class="desktop-col">
       <template #body="{ data }">
         <span class="tags">
           <Tag
@@ -322,7 +357,13 @@ defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowC
         </span>
       </template>
     </Column>
-    <Column field="amount" header="Importo" sortable class="amount-col">
+    <Column
+      field="amount"
+      header="Importo"
+      sortable
+      class="amount-col desktop-col"
+      header-class="amount-col desktop-col"
+    >
       <template #body="{ data }">
         <span :class="data.categoryType === 'EXPENSE' ? 'expense' : 'income'">{{
           money(data)
@@ -372,6 +413,34 @@ defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowC
   font-size: 0.8rem;
   margin-right: 0.25rem;
   color: var(--p-primary-color);
+}
+
+.compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.compact-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.compact-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compact-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-details {
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
 }
 
 .tags {

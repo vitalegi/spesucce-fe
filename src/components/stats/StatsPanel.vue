@@ -240,6 +240,21 @@ defineExpose({ shift, setKind, period })
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 768px) {
+  .tiles {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+
+  .tile {
+    padding: 0.5rem 0.6rem;
+  }
+
+  .tile-value {
+    font-size: 0.95rem;
+  }
+}
+
 .charts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
