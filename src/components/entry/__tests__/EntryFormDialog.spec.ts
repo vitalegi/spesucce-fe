@@ -1,0 +1,112 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import EntryFormDialog from '../EntryFormDialog.vue'
+import { entriesApi } from '@/api/entries'
+import { useBoardsStore } from '@/stores/boards'
+import { useRegistryStore } from '@/stores/registry'
+import { mountWithApp } from '@/test/mount'
+import type { Entry, EntryRequest } from '@/types/api'
+
+vi.mock('@/api/entries', () => ({
+  entriesApi: {
+    create: vi.fn<(b: number, r: EntryRequest) => Promise<Entry>>(),
+    update: vi.fn<(b: number, id: number, r: EntryRequest) => Promise<Entry>>(),
+  },
+}))
+
+const SAVED: Entry = {
+  id: 33,
+  boardId: 1,
+  date: '2026-11-25',
+  accountId: 2,
+  categoryId: 5,
+  categoryType: 'EXPENSE',
+  amount: 10,
+  description: null,
+  tagIds: [],
+  createdBy: 'g',
+  createdAt: '',
+  updatedBy: 'g',
+  updatedAt: '',
+}
+
+describe('EntryFormDialog', () => {
+  let pinia: Pinia
+
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    const boards = useBoardsStore()
+    boards.boards = [{ id: 1, name: 'Casa', currency: 'EUR', role: 'MEMBER', createdAt: '' }]
+    boards.currentBoardId = 1
+    const registry = useRegistryStore()
+    registry.boardId = 1
+    registry.accounts = [
+      { id: 1, boardId: 1, name: 'Intesa', initialBalance: 0 },
+      { id: 2, boardId: 1, name: 'Contanti', initialBalance: 0 },
+    ]
+    registry.categories = [{ id: 5, boardId: 1, name: 'Spesa', type: 'EXPENSE' }]
+    registry.favouriteAccountId = 2
+    vi.mocked(entriesApi.create).mockReset().mockResolvedValue(SAVED)
+    vi.mocked(entriesApi.update).mockReset().mockResolvedValue(SAVED)
+  })
+
+  describe('given a new entry dialog', () => {
+    describe('when a complete form is saved', () => {
+      it('then the entry is created on the favourite account and the saved event is emitted', async () => {
+        const wrapper = mountWithApp(EntryFormDialog, {
+          pinia,
+          props: { visible: true, entry: null },
+        })
+        wrapper.vm.form.categoryId = 5
+        wrapper.vm.form.amount = 10
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(entriesApi.create).toHaveBeenCalledWith(
+          1,
+          expect.objectContaining({ accountId: 2, categoryId: 5, amount: 10 }),
+        )
+        expect(wrapper.emitted('saved')?.[0]).toEqual([SAVED])
+        expect(wrapper.emitted('update:visible')?.[0]).toEqual([false])
+      })
+    })
+
+    describe('when an incomplete form is saved', () => {
+      it('then nothing is sent', async () => {
+        const wrapper = mountWithApp(EntryFormDialog, {
+          pinia,
+          props: { visible: true, entry: null },
+        })
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(entriesApi.create).not.toHaveBeenCalled()
+      })
+    })
+  })
+
+  describe('given an existing entry', () => {
+    describe('when the dialog is saved', () => {
+      it('then the entry is updated', async () => {
+        const wrapper = mountWithApp(EntryFormDialog, {
+          pinia,
+          props: { visible: true, entry: SAVED },
+        })
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(entriesApi.update).toHaveBeenCalledWith(
+          1,
+          33,
+          expect.objectContaining({ amount: 10 }),
+        )
+        expect(entriesApi.create).not.toHaveBeenCalled()
+      })
+    })
+  })
+})
