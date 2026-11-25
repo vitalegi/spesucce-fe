@@ -137,3 +137,41 @@ export interface TransferPage {
   page: number
   size: number
 }
+
+export type Granularity = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR'
+
+export interface CategoryTotal {
+  categoryId: number
+  categoryType: CategoryType
+  total: number
+}
+
+/** Movimenti di un account: netExpense = uscite + trasferimenti in uscita - trasferimenti in entrata. */
+export interface AccountTotal {
+  accountId: number
+  income: number
+  expense: number
+  transfersIn: number
+  transfersOut: number
+  netExpense: number
+}
+
+export interface Summary {
+  income: number
+  expense: number
+  net: number
+  byCategory: CategoryTotal[]
+  byAccount: AccountTotal[]
+}
+
+export interface TrendPoint {
+  periodStart: string
+  income: number
+  expense: number
+}
+
+export interface AccountBalance {
+  date: string
+  accountId: number
+  balance: number
+}

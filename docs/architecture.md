@@ -25,7 +25,7 @@ flowchart TD
 | `stores/` | stato condiviso Pinia (sessione, board, anagrafiche) |
 | `api/` | funzioni tipizzate che chiamano il backend (una per endpoint); `query.ts` costruisce le query string |
 | `apiClient.ts` | `fetch` con header di autenticazione, refresh su 401, errori `ApiError` |
-| `composables/` | utilità senza stato: messaggi d'errore, formattazione, azioni sulle anagrafiche |
+| `composables/` | utilità senza stato: messaggi d'errore, formattazione, periodi delle statistiche (`period.ts`), azioni sulle anagrafiche |
 | `types/api.ts` | tipi delle risorse e delle richieste del backend |
 | `config.ts` | variabili d'ambiente Vite (Cognito, utente sandbox, licenza PrimeUI) |
 
@@ -43,6 +43,7 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/boards` | `boards` | `BoardsView`: elenco e creazione board | sì |
 | `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
+| `/boards/:boardId/stats` | `stats` | `StatsView`: periodo, totali, grafici e tabella per account | sì |
 | `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri | sì |
 | altro | `not-found` | `NotFoundView` | no |
 
@@ -64,7 +65,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | Componente | Cosa fa |
 |---|---|
-| `App.vue` | barra con voci Movimenti / Trasferimenti / Impostazioni / Board, `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
+| `App.vue` | barra con voci Movimenti / Trasferimenti / Statistiche / Impostazioni / Board, `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
 | `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
 | `board/BoardGeneralPanel` | nome, valuta, cancellazione board (owner) |
 | `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
@@ -77,6 +78,8 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione |
 | `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
+
+| `stats/StatsPanel` | selettore di periodo (mese, anno, 30/90 giorni, tutto) con navigazione avanti/indietro, riquadri entrate/uscite/netto, grafici (uscite per categoria, entrate e uscite nel tempo, saldo per account) e tabella per account (saldo, entrate, uscite, trasferimenti, uscite nette) |
 
 I componenti mostrano le azioni da owner solo se `boards.isOwner`; il backend applica comunque i permessi.
 
@@ -102,6 +105,19 @@ messaggi italiani.
 `TransfersView` apre `TransferFormDialog`; il form (`transfer/transferForm.ts`) parte da oggi con l'account preferito
 come origine ed è completo solo con due account diversi e un importo positivo. Al salvataggio la tabella si ricarica
 dalla prima pagina. I trasferimenti non hanno categoria (modello B: contano solo nelle uscite nette per account).
+
+### Statistiche
+`StatsPanel` parte dal mese corrente. Il periodo (`composables/period.ts`) dà l'intervallo e la granularità dei
+grafici: giorni per mese e 30 giorni, settimane per 90 giorni, mesi per anno e "tutto". Per ogni cambio di periodo
+si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla fine del periodo, `stats/trend`
+e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici partono dalla data del primo movimento
+(`statsApi.firstDate`: prima entry in ordine di data) fino a oggi.
+
+I grafici usano Chart.js tramite il componente `Chart` di PrimeVue; i dati si preparano in funzioni pure
+(`stats/chartData.ts`). Colori dalla palette categorica di riferimento (`SERIES`, validata per il daltonismo), assegnati
+in ordine fisso: entrate = serie 1, uscite = serie 2, saldi = un colore per account nell'ordine delle anagrafiche (al
+massimo 8 linee, gli altri account restano nella tabella). Le uscite per categoria sono barre orizzontali di un solo
+colore, ordinate dalla maggiore; legenda solo con più serie, importi in valuta su assi e tooltip.
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata

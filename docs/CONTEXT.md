@@ -27,7 +27,7 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 
 | Livello | Tecnologia |
 |---|---|
-| Frontend | Vue 3.5 + TypeScript + Vite (pnpm), PrimeVue 5 (tema Aura), Pinia, Vue Router, Vitest; grafici con **Chart.js** tramite il componente `Chart` di PrimeVue (approvato, non ancora installato: arriva con FE-10) |
+| Frontend | Vue 3.5 + TypeScript + Vite (pnpm), PrimeVue 5 (tema Aura), Pinia, Vue Router, Vitest; grafici con **Chart.js** tramite il componente `Chart` di PrimeVue (installato con FE-10) |
 | Auth | AWS Cognito: Hosted UI + PKCE; token validati dal backend via OIDC |
 | Backend | Quarkus 3.40.1, Java 21, **MyBatis con mapper XML** (`quarkus-mybatis` 3.0.0), Flyway, Hibernate Validator, Lombok; test con JUnit, RestAssured, AssertJ |
 | DB | PostgreSQL 18 (sul Raspberry è già installato) |

@@ -1,0 +1,115 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import StatsPanel from '../StatsPanel.vue'
+import { statsApi } from '@/api/stats'
+import { useBoardsStore } from '@/stores/boards'
+import { useRegistryStore } from '@/stores/registry'
+import { mountWithApp } from '@/test/mount'
+import type { AccountBalance, Granularity, Summary, TrendPoint } from '@/types/api'
+
+vi.mock('@/api/stats', () => ({
+  statsApi: {
+    summary: vi.fn<(b: number, from?: string, to?: string) => Promise<Summary>>(),
+    balances: vi.fn<(b: number, date?: string) => Promise<AccountBalance[]>>(),
+    trend: vi.fn<(b: number, from: string, to: string, g: Granularity) => Promise<TrendPoint[]>>(),
+    balanceTrend:
+      vi.fn<(b: number, from: string, to: string, g: Granularity) => Promise<AccountBalance[]>>(),
+    firstDate: vi.fn<(b: number) => Promise<string | null>>(),
+  },
+}))
+
+const SUMMARY: Summary = {
+  income: 2000,
+  expense: 1250,
+  net: 750,
+  byCategory: [{ categoryId: 5, categoryType: 'EXPENSE', total: 1250 }],
+  byAccount: [
+    {
+      accountId: 1,
+      income: 2000,
+      expense: 1250,
+      transfersIn: 0,
+      transfersOut: 100,
+      netExpense: 1350,
+    },
+  ],
+}
+
+describe('StatsPanel', () => {
+  let pinia: Pinia
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 25, 12))
+    pinia = createPinia()
+    setActivePinia(pinia)
+    const boards = useBoardsStore()
+    boards.boards = [{ id: 1, name: 'Casa', currency: 'EUR', role: 'MEMBER', createdAt: '' }]
+    boards.currentBoardId = 1
+    const registry = useRegistryStore()
+    registry.boardId = 1
+    registry.accounts = [{ id: 1, boardId: 1, name: 'Intesa', initialBalance: 0 }]
+    registry.categories = [{ id: 5, boardId: 1, name: 'Spesa', type: 'EXPENSE' }]
+    vi.mocked(statsApi.summary).mockReset().mockResolvedValue(SUMMARY)
+    vi.mocked(statsApi.balances)
+      .mockReset()
+      .mockResolvedValue([{ date: '2026-11-30', accountId: 1, balance: 4321 }])
+    vi.mocked(statsApi.trend).mockReset().mockResolvedValue([])
+    vi.mocked(statsApi.balanceTrend).mockReset().mockResolvedValue([])
+    vi.mocked(statsApi.firstDate).mockReset().mockResolvedValue('2025-03-10')
+  })
+
+  afterEach(() => vi.useRealTimers())
+
+  const mount = () => mountWithApp(StatsPanel, { pinia, stubs: { Chart: true } })
+
+  describe('given the default period', () => {
+    describe('when the panel is shown', () => {
+      it('then the current month is loaded and totals and balances are shown', async () => {
+        const wrapper = mount()
+        await flushPromises()
+
+        expect(statsApi.summary).toHaveBeenCalledWith(1, '2026-11-01', '2026-11-30')
+        expect(statsApi.trend).toHaveBeenCalledWith(1, '2026-11-01', '2026-11-30', 'DAY')
+        expect(statsApi.balances).toHaveBeenCalledWith(1, '2026-11-30')
+        const text = wrapper.text()
+        expect(text).toContain('novembre 2026')
+        expect(text).toMatch(/2\.000,00\s€/)
+        expect(text).toMatch(/1\.250,00\s€/)
+        expect(text).toMatch(/4\.321,00\s€/)
+        expect(text).toMatch(/1\.350,00\s€/)
+      })
+    })
+  })
+
+  describe('given the month period', () => {
+    describe('when going to the previous period', () => {
+      it('then the previous month is loaded', async () => {
+        const wrapper = mount()
+        await flushPromises()
+
+        wrapper.vm.shift(-1)
+        await flushPromises()
+
+        expect(statsApi.summary).toHaveBeenLastCalledWith(1, '2026-10-01', '2026-10-31')
+      })
+    })
+  })
+
+  describe('given the whole history is chosen', () => {
+    describe('when the panel reloads', () => {
+      it('then the summary has no dates and the charts start from the first movement', async () => {
+        const wrapper = mount()
+        await flushPromises()
+
+        wrapper.vm.setKind('all')
+        await flushPromises()
+
+        expect(statsApi.summary).toHaveBeenLastCalledWith(1, undefined, undefined)
+        expect(statsApi.trend).toHaveBeenLastCalledWith(1, '2025-03-10', '2026-11-25', 'MONTH')
+        expect(statsApi.balances).toHaveBeenLastCalledWith(1, '2026-11-25')
+      })
+    })
+  })
+})

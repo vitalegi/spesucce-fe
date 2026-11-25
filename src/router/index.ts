@@ -35,6 +35,12 @@ export function createAppRouter(
         meta: { requiresAuth: true },
       },
       {
+        path: '/boards/:boardId/stats',
+        name: 'stats',
+        component: () => import('../views/StatsView.vue'),
+        meta: { requiresAuth: true },
+      },
+      {
         path: '/boards/:boardId/settings',
         name: 'board-settings',
         component: () => import('../views/BoardSettingsView.vue'),
