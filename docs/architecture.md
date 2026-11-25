@@ -42,6 +42,7 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/session-expired` | `session-expired` | `SessionExpiredView` | no |
 | `/boards` | `boards` | `BoardsView`: elenco e creazione board | sì |
 | `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti e dialog di inserimento/modifica | sì |
+| `/boards/:boardId/recurrences` | `recurrences` | `RecurrencesView`: elenco delle ricorrenze (link da Movimenti), creazione e modifica dell'intera serie | sì |
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/stats` | `stats` | `StatsView`: periodo, totali, grafici e tabella per account | sì |
 | `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi | sì |
@@ -80,6 +81,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione |
 | `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
 
+| `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi" |
 | `PeriodPicker` | tipo di periodo (mese, anno, 30/90 giorni, tutto) e navigazione avanti/indietro, `v-model` su un `Period` |
 | `goal/GoalStatusPanel` | saldo cumulato per account ("devi / ti devono / in pari"; il preferito per primo, evidenziato e in seconda persona) e tabella del periodo (speso, atteso, differenza), uscite senza obiettivo |
 | `goal/GoalsPanel` | elenco degli obiettivi (ambito, validità, quote); l'owner crea, modifica, elimina |
@@ -143,7 +145,16 @@ per le righe ancora visibili.
 ### Occorrenze delle ricorrenze
 Il backend restituisce in `/entries` anche le occorrenze calcolate delle ricorrenze (`id` null, `recurrenceId`). Nella
 tabella non sono selezionabili né eliminabili e il click non apre il form della entry; la chiave di riga è
-`rowKey()` (id della entry, oppure ricorrenza + data).
+`rowKey()` (id della entry, oppure ricorrenza + data). Il click su un'occorrenza emette `editOccurrence(recurrenceId,
+date)`: `EntriesView` carica la ricorrenza e apre `RecurrenceFormDialog` con la data dell'occorrenza.
+
+### Ricorrenze
+Da Movimenti: "Ricorrente" crea una nuova serie, il link "Ricorrenze" apre l'elenco. Il form
+(`recurrence/recurrenceForm.ts`) parte da un'uscita mensile da oggi, senza fine, sull'account preferito; è completo
+con account, categoria, importo positivo e fine non precedente all'inizio. Aperta da un'occorrenza, modifica ed
+eliminazione mandano `scope=ALL|FUTURE&from=<data occorrenza>`: con "dal … in poi" il backend chiude la serie il giorno
+prima e ne crea una nuova da quella data (il campo "Dal" è disabilitato). Dall'elenco si modifica sempre tutta la
+serie.
 
 ### Formattazione
 `composables/format.ts`: importi (il backend li conserva con 6 decimali, la UI li mostra e li inserisce con 2) nella valuta della board con separatore delle migliaia sempre presente

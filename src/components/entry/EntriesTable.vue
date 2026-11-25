@@ -26,7 +26,11 @@ import {
 } from './entryTableQuery'
 import type { Entry } from '@/types/api'
 
-const emit = defineEmits<{ edit: [entry: Entry] }>()
+const emit = defineEmits<{
+  edit: [entry: Entry]
+  /** click su un'occorrenza: si apre la sua ricorrenza a partire dalla data dell'occorrenza */
+  editOccurrence: [recurrenceId: number, date: string]
+}>()
 
 const boards = useBoardsStore()
 const registry = useRegistryStore()
@@ -164,11 +168,12 @@ function askBulkDelete() {
 
 function onRowClick(entry: Entry) {
   if (isRealEntry(entry)) emit('edit', entry)
+  else if (entry.recurrenceId !== null) emit('editOccurrence', entry.recurrenceId, entry.date)
 }
 
 const money = (entry: Entry) => formatMoney(signedAmount(entry), boards.currentBoard?.currency)
 
-defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate })
+defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowClick })
 </script>
 
 <template>

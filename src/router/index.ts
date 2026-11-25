@@ -29,6 +29,12 @@ export function createAppRouter(
         meta: { requiresAuth: true },
       },
       {
+        path: '/boards/:boardId/recurrences',
+        name: 'recurrences',
+        component: () => import('../views/RecurrencesView.vue'),
+        meta: { requiresAuth: true },
+      },
+      {
         path: '/boards/:boardId/transfers',
         name: 'transfers',
         component: () => import('../views/TransfersView.vue'),

@@ -214,3 +214,36 @@ export interface GoalStatus {
   accounts: AccountGoalStatus[]
   cumulative: AccountGoalStatus[]
 }
+
+export type Frequency = 'WEEKLY' | 'MONTHLY'
+/** Ambito di modifica/cancellazione di una ricorrenza: tutta la serie, o da un'occorrenza in poi. */
+export type RecurrenceScope = 'ALL' | 'FUTURE'
+
+export interface Recurrence {
+  id: number
+  boardId: number
+  frequency: Frequency
+  startDate: string
+  endDate: string | null
+  accountId: number
+  categoryId: number
+  categoryType: CategoryType
+  amount: number
+  description: string | null
+  tagIds: number[]
+  createdBy: string | null
+  createdAt: string
+  updatedBy: string | null
+  updatedAt: string
+}
+
+export interface RecurrenceRequest {
+  frequency: Frequency
+  startDate: string
+  endDate: string | null
+  accountId: number
+  categoryId: number
+  amount: number
+  description: string | null
+  tagIds: number[]
+}

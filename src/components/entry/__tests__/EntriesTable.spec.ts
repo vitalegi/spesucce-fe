@@ -202,4 +202,19 @@ describe('EntriesTable', () => {
       })
     })
   })
+
+  describe('given an occurrence row', () => {
+    describe('when it is clicked', () => {
+      it('then its recurrence is opened at the occurrence date instead of the entry form', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        wrapper.vm.onRowClick(entry(0, { id: null, recurrenceId: 7, date: '2026-12-05' }))
+        wrapper.vm.onRowClick(entry(1))
+
+        expect(wrapper.emitted('editOccurrence')).toEqual([[7, '2026-12-05']])
+        expect(wrapper.emitted('edit')).toHaveLength(1)
+      })
+    })
+  })
 })

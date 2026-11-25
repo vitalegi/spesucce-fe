@@ -38,7 +38,11 @@ export function formFromEntry(entry: Entry): EntryForm {
 }
 
 /** Cambia tipo: la categoria resta solo se e' compatibile col nuovo tipo. */
-export function withType(form: EntryForm, type: CategoryType, categories: Category[]): EntryForm {
+export function withType<F extends { type: CategoryType; categoryId: number | null }>(
+  form: F,
+  type: CategoryType,
+  categories: Category[],
+): F {
   const current = categories.find((c) => c.id === form.categoryId)
   return { ...form, type, categoryId: current?.type === type ? form.categoryId : null }
 }
