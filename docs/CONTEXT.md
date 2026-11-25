@@ -1,0 +1,221 @@
+# Spesucce — Contesto di lavoro per una nuova sessione
+
+> Aggiornato al 25/11/2026. Riassume decisioni, stato, convenzioni e indicazioni pratiche raccolte nelle sessioni
+> precedenti. Le fonti più dettagliate restano i `CLAUDE.md` e le cartelle `docs/` dei due repository: in caso di
+> dubbio vince quanto scritto lì e nel codice.
+
+## 1. Il progetto
+
+Webapp per spese personali e condivise che unisce:
+- **Budget Buddy** (`vitalegi/budget-buddy`, SPA Quasar offline con IndexedDB): finanza personale, entrate, uscite,
+  trasferimenti tra conti, grafici.
+- **Cosucce** (`vitalegi/cosucce`, Spring Boot + Quasar): spese condivise tra più persone, percentuali di
+  partecipazione per utente e calcolo di quanto ciascuno deve agli altri.
+
+Alla fine si importeranno i dati di entrambe le applicazioni.
+
+| Repository | Contenuto | Branch |
+|---|---|---|
+| `vitalegi/spesucce-be` | Backend Quarkus | `main` |
+| `vitalegi/spesucce-fe` | Frontend Vue 3 + PrimeVue (PWA) | `main` |
+| `vitalegi/pathfinder` | Progetto di riferimento (stesso stack e stesso deploy), solo lettura | — |
+
+In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce` con dentro `spesucce-be` e
+`spesucce-fe`; la radice non è un repository e ha un proprio `CLAUDE.md`.
+
+## 2. Stack
+
+| Livello | Tecnologia |
+|---|---|
+| Frontend | Vue 3.5 + TypeScript + Vite (pnpm), PrimeVue 5 (tema Aura), Pinia, Vue Router, Vitest; grafici con **Chart.js** tramite il componente `Chart` di PrimeVue (approvato, non ancora installato: arriva con FE-10) |
+| Auth | AWS Cognito: Hosted UI + PKCE; token validati dal backend via OIDC |
+| Backend | Quarkus 3.40.1, Java 21, **MyBatis con mapper XML** (`quarkus-mybatis` 3.0.0), Flyway, Hibernate Validator, Lombok; test con JUnit, RestAssured, AssertJ |
+| DB | PostgreSQL 18 (sul Raspberry è già installato) |
+| Hosting | Raspberry Pi con Docker |
+
+**PrimeVue 5** non è più MIT (PrimeUI License): l'utente ha la Community License, chiave in `VITE_PRIMEUI_LICENSE`
+(senza, compare il banner "Invalid PrimeUI License"). Una migrazione ad altra libreria è da valutare in futuro.
+
+## 3. Regole di lavoro (obbligatorie)
+
+- **TDD**: prima il test che fallisce (verificare che fallisca), poi il codice.
+- Test **given/when/then**:
+  - backend: nomi `given_X_when_Y_then_Z`, corpo diviso in `// given`, `// when`, `// then`, asserzioni AssertJ;
+  - frontend: blocchi annidati `describe('given …')` / `describe('when …')` / `it('then …')`.
+- **Nuove librerie: chiedere prima** all'utente (vale anche per estensioni Quarkus e plugin Maven nel `pom.xml`).
+- **Ogni funzionalità va documentata** nella cartella `docs/` del repository **nello stesso commit**
+  (backend: modello dati, flussi, controllo accessi; frontend: rotte, viste, componenti, store, test).
+- Ogni attività ha una issue GitHub; il commit che la completa termina con `Closes #<n>`. Un commit per issue,
+  direttamente su `main`, poi push.
+- Versioni delle dipendenze Maven solo in `dependencyManagement` / proprietà (nessuna `<version>` nelle dipendenze).
+- Comunicare con l'utente in **italiano**.
+
+## 4. Convenzioni tecniche
+
+### Backend
+- **Organizzazione per dominio** (approvata): `account`, `auth`, `board`, `category`, `common`, `entry`, `stats`, `tag`,
+  `transfer`, `user`; in ogni pacchetto resource, service, mapper, DTO e righe.
+- **SQL solo nei mapper XML**: interfaccia `src/main/java/it/vitalegi/spesucce/<dominio>/XMapper.java` + file
+  `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml` (MyBatis lo carica per convenzione di percorso).
+  Niente SQL nelle annotazioni, niente provider Java. Frammenti riusati con `<sql>` / `<include>` e proprietà con nome.
+- Parametri sempre `#{...}`; `${...}` solo per testo SQL interno (proprietà di `<include>`) o valori da whitelist
+  (es. `EntrySort` per l'ORDER BY), mai input dell'utente.
+- Righe DB: classi Lombok `@Data`; richieste: `record` validati con Bean Validation.
+- Migrazioni Flyway `V0.0.<n>__descrizione.sql`; l'ultima è `V0.0.10__transfers.sql`. Non modificare migrazioni già
+  scritte: aggiungerne di nuove.
+- Importi `NUMERIC(19,6)`, `BigDecimal`, validazione `@Digits(integer = 13, fraction = 6)`, sempre > 0: il segno di
+  una entry dipende dal tipo della categoria.
+- Errori: non membro → **404** (la board "non esiste"); member su azione da owner → **403**; duplicati (SQLSTATE 23505,
+  `UniqueViolationMapper`) e vincoli di cancellazione → **409**; invito scaduto/usato → **410**; validazione → **400**.
+- Accesso alle board sempre tramite `BoardAccess.requireMember/requireOwner`; utente corrente tramite
+  `UserService.current()/currentId()` (creato al primo accesso dal `sub`).
+- Test delle API: estendere `support.ApiTest` con `@QuarkusTest @TestProfile(SandboxProfile.class)`; `as("utente")`
+  sceglie l'utente via header `X-Sandbox-User` (più utenti nello stesso test); helper `createBoard`, `join`,
+  `createAccount`, `createCategory`, `createTag`; `database.execute/queryLong` per preparare scenari; il DB viene
+  svuotato prima di ogni test; i numeri JSON si leggono come `BigDecimal`.
+
+### Frontend
+- Livelli: `views/` (pagine), `components/` (per area: `board/`, `entry/`), `stores/` (Pinia: `auth`, `boards`,
+  `registry`), `api/` (una funzione per endpoint), `apiClient.ts`, `composables/` (errori, formattazione, azioni),
+  `types/api.ts`, `config.ts`.
+- La logica non banale va in funzioni pure accanto al componente (es. `entry/entryForm.ts`,
+  `entry/entryTableQuery.ts`) e si testa senza montare la UI.
+- Test: helper `src/test/http.ts` (`stubFetch`, `fakeResponse`, `callsTo`), `src/test/mount.ts` (`mountWithApp` con
+  PrimeVue, Toast, Confirm), polyfill in `src/test/setup.ts`. oxlint richiede mock tipizzati (`vi.fn<…>()`).
+- I componenti espongono con `defineExpose` le azioni da usare nei test.
+- Importi: UI con 2 decimali e separatore delle migliaia sempre presente ("1.500,00 €", `useGrouping: 'always'`);
+  date `dd/mm/yyyy`.
+- Prima di ogni commit eseguire **tutti** i controlli della CI: `pnpm exec oxlint . && pnpm exec eslint . &&
+  pnpm exec prettier --check --experimental-cli src/ && pnpm exec vitest run && pnpm build`
+  (in passato la CI è fallita per un file non formattato).
+
+## 5. Dominio e decisioni prese
+
+- **Board**: contiene account, categorie, tag, entry, trasferimenti. Valuta singola a livello di board (oggi tutto EUR;
+  l'utente è indeciso se mantenerla o fissare EUR ovunque: per ora resta sulla board).
+- **Account**: conto (board personali) o persona (board condivise); non legato a un utente; saldo iniziale;
+  account preferito per utente+board.
+- **Categoria**: `INCOME` o `EXPENSE`, tipo non modificabile dopo la creazione; nome univoco per board e tipo.
+- **Tag**: N per entry; eliminare un tag lo toglie dalle entry.
+- **Entry**: data, account, categoria, importo > 0, descrizione, tag; autore di creazione e modifica.
+- **Trasferimento**: data, account origine ≠ destinazione, importo > 0, descrizione opzionale; **senza categoria**
+  (in budget-buddy la categoria era solo una limitazione del software).
+- **Modello trasferimenti B**: i trasferimenti contano nelle uscite nette per account
+  (uscite nette = uscite + trasferimenti in uscita − trasferimenti in entrata) e quindi negli obiettivi; non entrano
+  nelle statistiche per categoria né nel totale della board.
+- **Ruoli**: owner (gestisce membri, regole di split/obiettivi, account/categorie/tag, cancella la board) e member
+  (inserisce/modifica entry e trasferimenti su tutti gli account). Inviti via link monouso valido 7 giorni.
+- Cancellazione board logica, eliminazione definitiva dopo 30 giorni (all'avvio dell'app). Account con entry o
+  trasferimenti e categorie con entry non sono cancellabili (409).
+- **Obiettivi** (BE-13/14, da implementare):
+  - percentuale per account, per intervallo di **date esatte** (es. 5/12/2026–25/12/2026, estremi inclusi);
+  - un obiettivo **senza date vale sempre** (default) e cede a quelli con intervallo;
+  - globali o per categoria; un obiettivo di categoria deve esistere per **tutti** gli account e vince sul globale;
+  - calcolati sulle uscite nette a livello di board (modello B); il cashflow non entra negli obiettivi;
+  - **saldo cumulato** per account dall'inizio della board (speso − atteso), mostrato come "gli altri ti devono X /
+    devi Y / sei in pari" (come cosucce).
+- **Ricorrenze** (BE-15): settimanali/mensili, data fine opzionale, occorrenze calcolate al volo (niente job né tabella
+  di eccezioni); modifica "applica a tutte" o "solo questa e le future" (chiude la ricorrenza e ne crea una nuova).
+- **Archiviazione** (BE-20/FE-16): flag su account e categorie, nascosti nei menu ma visibili in storico, filtri e
+  statistiche; eliminazione possibile solo senza movimenti.
+- **Import** (BE-18): importer dedicati per cosucce (TSV incollato o CSV; username → account persona; categoria testo →
+  categoria creata al volo) e budget-buddy (CSV `date;debit account;credit account;category;amount;currency;description`
+  o backup JSON; solo addebito = uscita, solo accredito = entrata, entrambi = trasferimento senza categoria).
+  Gli importi negativi di cosucce si analizzano in migrazione: attesi come trasferimenti.
+
+### Decisioni aperte
+- Cashflow (BE-16/FE-13): lo split parte da una entry esistente spalmata su N mesi o è una definizione a parte?
+- Dove/come mostrare lo stato degli obiettivi nelle board multi-utente (FE-11): ipotesi per account, visibile a tutti,
+  evidenziando l'account preferito.
+- Valuta: sulla board (attuale) o EUR fisso.
+- Rimandati: trasferimenti ricorrenti, notifiche di sforamento obiettivo, allegati/scontrini, coda offline (FE-19).
+
+## 6. Stato delle issue
+
+### Completate
+- Backend: BE-01 setup, BE-02 autenticazione, BE-03 utenti, BE-04 board, BE-05 inviti e membri, BE-06 account,
+  BE-07 categorie, BE-08 tag, BE-09 entry, BE-10 operazioni in blocco, BE-11 trasferimenti, BE-12 saldi e statistiche.
+  Ultimo commit backend: `93c2468`. 144 test verdi.
+- Frontend: FE-01 setup, FE-02 autenticazione, FE-03 layout e navigazione, FE-04 board e membri,
+  FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry. Ultimo commit frontend: `aa9c262`.
+  79 test verdi.
+- Documentazione `docs/` in entrambi i repository; CI GitHub Actions verde.
+
+### Aperte (ordine di lavoro concordato: tutte, in ordine)
+| Backend | Frontend |
+|---|---|
+| #13 BE-13 Obiettivi: definizione (**prossima**) | #8 FE-08 Operazioni in blocco |
+| #14 BE-14 Obiettivi: stato | #9 FE-09 Trasferimenti |
+| #15 BE-15 Ricorrenze entrate/uscite | #10 FE-10 Statistiche e grafici |
+| #16 BE-16 Cashflow (decisione aperta) | #11 FE-11 Obiettivi |
+| #17 BE-17 Audit log | #12 FE-12 Ricorrenze |
+| #18 BE-18 Import/export CSV | #13 FE-13 Cashflow (decisione aperta) |
+| #19 BE-19 Deploy | #14 FE-14 Audit log |
+| #20 BE-20 Archiviazione account/categorie | #15 FE-15 Import/export CSV |
+| #21 BE-21 Colore e icona | #16 FE-16 Archiviazione |
+| #22 BE-22 Nome visualizzato | #17 FE-17 Colore e icona |
+| | #18 FE-18 Nome visualizzato |
+| | #19 FE-19 Coda offline (fase 2) |
+
+Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
+
+### Proposta di design per BE-13 (non ancora implementata, da confermare se serve)
+- Tabelle `goal` (board, `category_id` null = globale, `valid_from`/`valid_to` entrambi null = default oppure entrambi
+  valorizzati con from ≤ to) e `goal_share` (goal, account, percentuale `NUMERIC`).
+- Una quota per **ogni** account della board, somma 100% (tolleranza 0,01); account creati dopo valgono 0%.
+- Nello stesso ambito niente intervalli sovrapposti e al massimo un default (409).
+- Precedenza per una data: categoria con intervallo > default di categoria > globale con intervallo > default globale.
+- API: `GET/POST /boards/{id}/goals`, `PUT/DELETE .../{goalId}` (owner), `GET .../goals/applicable?date&categoryId`.
+
+## 7. Funzionalità implementate (API e UI)
+
+Backend (prefisso `/api` lato frontend, rimosso dal proxy):
+`/auth/*`, `/users/me`, `/boards` (CRUD, ruoli), `/boards/{id}/invites`, `/invites/{token}/accept`,
+`/boards/{id}/members`, `/accounts`, `/favourite-account`, `/categories`, `/tags`, `/entries` (ricerca con filtri,
+ordinamento date/amount/description/tag, paginazione), `/entries/bulk-delete|bulk-update`, `/transfers`,
+`/balances`, `/stats/summary|trend|balance-trend`. Dettagli nel `CLAUDE.md` e in `docs/flows.md` del backend.
+
+Frontend: login PKCE e sessione, selettore della board corrente, pagina Board (elenco e creazione), Impostazioni
+(Generale, Account con preferito, Categorie, Tag, Membri con link d'invito), Movimenti (tabella lazy con ricerca,
+filtri, ordinamento, dialog di inserimento/modifica, eliminazione).
+
+## 8. Indicazioni pratiche per le sessioni cloud
+
+- **Ambiente**: "spesucce" (personale), con `api.osv.dev` raggiungibile e uno script di setup che esegue
+  `pnpm install` nel frontend e `./mvnw dependency:go-offline` nel backend.
+- **Repository**: agganciarli con il tool `add_repo` (access "push") e clonarli in `/home/user/<repo>`.
+- **Docker** non parte da solo ma serve ai test del backend (Postgres via Dev Services):
+  `nohup dockerd >/tmp/dockerd.log 2>&1 &`, poi attendere `docker info`. Docker Hub a volte risponde 429: riprovare
+  più tardi; l'immagine di test è `postgres:18.6`.
+- **Login simulato** (solo sandbox, mai in produzione):
+  - backend: `./mvnw quarkus:dev -Dquarkus.profile=dev,sandbox` (proprietà di build `spesucce.auth.sandbox.enabled`;
+    nelle build normali il meccanismo non esiste), poi header `X-Sandbox-User: <sub>`;
+  - frontend: `VITE_SANDBOX_USER=<sub> pnpm exec vite --port 5173`; tutte le chiamate portano l'header.
+  - In locale l'utente usa una vera utenza Cognito.
+- **Verifica nel browser**: Playwright è preinstallato (`require('playwright')`); conviene controllare ogni
+  funzionalità UI contro il backend reale avviato in sandbox, oltre ai test unitari.
+- **GitHub**: l'API GraphQL non è disponibile (`gh issue create` fallisce): usare la REST API, es.
+  `gh api repos/vitalegi/<repo>/issues -f title=... -f body=...`, chiusura con PATCH `state=closed`.
+- Le issue si chiudono da sole con `Closes #n` nel messaggio di commit.
+
+## 9. Deploy (BE-19, da implementare)
+
+- Build sul PC Windows (`./mvnw package`, `pnpm build`); copia sul Raspberry con **WinSCP** di
+  `target/quarkus-app/` + `docker/Dockerfile` (backend) e `dist/` + `docker/nginx.conf` + `docker/Dockerfile`
+  (frontend).
+- L'immagine si costruisce sul Raspberry partendo dall'artefatto già compilato (nessuna build dentro l'immagine):
+  backend `eclipse-temurin:21-jre-alpine`, frontend `nginx/nginx-unprivileged:1.31-alpine`.
+- Aggiornare solo l'immagine padre, anche via SSH dal telefono: `docker compose build --pull && docker compose up -d`.
+- Nessuna conservazione delle release precedenti. Postgres 18 già presente sul Raspberry.
+- Variabili backend: `QUARKUS_DATASOURCE_*`, `QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`,
+  `QUARKUS_OIDC_TOKEN_ISSUER`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`,
+  `CORS_ORIGINS`. Frontend: `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_REDIRECT_URI`,
+  `VITE_PRIMEUI_LICENSE`.
+
+## 10. Attività pianificata
+
+"Aggiornamento librerie Spesucce": ogni sabato alle 2:57 (Europe/Rome) in una sessione nuova sull'ambiente
+"spesucce". Cerca aggiornamenti Maven/pnpm escludendo alpha/beta/rc/milestone/snapshot; applica patch e minor solo se
+non peggiorano le vulnerabilità HIGH/CRITICAL (OSV.dev per Maven, `pnpm audit` per npm) e se la build completa passa,
+poi commit su `main` e controllo della CI. I salti di major non vengono applicati: apre una issue "Aggiornamenti major
+da confermare" e aspetta la conferma dell'utente.
