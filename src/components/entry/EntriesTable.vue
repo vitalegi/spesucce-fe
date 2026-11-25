@@ -16,7 +16,14 @@ import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
 import { formatDate, formatMoney } from '@/composables/format'
-import { emptyFilters, signedAmount, toEntryQuery, type TableState } from './entryTableQuery'
+import {
+  emptyFilters,
+  isRealEntry,
+  rowKey,
+  signedAmount,
+  toEntryQuery,
+  type TableState,
+} from './entryTableQuery'
 import type { Entry } from '@/types/api'
 
 const emit = defineEmits<{ edit: [entry: Entry] }>()
@@ -34,6 +41,10 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const state = reactive<TableState>({ first: 0, rows: PAGE_SIZE, sortField: null, sortOrder: null })
 const filters = reactive(emptyFilters())
+const selected = ref<Entry[]>([])
+const bulkAccountId = ref<number | null>(null)
+const bulkCategoryId = ref<number | null>(null)
+const bulkBusy = ref(false)
 
 async function load() {
   const boardId = boards.currentBoardId
@@ -44,6 +55,8 @@ async function load() {
     const page = await entriesApi.search(boardId, toEntryQuery(state, filters))
     entries.value = page.items
     total.value = page.total
+    const visible = new Set(page.items.filter(isRealEntry).map((e) => e.id))
+    selected.value = selected.value.filter((e) => e.id !== null && visible.has(e.id))
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -94,7 +107,7 @@ onMounted(load)
 onBeforeUnmount(() => clearTimeout(searchTimer))
 
 async function remove(entry: Entry) {
-  if (boards.currentBoardId === null) return
+  if (boards.currentBoardId === null || entry.id === null) return
   try {
     await entriesApi.remove(boards.currentBoardId, entry.id)
     await load()
@@ -113,9 +126,49 @@ function askRemove(entry: Entry) {
   })
 }
 
+const selectedIds = () => selected.value.filter(isRealEntry).map((e) => e.id)
+
+/** Esegue un'operazione in blocco: tutto o niente lato server; la selezione resta se fallisce. */
+async function runBulk(action: (boardId: number, ids: number[]) => Promise<unknown>) {
+  const boardId = boards.currentBoardId
+  const ids = selectedIds()
+  if (boardId === null || ids.length === 0) return
+  bulkBusy.value = true
+  error.value = null
+  try {
+    await action(boardId, ids)
+    selected.value = []
+    bulkAccountId.value = null
+    bulkCategoryId.value = null
+    await load()
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    bulkBusy.value = false
+  }
+}
+
+const bulkDelete = () => runBulk((boardId, ids) => entriesApi.bulkDelete(boardId, ids))
+const bulkUpdate = (change: { accountId?: number; categoryId?: number }) =>
+  runBulk((boardId, ids) => entriesApi.bulkUpdate(boardId, ids, change))
+
+function askBulkDelete() {
+  confirm.require({
+    header: 'Eliminare i movimenti selezionati?',
+    message: `${selected.value.length} movimenti`,
+    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
+    acceptProps: { label: 'Elimina', severity: 'danger' },
+    accept: () => void bulkDelete(),
+  })
+}
+
+function onRowClick(entry: Entry) {
+  if (isRealEntry(entry)) emit('edit', entry)
+}
+
 const money = (entry: Entry) => formatMoney(signedAmount(entry), boards.currentBoard?.currency)
 
-defineExpose({ filters, reload, remove })
+defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate })
 </script>
 
 <template>
@@ -163,6 +216,53 @@ defineExpose({ filters, reload, remove })
 
   <Message v-if="error" severity="error">{{ error }}</Message>
 
+  <div v-if="selected.length > 0" class="bulk" data-testid="bulk-toolbar">
+    <span class="bulk-count">{{ selected.length }} selezionati</span>
+    <Select
+      v-model="bulkAccountId"
+      :options="registry.accounts"
+      option-label="name"
+      option-value="id"
+      placeholder="Sposta su account"
+      aria-label="Nuovo account"
+      size="small"
+    />
+    <Button
+      label="Applica"
+      size="small"
+      outlined
+      :disabled="bulkAccountId === null || bulkBusy"
+      @click="bulkUpdate({ accountId: bulkAccountId! })"
+    />
+    <Select
+      v-model="bulkCategoryId"
+      :options="registry.categories"
+      option-label="name"
+      option-value="id"
+      placeholder="Cambia categoria"
+      aria-label="Nuova categoria"
+      filter
+      size="small"
+    />
+    <Button
+      label="Applica"
+      size="small"
+      outlined
+      :disabled="bulkCategoryId === null || bulkBusy"
+      @click="bulkUpdate({ categoryId: bulkCategoryId! })"
+    />
+    <Button
+      label="Elimina"
+      icon="pi pi-trash"
+      size="small"
+      severity="danger"
+      :disabled="bulkBusy"
+      data-testid="bulk-delete"
+      @click="askBulkDelete"
+    />
+    <Button label="Annulla selezione" size="small" text @click="selected = []" />
+  </div>
+
   <DataTable
     :value="entries"
     lazy
@@ -171,22 +271,33 @@ defineExpose({ filters, reload, remove })
     :first="state.first"
     :total-records="total"
     :rows-per-page-options="[25, 50, 100, 200]"
+    v-model:selection="selected"
     :loading="loading"
-    data-key="id"
+    :data-key="rowKey"
+    :is-data-selectable="({ data }: { data: Entry }) => isRealEntry(data)"
     removable-sort
     striped-rows
     size="small"
     data-testid="entries-table"
     @page="onPage"
     @sort="onSort"
-    @row-click="(e) => emit('edit', e.data as Entry)"
+    @row-click="(e) => onRowClick(e.data as Entry)"
   >
     <template #empty>Nessun movimento.</template>
+    <Column selection-mode="multiple" header-style="width: 3rem" />
     <Column field="date" header="Data" sortable>
       <template #body="{ data }">{{ formatDate(data.date) }}</template>
     </Column>
     <Column field="description" header="Descrizione" sortable>
-      <template #body="{ data }">{{ data.description ?? '—' }}</template>
+      <template #body="{ data }">
+        <i
+          v-if="data.recurrenceId !== null"
+          class="pi pi-replay recurring"
+          title="Occorrenza di una ricorrenza"
+          data-testid="recurring-badge"
+        />
+        {{ data.description ?? '—' }}
+      </template>
     </Column>
     <Column header="Categoria">
       <template #body="{ data }">{{ registry.categoryName(data.categoryId) }}</template>
@@ -216,6 +327,7 @@ defineExpose({ filters, reload, remove })
     <Column class="actions-col">
       <template #body="{ data }">
         <Button
+          v-if="isRealEntry(data)"
           icon="pi pi-trash"
           aria-label="Elimina movimento"
           text
@@ -234,6 +346,27 @@ defineExpose({ filters, reload, remove })
   flex-wrap: wrap;
   gap: 0.5rem;
   margin: 1rem 0;
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: var(--p-highlight-background);
+}
+
+.bulk-count {
+  font-weight: 600;
+}
+
+.recurring {
+  font-size: 0.8rem;
+  margin-right: 0.25rem;
+  color: var(--p-primary-color);
 }
 
 .tags {

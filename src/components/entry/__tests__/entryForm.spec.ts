@@ -91,6 +91,8 @@ describe('entry form', () => {
           amount: 1500,
           description: 'novembre',
           tagIds: [9],
+          recurrenceId: null,
+          cashflowMonths: null,
           createdBy: 'a',
           createdAt: '',
           updatedBy: 'a',

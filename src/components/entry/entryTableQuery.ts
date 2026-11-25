@@ -41,3 +41,15 @@ export function toEntryQuery(state: TableState, filters: EntryFilters): EntryQue
 export function signedAmount(entry: { amount: number; categoryType: CategoryType }): number {
   return entry.categoryType === 'EXPENSE' ? -entry.amount : entry.amount
 }
+
+/** Le occorrenze delle ricorrenze non sono entry salvate: niente selezione, eliminazione o modifica diretta. */
+export function isRealEntry<T extends { id: number | null }>(
+  entry: T,
+): entry is T & { id: number } {
+  return entry.id !== null
+}
+
+/** Chiave di riga: id della entry, oppure ricorrenza + data per le occorrenze. */
+export function rowKey(entry: { id: number | null; recurrenceId: number | null; date: string }) {
+  return entry.id !== null ? `e${entry.id}` : `r${entry.recurrenceId}-${entry.date}`
+}

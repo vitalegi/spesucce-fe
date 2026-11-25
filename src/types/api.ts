@@ -51,8 +51,10 @@ export interface Tag {
   name: string
 }
 
+/** Entry reale, oppure occorrenza calcolata di una ricorrenza (`id` null, `recurrenceId` valorizzato). */
 export interface Entry {
-  id: number
+  id: number | null
+  recurrenceId: number | null
   boardId: number
   date: string
   accountId: number
@@ -61,6 +63,7 @@ export interface Entry {
   amount: number
   description: string | null
   tagIds: number[]
+  cashflowMonths: number | null
   createdBy: string | null
   createdAt: string
   updatedBy: string | null

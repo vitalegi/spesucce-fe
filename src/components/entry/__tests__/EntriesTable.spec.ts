@@ -12,12 +12,22 @@ vi.mock('@/api/entries', () => ({
   entriesApi: {
     search: vi.fn<(b: number, q: EntryQuery) => Promise<EntryPage>>(),
     remove: vi.fn<(b: number, id: number) => Promise<void>>(),
+    bulkDelete: vi.fn<(b: number, ids: number[]) => Promise<{ count: number }>>(),
+    bulkUpdate:
+      vi.fn<
+        (
+          b: number,
+          ids: number[],
+          change: { accountId?: number; categoryId?: number },
+        ) => Promise<{ count: number }>
+      >(),
   },
 }))
 
 function entry(id: number, overrides: Partial<Entry> = {}): Entry {
   return {
     id,
+    recurrenceId: null,
     boardId: 1,
     date: '2026-11-20',
     accountId: 1,
@@ -26,6 +36,7 @@ function entry(id: number, overrides: Partial<Entry> = {}): Entry {
     amount: 42.5,
     description: 'Esselunga',
     tagIds: [9],
+    cashflowMonths: null,
     createdBy: 'g',
     createdAt: '',
     updatedBy: 'g',
@@ -69,6 +80,8 @@ describe('EntriesTable', () => {
         size: 50,
       })
     vi.mocked(entriesApi.remove).mockReset().mockResolvedValue()
+    vi.mocked(entriesApi.bulkDelete).mockReset().mockResolvedValue({ count: 2 })
+    vi.mocked(entriesApi.bulkUpdate).mockReset().mockResolvedValue({ count: 1 })
   })
 
   describe('given entries of the board', () => {
@@ -104,6 +117,8 @@ describe('EntriesTable', () => {
           1,
           expect.objectContaining({ search: 'busta', page: 0 }),
         )
+        // il debounce della ricerca non deve scattare durante i test successivi
+        wrapper.unmount()
       })
     })
 
@@ -118,6 +133,72 @@ describe('EntriesTable', () => {
 
         expect(entriesApi.remove).toHaveBeenCalledWith(1, 1)
         expect(entriesApi.search).toHaveBeenCalledTimes(1)
+      })
+    })
+  })
+
+  describe('given selected entries', () => {
+    describe('when they are deleted in bulk', () => {
+      it('then all of them are deleted, the selection is cleared and the list reloaded', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+        vi.mocked(entriesApi.search).mockClear()
+        wrapper.vm.selected = [entry(1), entry(2)]
+
+        await wrapper.vm.bulkDelete()
+        await flushPromises()
+
+        expect(entriesApi.bulkDelete).toHaveBeenCalledWith(1, [1, 2])
+        expect(wrapper.vm.selected).toEqual([])
+        expect(entriesApi.search).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    describe('when the account is changed in bulk', () => {
+      it('then only the account of the selected entries is updated', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+        wrapper.vm.selected = [entry(1)]
+
+        await wrapper.vm.bulkUpdate({ accountId: 2 })
+        await flushPromises()
+
+        expect(entriesApi.bulkUpdate).toHaveBeenCalledWith(1, [1], { accountId: 2 })
+        expect(wrapper.vm.selected).toEqual([])
+      })
+    })
+
+    describe('when the bulk operation fails', () => {
+      it('then the error is shown and the selection is kept', async () => {
+        vi.mocked(entriesApi.bulkDelete).mockRejectedValue(new Error('rete'))
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+        wrapper.vm.selected = [entry(1)]
+
+        await wrapper.vm.bulkDelete()
+        await flushPromises()
+
+        expect(wrapper.text()).toContain('Errore di rete')
+        expect(wrapper.vm.selected).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given an occurrence of a recurrence in the list', () => {
+    describe('when the table is shown', () => {
+      it('then it is marked as recurring and cannot be deleted', async () => {
+        vi.mocked(entriesApi.search).mockResolvedValue({
+          items: [entry(1), entry(0, { id: null, recurrenceId: 7, description: 'Affitto' })],
+          total: 2,
+          page: 0,
+          size: 50,
+        })
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        expect(wrapper.text()).toContain('Affitto')
+        expect(wrapper.findAll('[data-testid="recurring-badge"]')).toHaveLength(1)
+        expect(wrapper.findAll('button[aria-label="Elimina movimento"]')).toHaveLength(1)
       })
     })
   })

@@ -25,6 +25,8 @@ const SAVED: Entry = {
   amount: 10,
   description: null,
   tagIds: [],
+  recurrenceId: null,
+  cashflowMonths: null,
   createdBy: 'g',
   createdAt: '',
   updatedBy: 'g',

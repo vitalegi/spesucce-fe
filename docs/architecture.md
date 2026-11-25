@@ -72,7 +72,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `board/TagsPanel` | tag della board |
 | `board/EditableNameRow` | riga con rinomina inline ed eliminazione (usata dai pannelli anagrafiche) |
 | `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag |
-| `entry/EntriesTable` | DataTable lazy: ricerca con debounce, filtri tag/account/categoria, ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione |
+| `entry/EntriesTable` | DataTable lazy: ricerca con debounce, filtri tag/account/categoria, ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione; selezione multipla con barra delle operazioni in blocco; occorrenze delle ricorrenze marcate con l'icona ⟳ |
 
 I componenti mostrano le azioni da owner solo se `boards.isOwner`; il backend applica comunque i permessi.
 
@@ -93,6 +93,18 @@ messaggi italiani.
 ### Inserimento di un movimento
 `EntriesView` apre `EntryFormDialog`; il form parte come uscita di oggi sull'account preferito
 (`entryForm.emptyForm`). Al salvataggio si crea o modifica l'entry e la tabella si ricarica dalla prima pagina.
+
+### Operazioni in blocco
+Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata
+compare una barra con: sposta su un altro account, cambia categoria, elimina (con conferma). Le chiamate
+`bulk-update` / `bulk-delete` sono atomiche lato server: se riescono la selezione si azzera e la pagina si ricarica,
+se falliscono l'errore compare sopra la tabella e la selezione resta. La selezione sopravvive al cambio pagina solo
+per le righe ancora visibili.
+
+### Occorrenze delle ricorrenze
+Il backend restituisce in `/entries` anche le occorrenze calcolate delle ricorrenze (`id` null, `recurrenceId`). Nella
+tabella non sono selezionabili né eliminabili e il click non apre il form della entry; la chiave di riga è
+`rowKey()` (id della entry, oppure ricorrenza + data).
 
 ### Formattazione
 `composables/format.ts`: importi (il backend li conserva con 6 decimali, la UI li mostra e li inserisce con 2) nella valuta della board con separatore delle migliaia sempre presente

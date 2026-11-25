@@ -67,9 +67,10 @@ async function save() {
   error.value = null
   try {
     const request = toRequest(form.value)
-    const saved = props.entry
-      ? await entriesApi.update(boards.currentBoardId, props.entry.id, request)
-      : await entriesApi.create(boards.currentBoardId, request)
+    const saved =
+      props.entry?.id != null
+        ? await entriesApi.update(boards.currentBoardId, props.entry.id, request)
+        : await entriesApi.create(boards.currentBoardId, request)
     emit('saved', saved)
     emit('update:visible', false)
   } catch (e) {
