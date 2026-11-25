@@ -1,26 +1,72 @@
 <script setup lang="ts">
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Menubar from 'primevue/menubar'
 import Button from 'primevue/button'
 import { useAuthStore } from '@/stores/auth'
+import { useBoardsStore } from '@/stores/boards'
+import BoardSwitcher from '@/components/BoardSwitcher.vue'
 
 const auth = useAuthStore()
+const boards = useBoardsStore()
+const route = useRoute()
+const router = useRouter()
+
+// Le board si caricano appena l'utente risulta autenticato
+watch(
+  () => auth.isAuthenticated,
+  (authenticated) => {
+    if (authenticated && !boards.loaded) void boards.load()
+  },
+  { immediate: true },
+)
+
+// La board nell'URL diventa quella corrente
+watch(
+  () => route.params.boardId,
+  (boardId) => {
+    if (boardId !== undefined) boards.select(Number(boardId))
+  },
+  { immediate: true },
+)
+
+const items = computed(() => {
+  const boardId = boards.currentBoardId
+  if (!auth.isAuthenticated || boardId === null) return []
+  return [
+    {
+      label: 'Movimenti',
+      icon: 'pi pi-list',
+      command: () => router.push({ name: 'entries', params: { boardId } }),
+    },
+    {
+      label: 'Impostazioni',
+      icon: 'pi pi-cog',
+      command: () => router.push({ name: 'board-settings', params: { boardId } }),
+    },
+    { label: 'Board', icon: 'pi pi-th-large', command: () => router.push({ name: 'boards' }) },
+  ]
+})
 </script>
 
 <template>
-  <Menubar>
+  <Menubar :model="items">
     <template #start>
       <RouterLink to="/" class="app-title" data-testid="app-title">Spesucce</RouterLink>
     </template>
     <template #end>
-      <Button
-        v-if="auth.isAuthenticated"
-        label="Esci"
-        icon="pi pi-sign-out"
-        severity="secondary"
-        text
-        data-testid="logout"
-        @click="auth.logout()"
-      />
+      <div class="end">
+        <BoardSwitcher v-if="auth.isAuthenticated && boards.boards.length > 0" />
+        <Button
+          v-if="auth.isAuthenticated"
+          icon="pi pi-sign-out"
+          aria-label="Esci"
+          severity="secondary"
+          text
+          data-testid="logout"
+          @click="auth.logout()"
+        />
+      </div>
     </template>
   </Menubar>
 
@@ -36,6 +82,12 @@ const auth = useAuthStore()
   padding: 0 0.5rem;
   color: inherit;
   text-decoration: none;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .container {

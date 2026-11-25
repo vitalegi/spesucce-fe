@@ -1,0 +1,99 @@
+export type BoardRole = 'OWNER' | 'MEMBER'
+export type CategoryType = 'INCOME' | 'EXPENSE'
+
+export interface Board {
+  id: number
+  name: string
+  currency: string
+  role: BoardRole
+  createdAt: string
+}
+
+export interface BoardRequest {
+  name: string
+  currency: string
+}
+
+export interface BoardMember {
+  userId: number
+  username: string | null
+  role: BoardRole
+  joinedAt: string
+}
+
+export interface Invite {
+  token: string
+  expiresAt: string
+}
+
+export interface Account {
+  id: number
+  boardId: number
+  name: string
+  initialBalance: number
+}
+
+export interface AccountRequest {
+  name: string
+  initialBalance: number | null
+}
+
+export interface Category {
+  id: number
+  boardId: number
+  name: string
+  type: CategoryType
+}
+
+export interface Tag {
+  id: number
+  boardId: number
+  name: string
+}
+
+export interface Entry {
+  id: number
+  boardId: number
+  date: string
+  accountId: number
+  categoryId: number
+  categoryType: CategoryType
+  amount: number
+  description: string | null
+  tagIds: number[]
+  createdBy: string | null
+  createdAt: string
+  updatedBy: string | null
+  updatedAt: string
+}
+
+export interface EntryRequest {
+  date: string
+  accountId: number
+  categoryId: number
+  amount: number
+  description: string | null
+  tagIds: number[]
+}
+
+export type EntrySortField = 'date' | 'amount' | 'description' | 'tag'
+
+export interface EntryQuery {
+  search?: string
+  tagIds?: number[]
+  accountId?: number
+  categoryId?: number
+  from?: string
+  to?: string
+  sort?: EntrySortField
+  dir?: 'asc' | 'desc'
+  page?: number
+  size?: number
+}
+
+export interface EntryPage {
+  items: Entry[]
+  total: number
+  page: number
+  size: number
+}

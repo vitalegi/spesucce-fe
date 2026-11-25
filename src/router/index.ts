@@ -17,6 +17,24 @@ export function createAppRouter(
       { path: '/', name: 'home', component: HomeView },
       { path: '/callback', name: 'callback', component: () => import('../views/CallbackView.vue') },
       {
+        path: '/boards',
+        name: 'boards',
+        component: () => import('../views/BoardsView.vue'),
+        meta: { requiresAuth: true },
+      },
+      {
+        path: '/boards/:boardId/entries',
+        name: 'entries',
+        component: () => import('../views/EntriesView.vue'),
+        meta: { requiresAuth: true },
+      },
+      {
+        path: '/boards/:boardId/settings',
+        name: 'board-settings',
+        component: () => import('../views/BoardSettingsView.vue'),
+        meta: { requiresAuth: true },
+      },
+      {
         path: '/session-expired',
         name: 'session-expired',
         component: () => import('../views/SessionExpiredView.vue'),
