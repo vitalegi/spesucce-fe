@@ -2,6 +2,8 @@
 
 Frontend di Spesucce (spese personali e condivise), PWA. Backend: `vitalegi/spesucce-be`.
 
+Documentazione: [`docs/`](docs/README.md) (architettura e test).
+
 ## Stack
 - Vue 3 + TypeScript + Vite, pnpm
 - PrimeVue 5 (tema Aura), primeicons, Pinia, Vue Router. PrimeVue 5 e' sotto PrimeUI License: chiave Community in
@@ -15,6 +17,8 @@ Frontend di Spesucce (spese personali e condivise), PWA. Backend: `vitalegi/spes
 - Test strutturati con blocchi annidati `describe('given …')` / `describe('when …')` / `it('then …')`.
 - Test in cartelle `__tests__/` accanto al codice; polyfill jsdom in `src/test/setup.ts`.
 - **Nuove librerie: chiedere prima** di aggiungerle a `package.json`.
+- **Ogni funzionalita' va documentata** in `docs/` (architettura: rotte, viste, componenti, store, flussi) nello
+  stesso commit.
 - Branch principale: `main`.
 
 ## Autenticazione

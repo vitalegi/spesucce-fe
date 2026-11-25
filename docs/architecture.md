@@ -1,0 +1,105 @@
+# Architettura del frontend
+
+PWA Vue 3 + TypeScript + PrimeVue 5 (tema Aura), stato con Pinia, navigazione con Vue Router. Tutte le chiamate al
+backend passano da `/api/...` (in sviluppo il proxy di Vite toglie il prefisso e inoltra a `localhost:8080`).
+
+## Livelli
+
+```mermaid
+flowchart TD
+    V[views/] --> C[components/]
+    V --> S[stores/]
+    C --> S
+    C --> A[api/]
+    S --> A
+    A --> AC[apiClient.ts]
+    AC --> AU[stores/auth.ts]
+    V --> CO[composables/]
+    C --> CO
+```
+
+| Cartella | Ruolo |
+|---|---|
+| `views/` | pagine associate alle rotte; orchestrano componenti e store |
+| `components/` | componenti riutilizzabili, raggruppati per area (`board/`, `entry/`) |
+| `stores/` | stato condiviso Pinia (sessione, board, anagrafiche) |
+| `api/` | funzioni tipizzate che chiamano il backend (una per endpoint) |
+| `apiClient.ts` | `fetch` con header di autenticazione, refresh su 401, errori `ApiError` |
+| `composables/` | utilità senza stato: messaggi d'errore, formattazione, azioni sulle anagrafiche |
+| `types/api.ts` | tipi delle risorse e delle richieste del backend |
+| `config.ts` | variabili d'ambiente Vite (Cognito, utente sandbox) |
+
+La logica non banale dei componenti è estratta in funzioni pure accanto al componente (es. `entry/entryForm.ts`,
+`entry/entryTableQuery.ts`), così si testa senza montare la UI.
+
+## Rotte
+
+| Percorso | Nome | Vista | Protetta |
+|---|---|---|---|
+| `/` | `home` | `HomeView`: pulsante Accedi; se autenticato porta ai movimenti della board corrente o all'elenco board | no |
+| `/callback` | `callback` | `CallbackView`: completa il login PKCE, poi va alla home o al percorso salvato | no |
+| `/invite/:token` | `invite` | `InviteAcceptView`: accetta l'invito; da anonimo salva il link per dopo il login | no |
+| `/session-expired` | `session-expired` | `SessionExpiredView` | no |
+| `/boards` | `boards` | `BoardsView`: elenco e creazione board | sì |
+| `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti e dialog di inserimento/modifica | sì |
+| `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri | sì |
+| altro | `not-found` | `NotFoundView` | no |
+
+La guardia globale (`router/index.ts`) al primo ingresso prova a rigenerare la sessione dal cookie di refresh, poi
+manda alla home chi non è autenticato su una rotta con `meta.requiresAuth`. Il `boardId` nell'URL diventa la board
+corrente (`App.vue`).
+
+## Store
+
+| Store | Stato | Responsabilità |
+|---|---|---|
+| `auth` | access/id token, utente (`/users/me`) | login PKCE, callback, refresh con coalescing e refresh proattivo ogni 5 minuti, logout, sessione scaduta, header di autenticazione (anche sandbox) |
+| `boards` | elenco board, board corrente | caricamento dopo il login, board corrente ricordata in `localStorage` (fallback sulla prima), aggiornamenti locali dopo create/update/delete/accept; `isOwner` |
+| `registry` | account, categorie, tag, account preferito della board corrente | caricamento per board (`ensureLoaded`), CRUD con ordinamento per nome, nomi da id per la tabella |
+
+I movimenti non stanno in uno store: la tabella li chiede al server pagina per pagina.
+
+## Componenti principali
+
+| Componente | Cosa fa |
+|---|---|
+| `App.vue` | barra con voci Movimenti / Impostazioni / Board, `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
+| `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
+| `board/BoardGeneralPanel` | nome, valuta, cancellazione board (owner) |
+| `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
+| `board/AccountsPanel` | account con saldo iniziale, stella per il preferito personale |
+| `board/CategoriesPanel` | categorie divise in Uscite / Entrate |
+| `board/TagsPanel` | tag della board |
+| `board/EditableNameRow` | riga con rinomina inline ed eliminazione (usata dai pannelli anagrafiche) |
+| `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag |
+| `entry/EntriesTable` | DataTable lazy: ricerca con debounce, filtri tag/account/categoria, ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione |
+
+I componenti mostrano le azioni da owner solo se `boards.isOwner`; il backend applica comunque i permessi.
+
+## Flussi
+
+### Login
+1. `auth.login()` genera il `code_verifier`, lo salva in `sessionStorage` e reindirizza alla Hosted UI Cognito.
+2. Cognito torna su `/callback?code=…`; `CallbackView` chiama `auth.handleCallback` (`POST /api/auth/callback`).
+3. Il backend restituisce l'access token e imposta il cookie httpOnly di refresh; lo store carica `/api/users/me`.
+4. Si va al percorso salvato (es. un invito) o alla home.
+
+### Chiamate API e sessione
+`apiFetch` aggiunge `Authorization: Bearer …` (o `X-Sandbox-User` in sandbox). Su 401 chiama `auth.refresh()` e
+ritenta una volta; se il refresh fallisce la sessione scade e si va su `/session-expired`. `apiFetchJson` serializza
+il body in JSON e trasforma gli errori HTTP in `ApiError(status, body)`; `composables/errors.ts` li traduce in
+messaggi italiani.
+
+### Inserimento di un movimento
+`EntriesView` apre `EntryFormDialog`; il form parte come uscita di oggi sull'account preferito
+(`entryForm.emptyForm`). Al salvataggio si crea o modifica l'entry e la tabella si ricarica dalla prima pagina.
+
+### Formattazione
+`composables/format.ts`: importi nella valuta della board con separatore delle migliaia sempre presente
+("1.500,00 €"), date `dd/mm/yyyy`, conversione `Date` → `yyyy-mm-dd` senza effetti del fuso orario.
+
+## Configurazione
+
+Variabili in `.env.local` (vedi `.env.example`): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
+`VITE_REDIRECT_URI`, `VITE_PRIMEUI_LICENSE` (chiave Community di PrimeVue 5) e, solo nella sandbox di Claude,
+`VITE_SANDBOX_USER`.
