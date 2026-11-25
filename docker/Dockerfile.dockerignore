@@ -1,0 +1,5 @@
+# Il contesto di build contiene solo dist/ e nginx.conf (vedi docker/Dockerfile)
+*
+!dist/
+!dist/**
+!nginx.conf
