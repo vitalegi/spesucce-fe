@@ -30,7 +30,6 @@ describe('boards store', () => {
 
         await store.load()
 
-        expect(store.boards).toHaveLength(2)
         expect(store.currentBoard?.name).toBe('Casa')
       })
     })

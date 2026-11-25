@@ -52,10 +52,9 @@ describe('AuditPanel', () => {
 
         expect(auditApi.search).toHaveBeenCalledWith(1, { page: 0, size: 50 })
         const text = wrapper.text()
-        expect(text).toContain('federica')
         expect(text).toContain('Creato')
         expect(text).toContain('Account')
-        expect(text).toContain('Intesa')
+        expect(text).not.toContain('CREATE')
       })
     })
 

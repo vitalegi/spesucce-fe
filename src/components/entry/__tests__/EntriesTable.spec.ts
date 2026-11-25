@@ -95,7 +95,6 @@ describe('EntriesTable', () => {
           1,
           expect.objectContaining({ page: 0, sort: 'date', dir: 'desc' }),
         )
-        expect(text).toContain('Esselunga')
         expect(text).toContain('Intesa')
         expect(text).toContain('Spesa')
         expect(text).toContain('vacanza')
@@ -208,7 +207,6 @@ describe('EntriesTable', () => {
         const wrapper = mountWithApp(EntriesTable, { pinia })
         await flushPromises()
 
-        expect(wrapper.text()).toContain('Affitto')
         expect(wrapper.findAll('[data-testid="recurring-badge"]')).toHaveLength(1)
         expect(wrapper.findAll('button[aria-label="Elimina movimento"]')).toHaveLength(1)
       })

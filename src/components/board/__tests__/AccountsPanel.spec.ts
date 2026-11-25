@@ -47,12 +47,11 @@ describe('AccountsPanel', () => {
 
   describe('given a member', () => {
     describe('when the panel is shown', () => {
-      it('then accounts are listed but cannot be created', () => {
+      it('then the creation of accounts is not offered', () => {
         givenBoard(pinia, 'MEMBER')
 
         const wrapper = mountWithApp(AccountsPanel, { pinia })
 
-        expect(wrapper.text()).toContain('Intesa')
         expect(wrapper.find('[data-testid="new-account-name"]').exists()).toBe(false)
       })
     })

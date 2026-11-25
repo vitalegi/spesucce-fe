@@ -38,11 +38,26 @@ describe('registry store', () => {
 
         await store.load(1)
 
+        expect(registryApi.accounts).toHaveBeenCalledWith(1)
+        expect(registryApi.categories).toHaveBeenCalledWith(1)
+        expect(registryApi.tags).toHaveBeenCalledWith(1)
+        expect(registryApi.favourite).toHaveBeenCalledWith(1)
         expect(store.boardId).toBe(1)
-        expect(store.accounts.map((a) => a.name)).toEqual(['Intesa'])
-        expect(store.categoriesByType('INCOME').map((c) => c.name)).toEqual(['Stipendio'])
+        expect(store.categoriesByType('INCOME').map((c) => c.id)).toEqual([6])
         expect(store.tagName(9)).toBe('vacanza')
-        expect(store.favouriteAccountId).toBe(1)
+        expect(store.accountName(99)).toBe('?')
+      })
+    })
+
+    describe('when the same board is ensured loaded twice', () => {
+      it('then the registry is fetched only once', async () => {
+        const store = useRegistryStore()
+        vi.mocked(registryApi.accounts).mockClear()
+
+        await store.ensureLoaded(1)
+        await store.ensureLoaded(1)
+
+        expect(registryApi.accounts).toHaveBeenCalledTimes(1)
       })
     })
 

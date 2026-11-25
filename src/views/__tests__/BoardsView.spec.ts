@@ -42,9 +42,10 @@ describe('BoardsView', () => {
 
         const wrapper = mountWithApp(BoardsView, { router, pinia })
 
-        expect(wrapper.text()).toContain('Casa')
-        expect(wrapper.text()).toContain('Viaggi')
-        expect(wrapper.text()).toContain('Membro')
+        const rows = wrapper.findAll('.board-list li')
+        expect(rows[0]!.text()).toMatch(/Casa.*Owner/)
+        expect(rows[1]!.text()).toMatch(/Viaggi.*Membro/)
+        expect(rows[1]!.find('a').attributes('href')).toBe('/boards/2/entries')
       })
     })
   })

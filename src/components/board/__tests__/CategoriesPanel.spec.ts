@@ -60,7 +60,9 @@ describe('CategoriesPanel and TagsPanel', () => {
         await flushPromises()
 
         expect(create).toHaveBeenCalledWith('auto')
-        expect(wrapper.text()).toContain('vacanza')
+        expect(
+          (wrapper.find('[data-testid="new-tag-name"]').element as HTMLInputElement).value,
+        ).toBe('')
       })
     })
   })

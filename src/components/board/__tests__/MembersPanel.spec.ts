@@ -48,9 +48,11 @@ describe('MembersPanel', () => {
         const wrapper = mountWithApp(MembersPanel, { pinia, props: { boardId: 10 } })
         await flushPromises()
 
-        expect(wrapper.text()).toContain('alice')
-        expect(wrapper.text()).toContain('bob')
-        expect(wrapper.text()).toContain('Owner')
+        const rows = wrapper.findAll('li')
+        expect(rows.map((r) => r.text())).toEqual([
+          expect.stringMatching(/alice.*Owner/),
+          expect.stringMatching(/bob.*Membro/),
+        ])
       })
     })
 
