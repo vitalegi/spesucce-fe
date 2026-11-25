@@ -1,0 +1,20 @@
+import { mount, type ComponentMountingOptions } from '@vue/test-utils'
+import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
+import ConfirmationService from 'primevue/confirmationservice'
+import type { Router } from 'vue-router'
+import type { Pinia } from 'pinia'
+import type { Component } from 'vue'
+
+/** Monta un componente con PrimeVue e i suoi servizi (toast, conferme), router e pinia indicati. */
+export function mountWithApp<C extends Component>(
+  component: C,
+  { router, pinia, props }: { router?: Router; pinia: Pinia; props?: Record<string, unknown> },
+) {
+  const plugins: unknown[] = [pinia, PrimeVue, ToastService, ConfirmationService]
+  if (router) plugins.push(router)
+  return mount(component, {
+    props,
+    global: { plugins, stubs: { teleport: true } },
+  } as ComponentMountingOptions<C>)
+}

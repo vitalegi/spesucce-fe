@@ -35,6 +35,12 @@ export function createAppRouter(
         meta: { requiresAuth: true },
       },
       {
+        path: '/invite/:token',
+        name: 'invite',
+        component: () => import('../views/InviteAcceptView.vue'),
+        props: true,
+      },
+      {
         path: '/session-expired',
         name: 'session-expired',
         component: () => import('../views/SessionExpiredView.vue'),

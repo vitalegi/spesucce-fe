@@ -3,6 +3,8 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
+import ConfirmationService from 'primevue/confirmationservice'
 import App from '../App.vue'
 import { createAppRouter } from '../router'
 import { useAuthStore } from '../stores/auth'
@@ -20,7 +22,7 @@ describe('App', () => {
       await router.isReady()
 
       wrapper = mount(App, {
-        global: { plugins: [pinia, router, PrimeVue] },
+        global: { plugins: [pinia, router, PrimeVue, ToastService, ConfirmationService] },
       })
     })
 

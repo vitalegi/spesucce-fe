@@ -17,6 +17,20 @@ interface AuthState {
 
 const PROACTIVE_REFRESH_MS = 5 * 60 * 1000
 
+/** Percorso da riaprire dopo il login (es. un link d'invito aperto da anonimo). */
+export const POST_LOGIN_REDIRECT_KEY = 'spesucce.postLoginRedirect'
+
+/** Legge e cancella il percorso da riaprire dopo il login. */
+export function takePostLoginRedirect(): string | null {
+  try {
+    const path = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY)
+    sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY)
+    return path && path.startsWith('/') ? path : null
+  } catch {
+    return null
+  }
+}
+
 function base64UrlEncode(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer)
   let str = ''

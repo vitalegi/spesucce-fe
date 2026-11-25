@@ -3,6 +3,8 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Menubar from 'primevue/menubar'
 import Button from 'primevue/button'
+import Toast from 'primevue/toast'
+import ConfirmDialog from 'primevue/confirmdialog'
 import { useAuthStore } from '@/stores/auth'
 import { useBoardsStore } from '@/stores/boards'
 import BoardSwitcher from '@/components/BoardSwitcher.vue'
@@ -73,6 +75,9 @@ const items = computed(() => {
   <main class="container">
     <RouterView />
   </main>
+
+  <Toast position="bottom-center" />
+  <ConfirmDialog />
 </template>
 
 <style scoped>

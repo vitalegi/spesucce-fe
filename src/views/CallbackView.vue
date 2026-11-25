@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Message from 'primevue/message'
-import { useAuthStore } from '@/stores/auth'
+import { takePostLoginRedirect, useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,7 +18,8 @@ onMounted(async () => {
   try {
     await auth.handleCallback(code)
     auth.startProactiveRefresh()
-    await router.replace({ name: 'home' })
+    const redirect = takePostLoginRedirect()
+    await router.replace(redirect ?? { name: 'home' })
   } catch {
     error.value = 'Accesso non riuscito, riprova'
   }
