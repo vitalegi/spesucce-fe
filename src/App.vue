@@ -52,6 +52,11 @@ const items = computed(() => {
       command: () => router.push({ name: 'stats', params: { boardId } }),
     },
     {
+      label: 'Obiettivi',
+      icon: 'pi pi-percentage',
+      command: () => router.push({ name: 'goals', params: { boardId } }),
+    },
+    {
       label: 'Impostazioni',
       icon: 'pi pi-cog',
       command: () => router.push({ name: 'board-settings', params: { boardId } }),

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import Button from 'primevue/button'
-import SelectButton from 'primevue/selectbutton'
 import Chart from 'primevue/chart'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -11,10 +9,9 @@ import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
 import { formatMoney, toIsoDate } from '@/composables/format'
+import PeriodPicker from '@/components/PeriodPicker.vue'
 import {
-  PERIOD_KINDS,
   granularityOf,
-  periodLabel,
   periodRange,
   shiftPeriod,
   type Period,
@@ -65,16 +62,13 @@ async function load() {
   }
 }
 
-function shift(step: number) {
-  period.value = shiftPeriod(period.value, step)
+function setPeriod(value: Period) {
+  period.value = value
   void load()
 }
 
-function setKind(kind: PeriodKind | null) {
-  if (!kind) return
-  period.value = { kind, anchor: new Date() }
-  void load()
-}
+const shift = (step: number) => setPeriod(shiftPeriod(period.value, step))
+const setKind = (kind: PeriodKind) => setPeriod({ kind, anchor: new Date() })
 
 onMounted(load)
 
@@ -140,34 +134,7 @@ defineExpose({ shift, setKind, period })
 </script>
 
 <template>
-  <div class="period">
-    <SelectButton
-      :model-value="period.kind"
-      :options="PERIOD_KINDS"
-      option-label="label"
-      option-value="value"
-      :allow-empty="false"
-      aria-label="Periodo"
-      @update:model-value="setKind"
-    />
-    <div class="nav">
-      <Button
-        icon="pi pi-chevron-left"
-        text
-        aria-label="Periodo precedente"
-        :disabled="period.kind === 'all'"
-        @click="shift(-1)"
-      />
-      <span class="period-label" data-testid="period-label">{{ periodLabel(period) }}</span>
-      <Button
-        icon="pi pi-chevron-right"
-        text
-        aria-label="Periodo successivo"
-        :disabled="period.kind === 'all'"
-        @click="shift(1)"
-      />
-    </div>
-  </div>
+  <PeriodPicker :model-value="period" @update:model-value="setPeriod" />
 
   <Message v-if="error" severity="error">{{ error }}</Message>
 
@@ -246,28 +213,6 @@ defineExpose({ shift, setKind, period })
 </template>
 
 <style scoped>
-.period {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 1rem 0;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.period-label {
-  min-width: 12rem;
-  text-align: center;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));

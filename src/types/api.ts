@@ -175,3 +175,42 @@ export interface AccountBalance {
   accountId: number
   balance: number
 }
+
+export interface GoalShare {
+  goalId: number
+  accountId: number
+  percentage: number
+}
+
+/** Obiettivo: categoryId null = globale; validFrom/validTo null = vale sempre (default). */
+export interface Goal {
+  id: number
+  boardId: number
+  categoryId: number | null
+  validFrom: string | null
+  validTo: string | null
+  shares: GoalShare[]
+}
+
+export interface GoalRequest {
+  categoryId: number | null
+  validFrom: string | null
+  validTo: string | null
+  shares: { accountId: number; percentage: number }[]
+}
+
+/** difference = spent - expected: positiva, gli altri devono all'account; negativa, l'account deve agli altri. */
+export interface AccountGoalStatus {
+  accountId: number
+  spent: number
+  expected: number
+  difference: number
+}
+
+export interface GoalStatus {
+  from: string | null
+  to: string | null
+  uncoveredExpense: number
+  accounts: AccountGoalStatus[]
+  cumulative: AccountGoalStatus[]
+}
