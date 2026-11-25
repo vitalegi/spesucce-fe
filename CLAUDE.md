@@ -4,7 +4,8 @@ Frontend di Spesucce (spese personali e condivise), PWA. Backend: `vitalegi/spes
 
 ## Stack
 - Vue 3 + TypeScript + Vite, pnpm
-- PrimeVue 5 (tema Aura), primeicons, Pinia, Vue Router
+- PrimeVue 5 (tema Aura), primeicons, Pinia, Vue Router. PrimeVue 5 e' sotto PrimeUI License: chiave Community in
+  `VITE_PRIMEUI_LICENSE` (senza, compare un avviso). Una migrazione ad altra libreria e' da valutare in futuro.
 - Vitest + @vue/test-utils + jsdom; ESLint + oxlint + Prettier
 - PWA: `public/manifest.webmanifest` e `public/sw.js` scritti a mano (nessun plugin)
 - Grafici (da FE-10): Chart.js tramite il componente `Chart` di PrimeVue

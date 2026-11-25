@@ -20,6 +20,8 @@ app.use(PrimeVue, {
   theme: {
     preset: Aura,
   },
+  // PrimeVue 5: chiave della licenza PrimeUI (Community), senza la quale compare un avviso
+  license: import.meta.env.VITE_PRIMEUI_LICENSE,
 })
 app.use(ToastService)
 app.use(ConfirmationService)
