@@ -9,6 +9,8 @@ export interface EntryForm {
   amount: number | null
   description: string
   tagIds: number[]
+  /** null = non spalmata nel cashflow */
+  cashflowMonths: number | null
 }
 
 /** Nuovo movimento: uscita di oggi sull'account preferito. */
@@ -21,6 +23,7 @@ export function emptyForm(favouriteAccountId: number | null, today = new Date())
     amount: null,
     description: '',
     tagIds: [],
+    cashflowMonths: null,
   }
 }
 
@@ -34,6 +37,7 @@ export function formFromEntry(entry: Entry): EntryForm {
     amount: entry.amount,
     description: entry.description ?? '',
     tagIds: [...entry.tagIds],
+    cashflowMonths: entry.cashflowMonths,
   }
 }
 
@@ -49,7 +53,11 @@ export function withType<F extends { type: CategoryType; categoryId: number | nu
 
 export function isComplete(form: EntryForm): boolean {
   return (
-    form.accountId !== null && form.categoryId !== null && form.amount !== null && form.amount > 0
+    form.accountId !== null &&
+    form.categoryId !== null &&
+    form.amount !== null &&
+    form.amount > 0 &&
+    (form.cashflowMonths === null || (form.cashflowMonths >= 2 && form.cashflowMonths <= 120))
   )
 }
 
@@ -63,5 +71,6 @@ export function toRequest(form: EntryForm): EntryRequest {
     amount: form.amount!,
     description: description || null,
     tagIds: form.tagIds,
+    cashflowMonths: form.cashflowMonths,
   }
 }

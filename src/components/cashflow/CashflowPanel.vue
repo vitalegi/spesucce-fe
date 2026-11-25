@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import Button from 'primevue/button'
+import Chart from 'primevue/chart'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Message from 'primevue/message'
+import { cashflowApi } from '@/api/cashflow'
+import { useBoardsStore } from '@/stores/boards'
+import { errorMessage } from '@/composables/errors'
+import { formatMoney } from '@/composables/format'
+import { periodTick } from '@/components/stats/chartData'
+import { cashflowChart, withRunningNet } from './cashflowData'
+import type { CashflowPoint } from '@/types/api'
+
+const boards = useBoardsStore()
+
+const year = ref(new Date().getFullYear())
+const points = ref<CashflowPoint[]>([])
+const error = ref<string | null>(null)
+const money = (v: number) => formatMoney(v, boards.currentBoard?.currency ?? 'EUR')
+
+async function load() {
+  if (boards.currentBoardId === null) return
+  error.value = null
+  try {
+    points.value = await cashflowApi.monthly(
+      boards.currentBoardId,
+      `${year.value}-01-01`,
+      `${year.value}-12-31`,
+    )
+  } catch (e) {
+    error.value = errorMessage(e)
+  }
+}
+
+function shiftYear(step: number) {
+  year.value += step
+  void load()
+}
+
+onMounted(load)
+
+const rows = computed(() => withRunningNet(points.value))
+const chart = computed(() => cashflowChart(points.value))
+/**
+ * Senza animazione: il grafico nasce mentre la scheda appena scelta non e' ancora visibile e l'animazione iniziale
+ * di Chart.js resterebbe ferma (barre calcolate ma non disegnate).
+ */
+const options = () => ({
+  animation: false as const,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index' as const, intersect: false },
+  plugins: {
+    legend: { position: 'bottom' as const },
+    tooltip: {
+      callbacks: {
+        label: (ctx: { dataset: { label?: string }; parsed: { y: number } }) =>
+          `${ctx.dataset.label}: ${money(ctx.parsed.y)}`,
+      },
+    },
+  },
+  scales: {
+    x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+    y: {
+      grid: { color: '#eeeeee' },
+      ticks: { callback: (v: string | number) => money(Number(v)), maxTicksLimit: 6 },
+    },
+  },
+})
+
+defineExpose({ shiftYear, year })
+</script>
+
+<template>
+  <p class="hint">
+    Le entry con "spalma su N mesi" pesano qui una quota al mese (dal mese della entry); le altre e
+    le ricorrenze contano per intero nel loro mese. I trasferimenti non entrano.
+  </p>
+  <div class="nav">
+    <Button icon="pi pi-chevron-left" text aria-label="Anno precedente" @click="shiftYear(-1)" />
+    <span class="year" data-testid="cashflow-year">{{ year }}</span>
+    <Button icon="pi pi-chevron-right" text aria-label="Anno successivo" @click="shiftYear(1)" />
+  </div>
+  <Message v-if="error" severity="error">{{ error }}</Message>
+  <figure class="chart-card">
+    <figcaption>Entrate e uscite per mese</figcaption>
+    <Chart type="bar" :data="chart" :options="options()" class="chart" />
+  </figure>
+  <div class="table-scroll">
+    <DataTable :value="rows" data-key="month" size="small" striped-rows>
+      <Column header="Mese">
+        <template #body="{ data }">{{ periodTick(data.month, 'MONTH') }}</template>
+      </Column>
+      <Column header="Entrate" class="amount-col" header-class="amount-col">
+        <template #body="{ data }">{{ money(data.income) }}</template>
+      </Column>
+      <Column header="Uscite" class="amount-col" header-class="amount-col">
+        <template #body="{ data }">{{ money(data.expense) }}</template>
+      </Column>
+      <Column header="Netto" class="amount-col" header-class="amount-col">
+        <template #body="{ data }">{{ money(data.net) }}</template>
+      </Column>
+      <Column header="Progressivo" class="amount-col" header-class="amount-col">
+        <template #body="{ data }">{{ money(data.runningNet) }}</template>
+      </Column>
+    </DataTable>
+  </div>
+</template>
+
+<style scoped>
+.hint {
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.year {
+  font-weight: 600;
+  min-width: 4rem;
+  text-align: center;
+}
+
+.chart-card {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 8px;
+}
+
+.chart-card figcaption {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.chart {
+  height: 260px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+:deep(.amount-col .p-datatable-column-header-content) {
+  justify-content: flex-end;
+}
+
+:deep(.amount-col) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+</style>

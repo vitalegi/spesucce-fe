@@ -77,6 +77,8 @@ export interface EntryRequest {
   amount: number
   description: string | null
   tagIds: number[]
+  /** spalma l'importo su N mesi (2-120) nella sola vista cashflow */
+  cashflowMonths: number | null
 }
 
 export type EntrySortField = 'date' | 'amount' | 'description' | 'tag'
@@ -246,4 +248,12 @@ export interface RecurrenceRequest {
   amount: number
   description: string | null
   tagIds: number[]
+}
+
+/** Mese della vista cashflow (`month` = primo giorno del mese). */
+export interface CashflowPoint {
+  month: string
+  income: number
+  expense: number
+  net: number
 }

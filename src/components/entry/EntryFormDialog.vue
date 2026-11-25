@@ -166,6 +166,23 @@ defineExpose({ form, save })
           fluid
         />
       </label>
+      <label>
+        Spalma nel cashflow su
+        <InputNumber
+          v-model="form.cashflowMonths"
+          suffix=" mesi"
+          :min="2"
+          :max="120"
+          show-buttons
+          placeholder="no (un solo mese)"
+          fluid
+          data-testid="entry-cashflow"
+        />
+        <small class="hint"
+          >Per spese annuali (assicurazione, bollo…): nella vista cashflow l'importo si divide sui
+          mesi indicati. Statistiche e obiettivi usano l'importo intero.</small
+        >
+      </label>
       <Message v-if="error" severity="error">{{ error }}</Message>
       <div class="actions">
         <Button label="Annulla" severity="secondary" text @click="emit('update:visible', false)" />
@@ -193,6 +210,10 @@ defineExpose({ form, save })
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+}
+
+.hint {
+  color: var(--p-text-muted-color);
 }
 
 .actions {

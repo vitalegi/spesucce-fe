@@ -72,6 +72,7 @@ describe('entry form', () => {
           amount: 12.5,
           description: 'pane',
           tagIds: [9],
+          cashflowMonths: null,
         })
         expect(toRequest({ ...form, description: '   ' }).description).toBeNull()
       })
@@ -109,7 +110,44 @@ describe('entry form', () => {
           amount: 1500,
           description: 'novembre',
           tagIds: [9],
+          cashflowMonths: null,
         })
+      })
+    })
+  })
+
+  describe('given an entry spread over 12 months in the cashflow', () => {
+    describe('when it is edited and converted back to a request', () => {
+      it('then the number of months is kept', () => {
+        const form = {
+          ...emptyForm(1),
+          categoryId: 5,
+          amount: 600,
+          cashflowMonths: 12,
+        }
+
+        expect(toRequest(form).cashflowMonths).toBe(12)
+      })
+    })
+  })
+
+  describe('given a new form', () => {
+    describe('when it is converted to a request without spreading', () => {
+      it('then cashflowMonths is null', () => {
+        const form = { ...emptyForm(1), categoryId: 5, amount: 10 }
+
+        expect(form.cashflowMonths).toBeNull()
+        expect(toRequest(form).cashflowMonths).toBeNull()
+      })
+    })
+  })
+
+  describe('given a spread of a single month', () => {
+    describe('when completeness is checked', () => {
+      it('then the form is not complete (2 to 120 months)', () => {
+        const form = { ...emptyForm(1), categoryId: 5, amount: 10, cashflowMonths: 1 }
+
+        expect(isComplete(form)).toBe(false)
       })
     })
   })

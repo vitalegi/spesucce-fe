@@ -44,7 +44,7 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/recurrences` | `recurrences` | `RecurrencesView`: elenco delle ricorrenze (link da Movimenti), creazione e modifica dell'intera serie | sì |
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
-| `/boards/:boardId/stats` | `stats` | `StatsView`: periodo, totali, grafici e tabella per account | sì |
+| `/boards/:boardId/stats` | `stats` | `StatsView`: schede "Andamento" (periodo, totali, grafici, tabella per account) e "Cashflow" | sì |
 | `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi | sì |
 | `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri | sì |
 | altro | `not-found` | `NotFoundView` | no |
@@ -75,13 +75,14 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `board/CategoriesPanel` | categorie divise in Uscite / Entrate |
 | `board/TagsPanel` | tag della board |
 | `board/EditableNameRow` | riga con rinomina inline ed eliminazione (usata dai pannelli anagrafiche) |
-| `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag |
+| `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag, "spalma nel cashflow su N mesi" (facoltativo, 2–120) |
 | `entry/EntriesTable` | DataTable lazy: ricerca con debounce, filtri tag/account/categoria, ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione; selezione multipla con barra delle operazioni in blocco; occorrenze delle ricorrenze marcate con l'icona ⟳ |
 
 | `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione |
 | `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
 
 | `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi" |
+| `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite e tabella con netto e netto progressivo |
 | `PeriodPicker` | tipo di periodo (mese, anno, 30/90 giorni, tutto) e navigazione avanti/indietro, `v-model` su un `Period` |
 | `goal/GoalStatusPanel` | saldo cumulato per account ("devi / ti devono / in pari"; il preferito per primo, evidenziato e in seconda persona) e tabella del periodo (speso, atteso, differenza), uscite senza obiettivo |
 | `goal/GoalsPanel` | elenco degli obiettivi (ambito, validità, quote); l'owner crea, modifica, elimina |
@@ -134,6 +135,14 @@ In pari" per gli altri (sotto mezzo centesimo = in pari). Il form (`goal/goalFor
 parti uguali tra tutti gli account (6 decimali, l'ultima quota assorbe il resto) ed è completo con un totale di 100%
 (tolleranza 0,01, come il backend) e, se non vale sempre, con un intervallo `dal <= al`. Conflitti (due default o
 intervalli sovrapposti nello stesso ambito) arrivano dal backend come 409 e compaiono nel dialog.
+
+### Cashflow
+Una entry può essere spalmata su N mesi (`cashflowMonths`) dal form del movimento: solo la vista cashflow
+(`GET /cashflow`) la divide in quote mensili, statistiche e obiettivi usano l'importo intero. `CashflowPanel` chiede
+l'anno intero (`from` = 1/1, `to` = 31/12, quindi include anche le occorrenze future delle ricorrenze) e calcola il
+netto progressivo (`cashflow/cashflowData.ts`). Le schede di `StatsView` montano il pannello solo quando sono attive;
+il grafico del cashflow è senza animazione perché nasce mentre la scheda non è ancora visibile (con l'animazione
+Chart.js calcolerebbe le barre senza disegnarle).
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata
