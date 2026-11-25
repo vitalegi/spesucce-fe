@@ -27,7 +27,7 @@ flowchart TD
 | `apiClient.ts` | `fetch` con header di autenticazione, refresh su 401, errori `ApiError` |
 | `composables/` | utilità senza stato: messaggi d'errore, formattazione, azioni sulle anagrafiche |
 | `types/api.ts` | tipi delle risorse e delle richieste del backend |
-| `config.ts` | variabili d'ambiente Vite (Cognito, utente sandbox) |
+| `config.ts` | variabili d'ambiente Vite (Cognito, utente sandbox, licenza PrimeUI) |
 
 La logica non banale dei componenti è estratta in funzioni pure accanto al componente (es. `entry/entryForm.ts`,
 `entry/entryTableQuery.ts`), così si testa senza montare la UI.
@@ -95,7 +95,7 @@ messaggi italiani.
 (`entryForm.emptyForm`). Al salvataggio si crea o modifica l'entry e la tabella si ricarica dalla prima pagina.
 
 ### Formattazione
-`composables/format.ts`: importi nella valuta della board con separatore delle migliaia sempre presente
+`composables/format.ts`: importi (il backend li conserva con 6 decimali, la UI li mostra e li inserisce con 2) nella valuta della board con separatore delle migliaia sempre presente
 ("1.500,00 €"), date `dd/mm/yyyy`, conversione `Date` → `yyyy-mm-dd` senza effetti del fuso orario.
 
 ## Configurazione
