@@ -19,6 +19,8 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 - **TDD**: prima il test che fallisce, poi il codice.
 - Test strutturati con blocchi annidati `describe('given …')` / `describe('when …')` / `it('then …')`.
 - Test in cartelle `__tests__/` accanto al codice; polyfill jsdom in `src/test/setup.ts`.
+- Ogni test ha **almeno un'asserzione** e verifica un comportamento del codice (chiamate con parametri calcolati,
+  trasformazioni, formattazione, stato derivato, gestione errori), mai solo i dati messi nei mock.
 - **Nuove librerie: chiedere prima** di aggiungerle a `package.json`.
 - **Ogni funzionalita' va documentata** in `docs/` (architettura: rotte, viste, componenti, store, flussi) nello
   stesso commit.

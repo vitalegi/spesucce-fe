@@ -42,6 +42,8 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 - Test **given/when/then**:
   - backend: nomi `given_X_when_Y_then_Z`, corpo diviso in `// given`, `// when`, `// then`, asserzioni AssertJ;
   - frontend: blocchi annidati `describe('given …')` / `describe('when …')` / `it('then …')`.
+- Ogni test ha **almeno un'asserzione** e verifiche con senso: si controlla un effetto del codice sotto test, mai
+  soltanto che ricompaiano i dati messi nei mock.
 - **Nuove librerie: chiedere prima** all'utente (vale anche per estensioni Quarkus e plugin Maven nel `pom.xml`).
 - **Ogni funzionalità va documentata** nella cartella `docs/` del repository **nello stesso commit**
   (backend: modello dati, flussi, controllo accessi; frontend: rotte, viste, componenti, store, test).
