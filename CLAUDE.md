@@ -37,6 +37,9 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 ## Comandi
 - `pnpm dev` (proxy `/api` verso `http://localhost:8080`)
 - `pnpm exec vitest run`, `pnpm lint`, `pnpm format`, `pnpm build` (include type-check)
+- `node scripts/bump-deps.mjs` (report) / `--apply` (patch e minor verificati con i controlli della CI e `pnpm audit`;
+  major solo riportate): dettagli in [`docs/dependencies.md`](docs/dependencies.md); test con
+  `node --test scripts/__tests__/*.test.mjs`
 
 ## Deploy
 - La build avviene sul PC (`pnpm build`); `dist/`, `docker/nginx.conf` e `docker/Dockerfile` vengono copiati

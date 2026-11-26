@@ -213,3 +213,7 @@ cumulato per account, stato del periodo, definizione).
 non peggiorano le vulnerabilità HIGH/CRITICAL (OSV.dev per Maven, `pnpm audit` per npm) e se la build completa passa,
 poi commit su `main` e controllo della CI. I salti di major non vengono applicati: apre una issue "Aggiornamenti major
 da confermare" e aspetta la conferma dell'utente.
+
+I criteri sono versionati negli script `scripts/bump-deps.mjs` dei due repository (`docs/dependencies.md`):
+`node scripts/bump-deps.mjs --apply --report <file>` applica e verifica patch/minor e scrive il riepilogo (applicati,
+scartati con motivo, major disponibili) da usare per il messaggio di commit e per la issue delle major.

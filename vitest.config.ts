@@ -7,7 +7,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'jsdom',
-      exclude: [...configDefaults.exclude, 'e2e/**'],
+      // scripts/__tests__ usa il test runner di Node (node --test), non vitest
+      exclude: [...configDefaults.exclude, 'e2e/**', 'scripts/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
       setupFiles: ['./src/test/setup.ts'],
     },

@@ -24,5 +24,7 @@ jobs:
         run: pnpm exec prettier --check --experimental-cli src/
       - name: Test
         run: pnpm exec vitest run
+      - name: Test degli script
+        run: node --test scripts/__tests__/*.test.mjs
       - name: Build (con type-check)
         run: pnpm build
