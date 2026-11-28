@@ -38,6 +38,10 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 
 ## 3. Regole di lavoro (obbligatorie)
 
+- Richieste non chiare: **fermarsi e chiedere prima di lavorare**. Se una richiesta si puo' leggere in piu' modi che
+  porterebbero a lavoro diverso, fare una domanda breve con le opzioni, anche se una lettura sembra la piu' probabile.
+  Sui dettagli con una scelta ovvia si procede e lo si dice. Eccezione: le attivita' automatiche (es. l'aggiornamento
+  librerie del sabato) non hanno nessuno a cui chiedere: scelgono l'opzione piu' prudente e la segnalano nel riepilogo.
 - **TDD**: prima il test che fallisce (verificare che fallisca), poi il codice.
 - Test **given/when/then**:
   - backend: nomi `given_X_when_Y_then_Z`, corpo diviso in `// given`, `// when`, `// then`, asserzioni AssertJ;

@@ -16,6 +16,10 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 - Grafici (da FE-10): Chart.js tramite il componente `Chart` di PrimeVue
 
 ## Regole di lavoro
+- Richieste non chiare: **fermarsi e chiedere prima di lavorare**. Se una richiesta si puo' leggere in piu' modi che
+  porterebbero a lavoro diverso, fare una domanda breve con le opzioni, anche se una lettura sembra la piu' probabile.
+  Sui dettagli con una scelta ovvia si procede e lo si dice. Eccezione: le attivita' automatiche (es. l'aggiornamento
+  librerie del sabato) non hanno nessuno a cui chiedere: scelgono l'opzione piu' prudente e la segnalano nel riepilogo.
 - **TDD**: prima il test che fallisce, poi il codice.
 - Test strutturati con blocchi annidati `describe('given …')` / `describe('when …')` / `it('then …')`.
 - Test in cartelle `__tests__/` accanto al codice; polyfill jsdom in `src/test/setup.ts`.
