@@ -3,10 +3,17 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import RecurrenceFormDialog from '../RecurrenceFormDialog.vue'
 import { recurrencesApi } from '@/api/recurrences'
+import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { mountWithApp } from '@/test/mount'
-import type { Recurrence, RecurrenceRequest, RecurrenceScope } from '@/types/api'
+import type {
+  Entry,
+  EntryRequest,
+  Recurrence,
+  RecurrenceRequest,
+  RecurrenceScope,
+} from '@/types/api'
 
 vi.mock('@/api/recurrences', () => ({
   recurrencesApi: {
@@ -44,6 +51,27 @@ const RECURRENCE: Recurrence = {
   updatedAt: '',
 }
 
+vi.mock('@/api/entries', () => ({
+  entriesApi: {
+    create: vi.fn<(b: number, r: EntryRequest) => Promise<Entry>>(),
+    bulkDelete: vi.fn<(b: number, ids: number[]) => Promise<{ count: number }>>(),
+  },
+}))
+
+function savedEntry(id: number, request: EntryRequest): Entry {
+  return {
+    id,
+    recurrenceId: null,
+    boardId: 1,
+    categoryType: 'EXPENSE',
+    createdBy: 'g',
+    createdAt: '',
+    updatedBy: 'g',
+    updatedAt: '',
+    ...request,
+  }
+}
+
 describe('RecurrenceFormDialog', () => {
   let pinia: Pinia
 
@@ -61,6 +89,11 @@ describe('RecurrenceFormDialog', () => {
     vi.mocked(recurrencesApi.create).mockReset().mockResolvedValue(RECURRENCE)
     vi.mocked(recurrencesApi.update).mockReset().mockResolvedValue(RECURRENCE)
     vi.mocked(recurrencesApi.remove).mockReset().mockResolvedValue()
+    let nextId = 100
+    vi.mocked(entriesApi.create)
+      .mockReset()
+      .mockImplementation(async (_b, request) => savedEntry(nextId++, request))
+    vi.mocked(entriesApi.bulkDelete).mockReset().mockResolvedValue({ count: 0 })
   })
 
   describe('given a new recurrence', () => {
@@ -123,6 +156,71 @@ describe('RecurrenceFormDialog', () => {
 
         expect(recurrencesApi.remove).toHaveBeenCalledWith(1, 7, 'ALL', '2026-12-05')
         expect(wrapper.emitted('saved')).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given a new plan of 100 € in 3 monthly installments', () => {
+    async function mountPlan() {
+      const wrapper = mountWithApp(RecurrenceFormDialog, {
+        pinia,
+        props: { visible: true, recurrence: null, occurrenceDate: null },
+      })
+      await flushPromises()
+      wrapper.vm.mode = 'INSTALLMENTS'
+      wrapper.vm.installments = 3
+      wrapper.vm.form.startDate = new Date(2026, 0, 31)
+      wrapper.vm.form.categoryId = 5
+      wrapper.vm.form.amount = 100
+      return wrapper
+    }
+
+    describe('when it is saved', () => {
+      it('then three entries are created with the remainder on the first and no recurrence', async () => {
+        const wrapper = await mountPlan()
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        const created = vi.mocked(entriesApi.create).mock.calls.map(([, r]) => [r.date, r.amount])
+        expect(created).toEqual([
+          ['2026-01-31', 33.34],
+          ['2026-02-28', 33.33],
+          ['2026-03-31', 33.33],
+        ])
+        expect(recurrencesApi.create).not.toHaveBeenCalled()
+        expect(wrapper.emitted('saved')).toHaveLength(1)
+      })
+    })
+
+    describe('when one installment cannot be created', () => {
+      it('then the installments already created are deleted and the error is shown', async () => {
+        vi.mocked(entriesApi.create)
+          .mockImplementationOnce(async (_b, r) => savedEntry(201, r))
+          .mockImplementationOnce(async (_b, r) => savedEntry(202, r))
+          .mockRejectedValueOnce(new Error('rete'))
+        const wrapper = await mountPlan()
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(entriesApi.bulkDelete).toHaveBeenCalledWith(1, [201, 202])
+        expect(wrapper.emitted('saved')).toBeUndefined()
+        expect(wrapper.text()).toContain('Errore di rete')
+      })
+    })
+
+    describe('when the preview is shown', () => {
+      it('then each installment is listed with its date and amount', async () => {
+        const wrapper = await mountPlan()
+        await flushPromises()
+
+        const rows = wrapper
+          .findAll('[data-testid="installment-preview"] li')
+          .map((li) => li.text())
+        expect(rows).toHaveLength(3)
+        expect(rows[0]).toMatch(/31\/01\/2026.*33,34\s€/)
+        expect(rows[2]).toMatch(/31\/03\/2026.*33,33\s€/)
       })
     })
   })

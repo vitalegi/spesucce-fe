@@ -11,10 +11,11 @@ import InputText from 'primevue/inputtext'
 import MultiSelect from 'primevue/multiselect'
 import Message from 'primevue/message'
 import { recurrencesApi } from '@/api/recurrences'
+import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
-import { formatDate } from '@/composables/format'
+import { formatDate, formatMoney } from '@/composables/format'
 import { withType } from '@/components/entry/entryForm'
 import {
   FREQUENCIES,
@@ -24,11 +25,19 @@ import {
   toRequest,
   type RecurrenceForm,
 } from './recurrenceForm'
+import {
+  MAX_INSTALLMENTS,
+  MIN_INSTALLMENTS,
+  installmentRequests,
+  isInstallmentPlanComplete,
+} from './installments'
 import type { CategoryType, Recurrence, RecurrenceScope } from '@/types/api'
 
 /**
  * Inserimento e modifica di una ricorrenza. Se aperta da un'occorrenza (`occurrenceDate`), modifica ed eliminazione
  * chiedono l'ambito: tutta la serie oppure questa occorrenza e le successive.
+ * Per una nuova serie c'e' anche la modalita' "Totale a rate": l'importo totale si divide in N rate (resto sulla prima)
+ * e si creano N movimenti normali, senza ricorrenza.
  */
 const props = defineProps<{
   visible: boolean
@@ -46,7 +55,15 @@ const TYPES: { label: string; value: CategoryType }[] = [
   { label: 'Entrata', value: 'INCOME' },
 ]
 
+type Mode = 'FIXED' | 'INSTALLMENTS'
+const MODES: { label: string; value: Mode }[] = [
+  { label: 'Importo fisso', value: 'FIXED' },
+  { label: 'Totale a rate', value: 'INSTALLMENTS' },
+]
+
 const form = ref<RecurrenceForm>(initialForm())
+const mode = ref<Mode>('FIXED')
+const installments = ref<number | null>(null)
 const scope = ref<RecurrenceScope>('ALL')
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -62,6 +79,8 @@ watch(
   ([visible]) => {
     if (visible) {
       form.value = initialForm()
+      mode.value = 'FIXED'
+      installments.value = null
       scope.value = 'ALL'
       error.value = null
     }
@@ -77,7 +96,15 @@ const scopes = computed(() => [
   },
 ])
 const categories = computed(() => registry.categoriesByType(form.value.type))
-const complete = computed(() => isComplete(form.value))
+const isPlan = computed(() => props.recurrence === null && mode.value === 'INSTALLMENTS')
+const complete = computed(() =>
+  isPlan.value ? isInstallmentPlanComplete(form.value, installments.value) : isComplete(form.value),
+)
+/** Anteprima delle rate (data e importo), solo con un piano completo. */
+const preview = computed(() =>
+  isPlan.value && complete.value ? installmentRequests(form.value, installments.value!) : [],
+)
+const currency = computed(() => boards.currentBoard?.currency ?? 'EUR')
 
 function changeType(type: CategoryType | null) {
   if (type) form.value = withType(form.value, type, registry.categories)
@@ -102,7 +129,25 @@ async function run(action: (boardId: number) => Promise<unknown>) {
   }
 }
 
+/** Crea un movimento per rata; se una creazione fallisce elimina quelle gia' create (tutto o niente). */
+async function createInstallments(boardId: number) {
+  const created: number[] = []
+  try {
+    for (const request of installmentRequests(form.value, installments.value!)) {
+      const entry = await entriesApi.create(boardId, request)
+      if (entry.id !== null) created.push(entry.id)
+    }
+  } catch (e) {
+    if (created.length > 0) await entriesApi.bulkDelete(boardId, created).catch(() => undefined)
+    throw e
+  }
+}
+
 async function save() {
+  if (isPlan.value) {
+    if (complete.value) await run(createInstallments)
+    return
+  }
   if (!isComplete(form.value)) return
   const request = toRequest(form.value)
   await run((boardId) =>
@@ -131,7 +176,7 @@ function askRemove() {
   })
 }
 
-defineExpose({ form, scope, save, remove })
+defineExpose({ form, scope, mode, installments, save, remove })
 </script>
 
 <template>
@@ -157,6 +202,15 @@ defineExpose({ form, scope, save, remove })
         />
       </div>
       <SelectButton
+        v-if="!recurrence"
+        v-model="mode"
+        :options="MODES"
+        option-label="label"
+        option-value="value"
+        :allow-empty="false"
+        aria-label="Modalita'"
+      />
+      <SelectButton
         :model-value="form.type"
         :options="TYPES"
         option-label="label"
@@ -177,7 +231,7 @@ defineExpose({ form, scope, save, remove })
       </label>
       <div class="range">
         <label>
-          Dal
+          {{ isPlan ? 'Prima rata' : 'Dal' }}
           <DatePicker
             v-model="form.startDate"
             date-format="dd/mm/yy"
@@ -186,7 +240,18 @@ defineExpose({ form, scope, save, remove })
             :disabled="askScope && scope === 'FUTURE'"
           />
         </label>
-        <label>
+        <label v-if="isPlan">
+          Numero di rate
+          <InputNumber
+            v-model="installments"
+            :min="MIN_INSTALLMENTS"
+            :max="MAX_INSTALLMENTS"
+            :use-grouping="false"
+            fluid
+            data-testid="installments-count"
+          />
+        </label>
+        <label v-else>
           Al (facoltativo)
           <DatePicker v-model="form.endDate" date-format="dd/mm/yy" show-icon show-clear fluid />
         </label>
@@ -215,7 +280,7 @@ defineExpose({ form, scope, save, remove })
         />
       </label>
       <label>
-        Importo
+        {{ isPlan ? 'Importo totale' : 'Importo' }}
         <InputNumber
           v-model="form.amount"
           mode="currency"
@@ -242,6 +307,14 @@ defineExpose({ form, scope, save, remove })
           fluid
         />
       </label>
+      <div v-if="preview.length > 0" class="preview" data-testid="installment-preview">
+        <span>Rate che verranno create come movimenti:</span>
+        <ul>
+          <li v-for="(rate, i) in preview" :key="rate.date">
+            {{ i + 1 }}. {{ formatDate(rate.date) }} · {{ formatMoney(rate.amount, currency) }}
+          </li>
+        </ul>
+      </div>
       <Message v-if="error" severity="error">{{ error }}</Message>
       <div class="actions">
         <Button
@@ -293,6 +366,21 @@ defineExpose({ form, scope, save, remove })
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
+}
+
+.preview {
+  font-size: 0.9rem;
+  max-height: 12rem;
+  overflow-y: auto;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--p-highlight-background);
+}
+
+.preview ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1rem;
+  list-style: none;
 }
 
 .actions {

@@ -83,7 +83,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione |
 | `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
 
-| `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi" |
+| `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi". Per una nuova serie anche la modalità "Totale a rate" (vedi sotto) |
 | `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite e tabella con netto e netto progressivo |
 | `csv/CsvPanel` | scheda "Import/Export": download CSV di movimenti e trasferimenti (tutti i membri); import per l'owner da testo incollato o file, nei formati Spesucce (movimenti/trasferimenti), cosucce e budget-buddy, con esito, righe scartate ed errori per riga |
 | `audit/AuditPanel` | storico delle modifiche (scheda "Storico" delle impostazioni, per tutti i membri): tabella paginata dal più recente con quando, chi, azione, tipo di elemento e riassunto; filtro per tipo di elemento |
@@ -198,6 +198,17 @@ con account, categoria, importo positivo e fine non precedente all'inizio. Apert
 eliminazione mandano `scope=ALL|FUTURE&from=<data occorrenza>`: con "dal … in poi" il backend chiude la serie il giorno
 prima e ne crea una nuova da quella data (il campo "Dal" è disabilitato). Dall'elenco si modifica sempre tutta la
 serie.
+
+**Totale a rate.** Nel dialog di una nuova ricorrenza la modalità "Totale a rate" chiede importo totale, numero di
+rate (2–120), data della prima rata e frequenza, e mostra l'anteprima delle rate. Al salvataggio **non** nasce una
+ricorrenza: si creano N movimenti normali, uno per rata, modificabili singolarmente (`recurrence/installments.ts`):
+- importi al centesimo, tutti uguali tranne la prima rata che prende il resto (100 € in 3 rate = 33,34 + 33,33 +
+  33,33); la somma è sempre il totale e ogni rata vale almeno 1 centesimo;
+- date come le occorrenze delle ricorrenze: ogni 7 giorni, oppure ogni mese lo stesso giorno ridotto alla lunghezza
+  del mese (31/01 → 28/02 → 31/03);
+- account, categoria, descrizione e tag uguali per tutte le rate;
+- i movimenti si creano uno dopo l'altro: se uno fallisce, quelli già creati vengono eliminati (`bulk-delete`) e
+  compare l'errore, così non resta un piano a metà.
 
 ### Formattazione
 `composables/format.ts`: importi (il backend li conserva con 6 decimali, la UI li mostra e li inserisce con 2) nella valuta della board con separatore delle migliaia sempre presente
