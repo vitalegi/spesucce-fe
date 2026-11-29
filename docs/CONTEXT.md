@@ -128,9 +128,11 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 - **Audit log** (BE-17, implementato): ogni scrittura registra autore, azione e istantanea JSON; leggibile dai membri.
 - **Archiviazione** (BE-20/FE-16): flag su account e categorie, nascosti nei menu ma visibili in storico, filtri e
   statistiche; eliminazione possibile solo senza movimenti.
-- **Import** (BE-18, implementato; il backup JSON di budget-buddy non è supportato): importer dedicati per cosucce (TSV incollato o CSV; username → account persona; categoria testo →
-  categoria creata al volo) e budget-buddy (CSV `date;debit account;credit account;category;amount;currency;description`
-  o backup JSON; solo addebito = uscita, solo accredito = entrata, entrambi = trasferimento senza categoria).
+- **Import** (BE-18, implementato): importer dedicati per cosucce (TSV incollato o CSV; username → account persona; categoria testo →
+  categoria creata al volo) e budget-buddy (backup JSON `{categories, accounts, expenses}` o CSV
+  `date;debit account;credit account;category;amount;currency;description`; importi sempre positivi; solo addebito =
+  uscita, solo accredito = entrata, entrambi = trasferimento dal conto di addebito a quello di accredito, senza
+  categoria).
   Gli importi negativi di cosucce si analizzano in migrazione: attesi come trasferimenti.
 
 ### Decisioni aperte

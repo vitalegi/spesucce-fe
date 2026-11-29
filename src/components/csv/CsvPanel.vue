@@ -34,7 +34,7 @@ const FORMATS: { label: string; value: ImportFormat; hint: string }[] = [
   {
     label: 'budget-buddy',
     value: 'budget-buddy',
-    hint: 'date;debit account;credit account;category;amount;currency;description',
+    hint: "backup dell'app (Impostazioni → Backup/restore: file .txt con il JSON) oppure CSV date;debit account;credit account;category;amount;currency;description",
   },
 ]
 const FILE_NAMES: Record<CsvExportKind, string> = {
@@ -156,7 +156,11 @@ defineExpose({ format, text, exportCsv, runImport })
       <Textarea v-model="text" rows="8" class="text" spellcheck="false" />
     </label>
     <div class="row">
-      <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" @change="readFile" />
+      <input
+        type="file"
+        accept=".csv,.tsv,.txt,.json,text/csv,text/plain,application/json"
+        @change="readFile"
+      />
       <Button
         label="Importa"
         icon="pi pi-upload"

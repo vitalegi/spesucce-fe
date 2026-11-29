@@ -158,7 +158,7 @@ obiettivi l'ambito; per i membri lo username. I nomi di account e categorie sono
 ### Import / export CSV
 L'export passa da `apiFetch` (serve l'header di autenticazione, quindi niente link diretto) e il testo si scarica con
 `composables/download.ts` (`<board>-movimenti.csv`, `<board>-trasferimenti.csv`). L'import manda il testo così com'è
-(`text/plain`) a `POST /import/<formato>`: il testo si incolla (es. righe copiate da un foglio di calcolo, separate da
+(`text/plain`) a `POST /import/<formato>` (per budget-buddy anche il backup JSON, riconosciuto dal backend): il testo si incolla (es. righe copiate da un foglio di calcolo, separate da
 tab, come in cosucce) o si legge da un file. Il backend importa tutto o niente: con un 400 il pannello elenca le righe
 errate (`errors`) e conserva il testo per correggerlo; se va a buon fine mostra i conteggi, le righe scartate
 (`skipped`, es. importi negativi di cosucce) e ricarica le anagrafiche, perché account, categorie e tag mancanti sono
