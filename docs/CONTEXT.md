@@ -196,19 +196,22 @@ cumulato per account, stato del periodo, definizione).
   `gh api repos/vitalegi/<repo>/issues -f title=... -f body=...`, chiusura con PATCH `state=closed`.
 - Le issue si chiudono da sole con `Closes #n` nel messaggio di commit.
 
-## 9. Deploy (BE-19, da implementare)
+## 9. Deploy (BE-19 in corso)
 
-- Build sul PC Windows (`./mvnw package`, `pnpm build`); copia sul Raspberry con **WinSCP** di
-  `target/quarkus-app/` + `docker/Dockerfile` (backend) e `dist/` + `docker/nginx.conf` + `docker/Dockerfile`
-  (frontend).
-- L'immagine si costruisce sul Raspberry partendo dall'artefatto già compilato (nessuna build dentro l'immagine):
-  backend `eclipse-temurin:21-jre-alpine`, frontend `nginx/nginx-unprivileged:1.31-alpine`.
-- Aggiornare solo l'immagine padre, anche via SSH dal telefono: `docker compose build --pull && docker compose up -d`.
-- Nessuna conservazione delle release precedenti. Postgres 18 già presente sul Raspberry.
+- **Versione unica** per backend e frontend, con tag `vX.Y.Z` e release GitHub in entrambi i repository:
+  `spesucce-be/deploy/script/bump-version.ps1` (sul modello di `pathfinder/deploy/script`).
+- **Immagini come pathfinder**: costruite sul PC Windows con `docker buildx` per `linux/amd64` e `linux/arm64` e
+  pubblicate su Docker Hub (`vitalegi/spesucce-be`, `vitalegi/spesucce-fe`, tag `X.Y.Z` e `latest`) dagli script
+  `deploy/script/build-and-push-*.ps1` di ciascun repository. Nessuna compilazione dentro l'immagine: il PC compila
+  (`mvnw verify`, `pnpm build` con `.env.production.local`) e il Dockerfile copia l'artefatto (backend
+  `eclipse-temurin:21-jre-alpine`, frontend `nginx/nginx-unprivileged:1.31-alpine`). Dettagli in `docs/release.md`.
+- **[superato]** Copia dell'artefatto sul Raspberry con WinSCP e build dell'immagine sul Raspberry.
+- Sul Raspberry: compose di produzione con i tag da env, `docker compose pull && docker compose up -d` (da definire,
+  BE-19). Postgres 18 già presente sul Raspberry.
 - Variabili backend: `QUARKUS_DATASOURCE_*`, `QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`,
   `QUARKUS_OIDC_TOKEN_ISSUER`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`,
-  `CORS_ORIGINS`. Frontend: `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_REDIRECT_URI`,
-  `VITE_PRIMEUI_LICENSE`.
+  `CORS_ORIGINS`. Frontend (al momento della build): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
+  `VITE_REDIRECT_URI`, `VITE_PRIMEUI_LICENSE`.
 
 ## 10. Attività pianificata
 

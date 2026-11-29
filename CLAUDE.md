@@ -46,6 +46,8 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
   `node --test scripts/__tests__/*.test.mjs`
 
 ## Deploy
-- La build avviene sul PC (`pnpm build`); `dist/`, `docker/nginx.conf` e `docker/Dockerfile` vengono copiati
-  sul Raspberry e l'immagine si costruisce li'.
-- Aggiornare solo l'immagine padre: `docker compose build --pull && docker compose up -d`, senza rifare la build.
+- Versione impostata da `spesucce-be/deploy/script/bump-version.ps1` (unica per BE e FE, tag `vX.Y.Z` in entrambi).
+- Immagine: `deploy/script/build-and-push-frontend.ps1 -baseDir <cartella dei due repo> -version X.Y.Z` compila sul PC
+  con `.env.production.local` (variabili di produzione, non versionato) e pubblica `vitalegi/spesucce-fe:X.Y.Z`
+  (+ `latest`) su Docker Hub per amd64 e arm64. Sul Raspberry solo `pull` + `up -d`. Dettagli in
+  [`docs/release.md`](docs/release.md).

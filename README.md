@@ -23,8 +23,7 @@ pnpm build
 
 ```shell
 pnpm build
-mkdir -p build-ctx && cp -r dist docker/nginx.conf build-ctx/
-docker build -f docker/Dockerfile build-ctx/
+docker build -f docker/Dockerfile .   # contesto = radice, usa docker/Dockerfile.dockerignore
 ```
 
-Sul Raspberry il contesto di build e' la cartella con `dist/`, `nginx.conf` e `Dockerfile`, copiata dal PC.
+Rilascio (versione, tag, release, immagine multi-arch su Docker Hub): [`docs/release.md`](docs/release.md).

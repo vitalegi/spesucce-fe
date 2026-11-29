@@ -1,5 +1,5 @@
-# Il contesto di build contiene solo dist/ e nginx.conf (vedi docker/Dockerfile)
+# Contesto = radice del repository: entrano solo dist/ e la configurazione di nginx (vedi docker/Dockerfile)
 *
 !dist/
 !dist/**
-!nginx.conf
+!docker/nginx.conf

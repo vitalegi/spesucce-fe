@@ -1,10 +1,9 @@
-# Immagine runtime del frontend.
-# Il contesto di build e' la cartella che contiene `dist/` (output di `pnpm build`) e `nginx.conf`,
-# copiata sul Raspberry insieme a questo Dockerfile: nessuna compilazione avviene qui.
-# Per aggiornare solo l'immagine padre: `docker compose build --pull && docker compose up -d`.
+# Immagine runtime del frontend, pubblicata su Docker Hub come vitalegi/spesucce-fe
+# (deploy/script/build-and-push-frontend.ps1).
+# Contesto di build: la radice del repository, dopo `pnpm build` con le variabili di produzione (copia dist/).
 FROM nginx/nginx-unprivileged:1.31-alpine
 
-COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chown=nginx:nginx docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=nginx:nginx dist/ /usr/share/nginx/html/
 
 USER nginx
