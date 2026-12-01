@@ -157,10 +157,15 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 ### Aperte (ordine di lavoro concordato: tutte, in ordine)
 | Backend | Frontend |
 |---|---|
-| #19 BE-19 Deploy | #16 FE-16 Archiviazione (dopo BE-20) |
-| #20 BE-20 Archiviazione account/categorie | #17 FE-17 Colore e icona (dopo BE-21) |
+| #19 BE-19 Deploy | #16 FE-16 Archiviazione / account chiuso (dopo BE-20) |
+| #20 BE-20 Archiviazione account/categorie, account chiuso | #17 FE-17 Colore e icona (dopo BE-21) |
 | #21 BE-21 Colore e icona | #18 FE-18 Nome visualizzato (dopo BE-22) |
-| #22 BE-22 Nome visualizzato | #19 FE-19 Coda offline (fase 2) |
+| #22 BE-22 Nome visualizzato | #19 FE-19 PWA: nuove operazioni offline con sincronizzazione |
+| #23 BE-23 Operazioni in blocco: tag e descrizione | #20 FE-20 Bug: grafici delle statistiche sfarfallano al cambio periodo |
+| #24 BE-24 Funzionalità abilitabili per board | #21 FE-21 Operazioni in blocco: tag e descrizione (dopo BE-23) |
+| | #22 FE-22 Mobile: ordinamento dei movimenti |
+| | #23 FE-23 Vista movimenti: layout dei filtri |
+| | #24 FE-24 Funzionalità abilitabili per board (dopo BE-24) |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
 
