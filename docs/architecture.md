@@ -189,7 +189,10 @@ Le regole globali sono in `assets/main.css`, la soglia è 768px:
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata
-compare una barra con: sposta su un altro account, cambia categoria, elimina (con conferma). Le chiamate
+compare una barra con: sposta su un altro account, cambia categoria, aggiungi/togli tag (un solo `bulk-update` con
+`addTagIds`/`removeTagIds`, gli altri tag restano; lo stesso tag in entrambe le liste non è applicabile:
+`entry/bulkChange.ts`), imposta la descrizione (con conferma, vuota = cancella le descrizioni), elimina (con
+conferma). Le chiamate
 `bulk-update` / `bulk-delete` sono atomiche lato server: se riescono la selezione si azzera e la pagina si ricarica,
 se falliscono l'errore compare sopra la tabella e la selezione resta. La selezione sopravvive al cambio pagina solo
 per le righe ancora visibili.
