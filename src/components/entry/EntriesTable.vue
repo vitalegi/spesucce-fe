@@ -94,6 +94,28 @@ function toggleSort(field: string) {
   else onSort({ sortField: null, sortOrder: null })
 }
 
+/** Ordinamento mostrato dal controllo mobile: senza scelta, quello di default (data, piu' recenti prima). */
+const mobileSort = computed(() => ({
+  field: state.sortField ?? 'date',
+  dir: state.sortField !== null && state.sortOrder === 1 ? ('asc' as const) : ('desc' as const),
+}))
+const SORT_OPTIONS = [
+  { label: 'Data', value: 'date' },
+  { label: 'Importo', value: 'amount' },
+  { label: 'Descrizione', value: 'description' },
+  { label: 'Tag', value: 'tag' },
+]
+
+/** Mobile: cambia il campo mantenendo la direzione corrente. */
+function setSortField(field: string) {
+  onSort({ sortField: field, sortOrder: mobileSort.value.dir === 'asc' ? 1 : -1 })
+}
+
+/** Mobile: inverte la direzione sul campo corrente. */
+function toggleSortDir() {
+  onSort({ sortField: mobileSort.value.field, sortOrder: mobileSort.value.dir === 'asc' ? -1 : 1 })
+}
+
 function sortIcon(field: string) {
   if (state.sortField !== field) return 'i-lucide-arrow-up-down'
   return state.sortOrder === 1 ? 'i-lucide-arrow-up' : 'i-lucide-arrow-down'
@@ -264,6 +286,9 @@ const bulkCategories = computed(() => registry.categories.filter((c) => !c.archi
 defineExpose({
   filters,
   toggleSort,
+  setSortField,
+  toggleSortDir,
+  mobileSort,
   toggleAll,
   reload,
   remove,
@@ -318,6 +343,31 @@ defineExpose({
       value-key="id"
       placeholder="Categoria"
       aria-label="Filtra per categoria"
+    />
+  </div>
+
+  <!-- mobile: le intestazioni delle colonne sono nascoste, l'ordinamento passa da qui (stesso stato della tabella) -->
+  <div class="mobile-sort mobile-col" data-testid="mobile-sort">
+    <span class="sort-label">Ordina per</span>
+    <USelect
+      :model-value="mobileSort.field"
+      :items="SORT_OPTIONS"
+      aria-label="Ordina per"
+      class="flex-1"
+      @update:model-value="(v: string) => setSortField(v)"
+    />
+    <UButton
+      :icon="
+        mobileSort.dir === 'asc'
+          ? 'i-lucide-arrow-up-narrow-wide'
+          : 'i-lucide-arrow-down-wide-narrow'
+      "
+      :label="mobileSort.dir === 'asc' ? 'Crescente' : 'Decrescente'"
+      color="neutral"
+      variant="outline"
+      :aria-label="`Ordine ${mobileSort.dir === 'asc' ? 'crescente' : 'decrescente'}: inverti`"
+      data-testid="mobile-sort-dir"
+      @click="toggleSortDir"
     />
   </div>
 
@@ -528,6 +578,19 @@ defineExpose({
 </template>
 
 <style scoped>
+.mobile-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.sort-label {
+  color: var(--ui-text-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
