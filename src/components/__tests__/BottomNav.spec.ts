@@ -24,7 +24,7 @@ describe('BottomNav', () => {
 
   describe('given the recurrences page of the current board', () => {
     describe('when the bar is shown', () => {
-      it('then it links every section of the board and marks Movimenti as current', async () => {
+      it('then it links every section of the board and marks Ricorrenze as current', async () => {
         const router = createAppRouter(createMemoryHistory())
         await router.push('/boards/4/recurrences')
         const wrapper = mountWithApp(BottomNav, { pinia, router })
@@ -33,14 +33,15 @@ describe('BottomNav', () => {
         const links = wrapper.findAll('a')
         expect(links.map((l) => l.attributes('href'))).toEqual([
           '/boards/4/entries',
+          '/boards/4/recurrences',
           '/boards/4/transfers',
           '/boards/4/stats',
           '/boards/4/goals',
           '/boards/4/settings',
         ])
         expect(router.currentRoute.value.name).toBe('recurrences')
-        expect(links[0]!.attributes('aria-current')).toBe('page')
-        expect(links[1]!.attributes('aria-current')).toBeUndefined()
+        expect(links[1]!.attributes('aria-current')).toBe('page')
+        expect(links[0]!.attributes('aria-current')).toBeUndefined()
       })
     })
   })

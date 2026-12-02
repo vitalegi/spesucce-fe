@@ -58,7 +58,14 @@ function onSaved() {
   <section data-testid="recurrences-view">
     <div class="header">
       <h1>Ricorrenze · {{ boards.currentBoard?.name }}</h1>
-      <UButton label="Nuova" icon="i-lucide-plus" class="fab-mobile" @click="open(null)" />
+      <!-- stessa grafica di "Nuovo" in Movimenti: in alto a destra, pulsante fisso in basso su mobile -->
+      <UButton
+        label="Nuova"
+        icon="i-lucide-plus"
+        class="fab-mobile"
+        data-testid="new-recurrence"
+        @click="open(null)"
+      />
     </div>
     <p class="hint">
       Le occorrenze non si salvano: compaiono tra i movimenti, nei saldi, nelle statistiche e negli

@@ -48,12 +48,6 @@ async function openOccurrence(recurrenceId: number, date: string) {
   }
 }
 
-function openNewRecurrence() {
-  recurrence.value = null
-  occurrenceDate.value = null
-  recurrenceVisible.value = true
-}
-
 function onRecurrenceSaved() {
   toast.add({ color: 'success', title: 'Ricorrenza salvata', duration: 2000 })
   void table.value?.reload()
@@ -70,17 +64,6 @@ function onSaved() {
     <div class="header">
       <h1>Movimenti · {{ boards.currentBoard?.name }}</h1>
       <div class="header-actions">
-        <RouterLink :to="{ name: 'recurrences', params: { boardId } }" class="link"
-          >Ricorrenze</RouterLink
-        >
-        <UButton
-          label="Ricorrente"
-          icon="i-lucide-rotate-ccw"
-          color="neutral"
-          variant="outline"
-          data-testid="new-recurrence"
-          @click="openNewRecurrence"
-        />
         <UButton
           label="Nuovo"
           icon="i-lucide-plus"
@@ -120,10 +103,5 @@ function onSaved() {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.link {
-  color: var(--ui-primary);
-  margin-right: 0.5rem;
 }
 </style>
