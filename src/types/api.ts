@@ -85,6 +85,15 @@ export interface EntryRequest {
   cashflowMonths: number | null
 }
 
+/** Modifica in blocco: solo i campi presenti cambiano; description vuota = cancella le descrizioni. */
+export interface BulkChange {
+  accountId?: number
+  categoryId?: number
+  addTagIds?: number[]
+  removeTagIds?: number[]
+  description?: string
+}
+
 export type EntrySortField = 'date' | 'amount' | 'description' | 'tag'
 
 export interface EntryQuery {
