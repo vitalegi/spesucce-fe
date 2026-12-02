@@ -1,33 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import {
+  OTHER_COLOR,
   accountsWithMovements,
+  categoryTrend,
+  expenseShare,
+  seriesColor,
   balanceLines,
-  expenseByCategory,
   incomeExpenseTrend,
   SERIES,
 } from '../chartData'
 
 describe('chart data', () => {
-  describe('given totals by category', () => {
-    describe('when the expense chart is built', () => {
-      it('then only expenses are shown, largest first, in a single color', () => {
-        const data = expenseByCategory(
-          [
-            { categoryId: 1, categoryType: 'EXPENSE', total: 30 },
-            { categoryId: 2, categoryType: 'INCOME', total: 2000 },
-            { categoryId: 3, categoryType: 'EXPENSE', total: 120 },
-          ],
-          (id) => ({ 1: 'Spesa', 3: 'Bollette' })[id] ?? '?',
-        )
-
-        expect(data.labels).toEqual(['Bollette', 'Spesa'])
-        expect(data.datasets).toHaveLength(1)
-        expect(data.datasets[0]!.data).toEqual([120, 30])
-        expect(data.datasets[0]!.backgroundColor).toBe(SERIES[0])
-      })
-    })
-  })
-
   describe('given a monthly trend', () => {
     describe('when the income/expense chart is built', () => {
       it('then each period is labelled and income and expense have fixed colors', () => {
@@ -90,6 +73,112 @@ describe('chart data', () => {
         const charted = accountsWithMovements(accounts, totals)
 
         expect(charted.map((a) => a.id)).toEqual([1, 3])
+      })
+    })
+  })
+
+  describe('given expenses by category with some small ones (FE-26)', () => {
+    const totals = [
+      { categoryId: 1, categoryType: 'EXPENSE' as const, total: 600 },
+      { categoryId: 2, categoryType: 'EXPENSE' as const, total: 300 },
+      { categoryId: 3, categoryType: 'EXPENSE' as const, total: 40 },
+      { categoryId: 4, categoryType: 'EXPENSE' as const, total: 60 },
+      { categoryId: 9, categoryType: 'INCOME' as const, total: 5000 },
+    ]
+    const names: Record<number, string> = { 1: 'Mutuo', 2: 'Spesa', 3: 'Regali', 4: 'Auto' }
+    const name = (id: number) => names[id] ?? '?'
+
+    describe('when the pie is built', () => {
+      it('then categories of at least 5% are slices, largest first, and the others are summed in "Altro"', () => {
+        const pie = expenseShare(totals, name)
+
+        expect(pie.labels).toEqual(['Mutuo', 'Spesa', 'Auto', 'Altro'])
+        expect(pie.datasets[0]!.data).toEqual([600, 300, 60, 40])
+        expect(pie.datasets[0]!.backgroundColor).toEqual([
+          SERIES[0],
+          SERIES[1],
+          SERIES[2],
+          OTHER_COLOR,
+        ])
+        expect(pie.percentages).toEqual([60, 30, 6, 4])
+      })
+    })
+
+    describe('when every category is above the threshold', () => {
+      it('then there is no "Altro" slice', () => {
+        const pie = expenseShare(totals.slice(0, 2), name)
+
+        expect(pie.labels).toEqual(['Mutuo', 'Spesa'])
+      })
+    })
+
+    describe('when there are no expenses', () => {
+      it('then the pie is empty', () => {
+        const pie = expenseShare([totals[4]!], name)
+
+        expect(pie.labels).toEqual([])
+        expect(pie.datasets[0]!.data).toEqual([])
+      })
+    })
+  })
+
+  describe('given more series than the colors of the palette', () => {
+    describe('when the colors are assigned', () => {
+      it('then after the eighth they restart from the first with a lighter shade', () => {
+        expect(seriesColor(0)).toBe(SERIES[0])
+        expect(seriesColor(8)).toBe(`${SERIES[0]}99`)
+        expect(seriesColor(17)).toBe(`${SERIES[1]}55`)
+      })
+    })
+  })
+
+  describe('given expenses by category and period (FE-27)', () => {
+    const periods = ['2026-01-01', '2026-02-01', '2026-03-01']
+    const point = (periodStart: string, categoryId: number, expense: number) => ({
+      periodStart,
+      categoryId,
+      categoryType: 'EXPENSE' as const,
+      income: 0,
+      expense,
+    })
+    const points = [
+      point('2026-01-01', 1, 500),
+      point('2026-02-01', 1, 500),
+      point('2026-01-01', 2, 100),
+      point('2026-03-01', 2, 300),
+      point('2026-02-01', 3, 50),
+      point('2026-03-01', 4, 20),
+      {
+        periodStart: '2026-01-01',
+        categoryId: 9,
+        categoryType: 'INCOME' as const,
+        income: 2000,
+        expense: 0,
+      },
+    ]
+    const names: Record<number, string> = { 1: 'Mutuo', 2: 'Spesa', 3: 'Regali', 4: 'Auto' }
+    const name = (id: number) => names[id] ?? '?'
+
+    describe('when only the 2 heaviest categories are shown', () => {
+      it('then they are stacked by weight, the others summed in "Altro", missing periods at zero', () => {
+        const chart = categoryTrend(points, periods, 'MONTH', name, 2)
+
+        expect(chart.labels).toHaveLength(3)
+        expect(chart.datasets.map((d) => d.label)).toEqual(['Mutuo', 'Spesa', 'Altro'])
+        expect(chart.datasets.map((d) => d.data)).toEqual([
+          [500, 500, 0],
+          [100, 0, 300],
+          [0, 50, 20],
+        ])
+        expect(chart.datasets[2]!.backgroundColor).toBe(OTHER_COLOR)
+      })
+    })
+
+    describe('when all categories are shown', () => {
+      it('then each expense category has its own series and there is no "Altro"', () => {
+        const chart = categoryTrend(points, periods, 'MONTH', name, null)
+
+        expect(chart.datasets.map((d) => d.label)).toEqual(['Mutuo', 'Spesa', 'Regali', 'Auto'])
       })
     })
   })

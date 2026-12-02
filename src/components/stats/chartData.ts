@@ -2,13 +2,15 @@ import type {
   AccountBalance,
   AccountTotal,
   CategoryTotal,
+  CategoryTrendPoint,
   Granularity,
   TrendPoint,
 } from '@/types/api'
 
 /**
  * Palette categorica di riferimento (tema chiaro), validata per daltonismo sulle coppie adiacenti: si assegna in
- * ordine fisso, mai ciclica. Oltre l'ottava serie i dati restano nella tabella.
+ * ordine fisso. Oltre l'ottava serie (solo grafici per categoria con "Tutte") si riparte con tonalita' piu' chiare
+ * (`seriesColor`).
  */
 export const SERIES = [
   '#257de0',
@@ -20,6 +22,19 @@ export const SERIES = [
   '#6a4ce2',
   '#ec4647',
 ] as const
+
+/** Colore della voce "Altro": grigio neutro, distinto da ogni colore della palette. */
+export const OTHER_COLOR = '#9ca3af'
+
+/** Etichetta della voce che somma le categorie non mostrate. */
+export const OTHER_LABEL = 'Altro'
+
+/** Colore della i-esima serie: la palette, poi di nuovo la palette sempre piu' chiara (alpha esadecimale). */
+export function seriesColor(index: number): string {
+  const base = SERIES[index % SERIES.length]!
+  const round = Math.floor(index / SERIES.length)
+  return round === 0 ? base : `${base}${round === 1 ? '99' : '55'}`
+}
 
 export interface BarDataset {
   label: string
@@ -66,26 +81,6 @@ export function periodTick(isoDate: string, granularity: Granularity): string {
       return date.toLocaleDateString('it-IT', { month: 'short', year: 'numeric' })
     case 'YEAR':
       return String(y)
-  }
-}
-
-/** Uscite per categoria, dalla maggiore: una sola serie, un solo colore (la categoria e' sull'asse). */
-export function expenseByCategory(
-  totals: CategoryTotal[],
-  categoryName: (id: number) => string,
-): ChartData<BarDataset> {
-  const expenses = totals
-    .filter((t) => t.categoryType === 'EXPENSE')
-    .sort((a, b) => b.total - a.total)
-  return {
-    labels: expenses.map((t) => categoryName(t.categoryId)),
-    datasets: [
-      bar(
-        'Uscite',
-        expenses.map((t) => t.total),
-        SERIES[0],
-      ),
-    ],
   }
 }
 
@@ -147,4 +142,95 @@ export function accountsWithMovements<A extends { id: number }>(
       .map((t) => t.accountId),
   )
   return accounts.filter((a) => moved.has(a.id))
+}
+
+/** Soglia sotto la quale una categoria finisce in "Altro" nella torta delle uscite. */
+export const PIE_THRESHOLD = 0.05
+
+export interface PieData {
+  labels: string[]
+  datasets: [{ data: number[]; backgroundColor: string[]; borderWidth: number }]
+  /** percentuale di ogni fetta sul totale delle uscite (una cifra decimale) */
+  percentages: number[]
+}
+
+/**
+ * Torta delle uscite per categoria (FE-26): fette per le categorie che pesano almeno il 5% del totale, dalla
+ * maggiore; le altre sommate in "Altro", sempre ultima e grigia.
+ */
+export function expenseShare(
+  totals: CategoryTotal[],
+  categoryName: (id: number) => string,
+  threshold = PIE_THRESHOLD,
+): PieData {
+  const expenses = totals
+    .filter((t) => t.categoryType === 'EXPENSE' && t.total > 0)
+    .sort((a, b) => b.total - a.total)
+  const total = expenses.reduce((sum, t) => sum + t.total, 0)
+  const slices = expenses.filter((t) => t.total >= total * threshold)
+  const other = expenses
+    .filter((t) => t.total < total * threshold)
+    .reduce((sum, t) => sum + t.total, 0)
+  const values = [...slices.map((t) => t.total), ...(other > 0 ? [other] : [])]
+  return {
+    labels: [...slices.map((t) => categoryName(t.categoryId)), ...(other > 0 ? [OTHER_LABEL] : [])],
+    datasets: [
+      {
+        data: values,
+        backgroundColor: [
+          ...slices.map((_, i) => seriesColor(i)),
+          ...(other > 0 ? [OTHER_COLOR] : []),
+        ],
+        borderWidth: 1,
+      },
+    ],
+    percentages: values.map((v) => Math.round((v / total) * 1000) / 10),
+  }
+}
+
+/**
+ * Uscite per categoria nel tempo, a barre impilate (FE-27): le `topN` categorie che pesano di piu' sull'intero
+ * periodo (null = tutte), le altre sommate in "Altro". Le serie seguono `periods` (tutti i periodi del grafico): il
+ * backend restituisce solo quelli con movimenti, gli altri valgono zero.
+ */
+export function categoryTrend(
+  points: CategoryTrendPoint[],
+  periods: string[],
+  granularity: Granularity,
+  categoryName: (id: number) => string,
+  topN: number | null,
+): ChartData<BarDataset> {
+  const expenses = points.filter((p) => p.categoryType === 'EXPENSE' && p.expense > 0)
+  const totals = new Map<number, number>()
+  for (const p of expenses) totals.set(p.categoryId, (totals.get(p.categoryId) ?? 0) + p.expense)
+  const ranked = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+  const shown = topN === null ? ranked : ranked.slice(0, topN)
+  const hasOther = shown.length < ranked.length
+  const index = new Map(periods.map((period, i) => [period, i]))
+  const series = (match: (categoryId: number) => boolean) => {
+    const data = periods.map(() => 0)
+    for (const p of expenses) {
+      const i = index.get(p.periodStart)
+      if (i !== undefined && match(p.categoryId)) data[i] = data[i]! + p.expense
+    }
+    return data
+  }
+  const datasets = shown.map((id, i) =>
+    bar(
+      categoryName(id),
+      series((c) => c === id),
+      seriesColor(i),
+    ),
+  )
+  if (hasOther) {
+    const visible = new Set(shown)
+    datasets.push(
+      bar(
+        OTHER_LABEL,
+        series((c) => !visible.has(c)),
+        OTHER_COLOR,
+      ),
+    )
+  }
+  return { labels: periods.map((p) => periodTick(p, granularity)), datasets }
 }

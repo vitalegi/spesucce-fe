@@ -1,8 +1,10 @@
 import {
+  ArcElement,
   BarController,
   BarElement,
   CategoryScale,
   Chart,
+  DoughnutController,
   Legend,
   LineController,
   LineElement,
@@ -11,8 +13,10 @@ import {
   Tooltip,
 } from 'chart.js'
 
-/** Parti di Chart.js usate dai grafici (barre e linee), registrate una volta: niente "chart.js/auto". */
+/** Parti di Chart.js usate dai grafici (barre, linee, ciambella), registrate una volta: niente "chart.js/auto". */
 Chart.register(
+  ArcElement,
+  DoughnutController,
   BarController,
   BarElement,
   LineController,

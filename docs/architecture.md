@@ -165,22 +165,32 @@ dalla prima pagina. I trasferimenti non hanno categoria (modello B: contano solo
 ### Statistiche
 `StatsPanel` parte dal mese corrente. Il periodo (`composables/period.ts`) dà l'intervallo e la granularità dei
 grafici: giorni per mese e 30 giorni, settimane per 90 giorni, mesi per anno e "tutto". Per ogni cambio di periodo
-si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla fine del periodo, `stats/trend`
-e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici partono dalla data del primo movimento
+si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla fine del periodo, `stats/trend`,
+`stats/trend?groupBy=CATEGORY` (`statsApi.categoryTrend`) e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici partono dalla data del primo movimento
 (`statsApi.firstDate`: prima entry in ordine di data) fino a oggi.
-I quattro risultati si assegnano insieme, con la granularità con cui sono stati chiesti (`loaded`): i grafici cambiano
+I cinque risultati si assegnano insieme, con la granularità con cui sono stati chiesti (`loaded`): i grafici cambiano
 una sola volta per cambio di periodo e mai con la granularità nuova sui dati vecchi; una risposta arrivata dopo
 quella di un periodo scelto più tardi viene scartata. Le opzioni dei grafici sono `computed` stabili: il componente
 `Chart` di PrimeVue (prima della migrazione a vue-chartjs) ricreava il grafico a ogni nuovo oggetto `options` o `data`, e un oggetto nuovo a ogni render lo
 faceva sfarfallare (FE-20).
 
-I grafici usano Chart.js tramite vue-chartjs, nei wrapper `stats/BarChart.vue` e `stats/LineChart.vue` (registrano
+I grafici usano Chart.js tramite vue-chartjs, nei wrapper `stats/BarChart.vue`, `stats/LineChart.vue` e `stats/PieChart.vue` (registrano
 in `chartSetup.ts` solo le parti di Chart.js usate e aggiornano il grafico esistente invece di ricrearlo); i dati si preparano in funzioni pure
 (`stats/chartData.ts`). Colori dalla palette categorica di riferimento (`SERIES`, validata per il daltonismo), assegnati
 in ordine fisso: entrate = serie 1, uscite = serie 2, saldi = un colore per account nell'ordine delle anagrafiche (al
 massimo 8 linee, gli altri account restano nella tabella). Nei grafici compaiono solo gli account con movimenti nel
-periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zero); la tabella li mostra tutti. Le uscite per categoria sono barre orizzontali di un solo
-colore, ordinate dalla maggiore; legenda solo con più serie, importi in valuta su assi e tooltip.
+periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zero); la tabella li mostra tutti. Legenda solo con più serie, importi in valuta su assi e tooltip.
+
+- **Uscite per categoria** (FE-26): ciambella (`expenseShare`) con le categorie che pesano almeno il 5% delle uscite
+  del periodo, dalla maggiore; le altre sommate in "Altro", sempre ultima e grigia (`OTHER_COLOR`). Il tooltip
+  mostra importo e percentuale sul totale. Sostituisce le barre orizzontali, che con molte categorie saltavano metà
+  delle etichette.
+- **Uscite per categoria nel tempo** (FE-27): barre impilate per periodo (`categoryTrend`), una serie per ognuna delle
+  N categorie che pesano di più sull'intero periodo, le altre in "Altro". N si sceglie dal menu del grafico (3, 5,
+  10, Tutte; default 5) e resta in `localStorage` (`spesucce.stats.topCategories`, preferenza del solo browser). Il
+  backend restituisce solo i periodi con movimenti: le serie seguono i periodi del grafico entrate/uscite, gli
+  altri valgono zero. Con molte serie il grafico cresce in altezza per far posto alla legenda.
+- Oltre l'ottava serie (solo con "Tutte") i colori ripartono dalla palette con tonalità più chiare (`seriesColor`).
 
 ### Obiettivi
 `GoalsView` mostra a tutti i membri lo stato (`GET /goals/status`) e gli obiettivi (`GET /goals`). Il saldo cumulato

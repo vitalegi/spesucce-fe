@@ -163,7 +163,8 @@ fatta il 02/12/2026, dopo il pilota su pathfinder-fe). [superato] PrimeVue 5 con
   FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry, FE-08 operazioni in blocco,
   FE-09 trasferimenti, FE-10 statistiche e grafici, FE-11 obiettivi, FE-12 ricorrenze, FE-13 cashflow,
   FE-14 storico (audit log), FE-15 import/export CSV, FE-16 account chiusi e categorie archiviate, FE-20 grafici
-  senza sfarfallio, FE-21 bulk su tag e descrizione, FE-24 funzionalità per board, migrazione a Nuxt UI e vue-kit, FE-22 ordinamento su mobile, FE-25 Ricorrenze come sezione. 181 test verdi
+  senza sfarfallio, FE-21 bulk su tag e descrizione, FE-24 funzionalità per board, migrazione a Nuxt UI e vue-kit, FE-22 ordinamento su mobile, FE-25 Ricorrenze come sezione, FE-26 uscite per categoria a ciambella, FE-27 andamento
+  delle uscite per categoria. 188 test verdi
   (i test di login e client API sono passati in vue-kit).
 - Documentazione `docs/` in entrambi i repository; CI GitHub Actions verde.
 
@@ -173,9 +174,8 @@ fatta il 02/12/2026, dopo il pilota su pathfinder-fe). [superato] PrimeVue 5 con
 | #19 BE-19 Deploy | #17 FE-17 Colore e icona (dopo BE-21) |
 | #21 BE-21 Colore e icona | #18 FE-18 Nome visualizzato (dopo BE-22) |
 | #22 BE-22 Nome visualizzato | #19 FE-19 PWA: nuove operazioni offline con sincronizzazione |
-| | #23 FE-23 Vista movimenti: layout dei filtri |
-| | #29 FE-26 Uscite per categoria a torta (sotto il 5% in "Altro") |
-| | #30 FE-27 Andamento delle uscite per categoria (prime N + "Altro") |
+| #28 BE-25 Rilascio come pathfinder: immagini in GitHub Actions su GHCR | #23 FE-23 Vista movimenti: layout dei filtri |
+| | #33 FE-28 Rilascio come pathfinder: immagini in GitHub Actions su GHCR |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
 
