@@ -1,6 +1,6 @@
 import { apiFetchJson } from '@/apiClient'
 import { queryString } from './query'
-import type { Entry, EntryPage, EntryQuery, EntryRequest } from '@/types/api'
+import type { BulkChange, Entry, EntryPage, EntryQuery, EntryRequest } from '@/types/api'
 
 const base = (boardId: number) => `/api/boards/${boardId}/entries`
 
@@ -22,11 +22,7 @@ export const entriesApi = {
       method: 'POST',
       body: { entryIds },
     }),
-  bulkUpdate: (
-    boardId: number,
-    entryIds: number[],
-    change: { accountId?: number; categoryId?: number },
-  ) =>
+  bulkUpdate: (boardId: number, entryIds: number[], change: BulkChange) =>
     apiFetchJson<{ count: number }>(`${base(boardId)}/bulk-update`, {
       method: 'POST',
       body: { entryIds, ...change },
