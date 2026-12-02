@@ -132,6 +132,11 @@ grafici: giorni per mese e 30 giorni, settimane per 90 giorni, mesi per anno e "
 si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla fine del periodo, `stats/trend`
 e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici partono dalla data del primo movimento
 (`statsApi.firstDate`: prima entry in ordine di data) fino a oggi.
+I quattro risultati si assegnano insieme, con la granularità con cui sono stati chiesti (`loaded`): i grafici cambiano
+una sola volta per cambio di periodo e mai con la granularità nuova sui dati vecchi; una risposta arrivata dopo
+quella di un periodo scelto più tardi viene scartata. Le opzioni dei grafici sono `computed` stabili: il componente
+`Chart` di PrimeVue ricrea il grafico a ogni nuovo oggetto `options` o `data`, e un oggetto nuovo a ogni render lo
+faceva sfarfallare (FE-20).
 
 I grafici usano Chart.js tramite il componente `Chart` di PrimeVue; i dati si preparano in funzioni pure
 (`stats/chartData.ts`). Colori dalla palette categorica di riferimento (`SERIES`, validata per il daltonismo), assegnati
