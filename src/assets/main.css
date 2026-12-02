@@ -1,92 +1,147 @@
-:root {
-  --bottom-nav-height: 3.5rem;
-}
+/*
+ * Ordine di precedenza (come pathfinder-fe):
+ * 1. stili scoped dei componenti (fuori dai layer): vincono sempre;
+ * 2. utility di Tailwind usate da Nuxt UI (layer "utilities");
+ * 3. stili globali di questo file (layer "base"), dopo il preflight di Tailwind.
+ * Gli stili globali stanno nel layer base: fuori dai layer sovrascriverebbero anche le utility dei componenti.
+ */
+@import 'tailwindcss';
+@import '@nuxt/ui';
 
-html {
-  /* iOS non ingrandisce il testo in orizzontale */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
+@layer base {
+  :root {
+    --bottom-nav-height: 3.5rem;
+  }
 
-body {
-  margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  -webkit-tap-highlight-color: transparent;
-}
+  html {
+    /* iOS non ingrandisce il testo in orizzontale */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
 
-#app {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
+  body {
+    margin: 0;
+    font-family:
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    color: var(--ui-text);
+  }
 
-/* niente ritardo del doppio tocco sui controlli */
-a,
-button,
-input,
-select,
-textarea,
-[role='button'],
-[role='option'] {
-  touch-action: manipulation;
-}
+  #app {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
 
-@media (max-width: 768px) {
+  /* il preflight di Tailwind azzera titoli e liste: si ripristinano quelli usati senza classi */
   h1 {
-    font-size: 1.5rem;
-    margin: 0.5rem 0 0.75rem;
+    font-size: 2em;
+    font-weight: 700;
+    margin: 0.67em 0;
   }
 
   h2 {
-    font-size: 1.2rem;
+    font-size: 1.5em;
+    font-weight: 700;
+    margin: 0.83em 0;
   }
 
-  /* dialog: occupano quasi tutto lo schermo e scorrono dentro, anche con la tastiera aperta */
-  .p-dialog {
-    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem);
+  h3 {
+    font-size: 1.17em;
+    font-weight: 700;
+    margin: 1em 0;
   }
 
-  /* pulsante principale ("Nuovo") fisso in basso a destra, sopra la barra di navigazione */
-  .fab-mobile.p-button {
+  p {
+    margin: 1em 0;
+  }
+
+  a {
+    color: var(--ui-primary);
+  }
+
+  /* niente ritardo del doppio tocco sui controlli */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role='button'],
+  [role='option'] {
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 768px) {
+    h1 {
+      font-size: 1.5rem;
+      margin: 0.5rem 0 0.75rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+    }
+
+    /* colonne alternative: su mobile una riga compatta al posto delle colonne */
+    .desktop-col {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 769px) {
+    .mobile-col {
+      display: none !important;
+    }
+  }
+
+  /* tabelle: importi allineati a destra, righe cliccabili */
+  .amount-col {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .clickable-rows tbody tr {
+    cursor: pointer;
+  }
+
+  /* touch: testo dei campi a 16px (sotto, Safari iOS ingrandisce la pagina al focus) */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+}
+
+/*
+ * Pulsante principale ("Nuovo") fisso in basso a destra su mobile, sopra la barra di navigazione.
+ * Fuori dai layer: deve vincere sulle utility del pulsante di Nuxt UI.
+ */
+@media (max-width: 768px) {
+  .fab-mobile {
     position: fixed;
     right: max(1rem, env(safe-area-inset-right));
     bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem);
-    z-index: 901;
+    z-index: 40;
     border-radius: 999px;
     padding: 0.85rem 1.25rem;
     box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
   }
-
-  /* colonne alternative: su mobile una riga compatta al posto delle colonne */
-  .desktop-col {
-    display: none !important;
-  }
 }
 
-@media (min-width: 769px) {
-  .mobile-col {
-    display: none !important;
-  }
+/* celle delle tabelle con il colore del testo normale (Nuxt UI le rende attenuate) */
+td[data-slot='td'] {
+  color: var(--ui-text);
 }
 
-/* touch: testo dei campi a 16px (sotto, Safari iOS ingrandisce la pagina al focus) e bersagli piu' grandi */
+/* touch: bersagli dei pulsanti con sola icona di almeno 44px */
 @media (pointer: coarse) {
-  input,
-  textarea,
-  select,
-  .p-inputtext,
-  .p-select-label,
-  .p-multiselect-label,
-  .p-datepicker-input {
-    font-size: 16px !important;
-  }
-
-  .p-button.p-button-icon-only {
+  .icon-btn {
     min-width: 2.75rem;
     min-height: 2.75rem;
+    justify-content: center;
   }
 }

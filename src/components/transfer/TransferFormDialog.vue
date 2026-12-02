@@ -1,12 +1,9 @@
 <script setup lang="ts">
+import { toOptions } from '@/composables/options'
+import DateField from '@/components/common/DateField.vue'
+import MoneyInput from '@/components/common/MoneyInput.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
-import Button from 'primevue/button'
-import DatePicker from 'primevue/datepicker'
-import Select from 'primevue/select'
-import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
-import Message from 'primevue/message'
 import { transfersApi } from '@/api/transfers'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -51,8 +48,8 @@ const sameAccount = computed(
   () => form.value.fromAccountId !== null && form.value.fromAccountId === form.value.toAccountId,
 )
 // un account chiuso resta proponibile solo se e' gia' usato dal trasferimento in modifica
-const fromOptions = computed(() => registry.usableAccounts(props.transfer?.fromAccountId ?? null))
-const toOptions = computed(() => registry.usableAccounts(props.transfer?.toAccountId ?? null))
+const fromAccounts = computed(() => registry.usableAccounts(props.transfer?.fromAccountId ?? null))
+const toAccounts = computed(() => registry.usableAccounts(props.transfer?.toAccountId ?? null))
 const title = computed(() => (props.transfer ? 'Modifica trasferimento' : 'Nuovo trasferimento'))
 
 async function save() {
@@ -73,78 +70,77 @@ async function save() {
   }
 }
 
-defineExpose({ form, save, fromOptions, toOptions })
+defineExpose({ form, save, fromAccounts, toAccounts })
 </script>
 
 <template>
-  <Dialog
-    :visible="visible"
-    :header="title"
-    modal
-    :style="{ width: '32rem' }"
-    :breakpoints="{ '575px': '95vw' }"
+  <UModal
+    :open="visible"
+    :title="title"
     data-testid="transfer-dialog"
-    @update:visible="(v: boolean) => emit('update:visible', v)"
+    @update:open="(v: boolean) => emit('update:visible', v)"
   >
-    <form class="transfer-form" @submit.prevent="save">
-      <label>
-        Data
-        <DatePicker v-model="form.date" date-format="dd/mm/yy" show-icon fluid />
-      </label>
-      <label>
-        Da
-        <Select
-          v-model="form.fromAccountId"
-          :options="fromOptions"
-          option-label="name"
-          option-value="id"
-          placeholder="Account di origine"
-          fluid
-        />
-      </label>
-      <label>
-        A
-        <Select
-          v-model="form.toAccountId"
-          :options="toOptions"
-          option-label="name"
-          option-value="id"
-          placeholder="Account di destinazione"
-          fluid
-        />
-      </label>
-      <Message v-if="sameAccount" severity="warn" size="small"
-        >Origine e destinazione devono essere diverse</Message
-      >
-      <label>
-        Importo
-        <InputNumber
-          v-model="form.amount"
-          mode="currency"
-          :currency="boards.currentBoard?.currency ?? 'EUR'"
-          locale="it-IT"
-          :min="0"
-          fluid
-        />
-      </label>
-      <label>
-        Descrizione
-        <InputText v-model="form.description" maxlength="500" fluid />
-      </label>
-      <Message v-if="error" severity="error">{{ error }}</Message>
-      <div class="actions">
-        <Button label="Annulla" severity="secondary" text @click="emit('update:visible', false)" />
-        <Button
-          type="submit"
-          label="Salva"
-          icon="pi pi-check"
-          :loading="saving"
-          :disabled="!complete"
-          data-testid="transfer-save"
-        />
-      </div>
-    </form>
-  </Dialog>
+    <template #body>
+      <form class="transfer-form" @submit.prevent="save">
+        <label>
+          Data
+          <DateField v-model="form.date" />
+        </label>
+        <label>
+          Da
+          <USelect
+            :model-value="form.fromAccountId ?? undefined"
+            @update:model-value="(v: number | null | undefined) => (form.fromAccountId = v ?? null)"
+            :items="toOptions(fromAccounts)"
+            label-key="name"
+            value-key="id"
+            placeholder="Account di origine"
+            class="w-full"
+          />
+        </label>
+        <label>
+          A
+          <USelect
+            :model-value="form.toAccountId ?? undefined"
+            @update:model-value="(v: number | null | undefined) => (form.toAccountId = v ?? null)"
+            :items="toOptions(toAccounts)"
+            label-key="name"
+            value-key="id"
+            placeholder="Account di destinazione"
+            class="w-full"
+          />
+        </label>
+        <AppMessage v-if="sameAccount" severity="warn"
+          >Origine e destinazione devono essere diverse</AppMessage
+        >
+        <label>
+          Importo
+          <MoneyInput v-model="form.amount" :min="0" />
+        </label>
+        <label>
+          Descrizione
+          <UInput v-model="form.description" maxlength="500" class="w-full" />
+        </label>
+        <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
+        <div class="actions">
+          <UButton
+            label="Annulla"
+            color="neutral"
+            variant="ghost"
+            @click="emit('update:visible', false)"
+          />
+          <UButton
+            type="submit"
+            label="Salva"
+            icon="i-lucide-check"
+            :loading="saving"
+            :disabled="!complete"
+            data-testid="transfer-save"
+          />
+        </div>
+      </form>
+    </template>
+  </UModal>
 </template>
 
 <style scoped>

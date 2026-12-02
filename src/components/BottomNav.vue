@@ -32,7 +32,7 @@ const active = computed(() => activeSection(route.name))
         :aria-current="active === section.key ? 'page' : undefined"
         @click="navigate"
       >
-        <i :class="section.icon" aria-hidden="true" />
+        <UIcon :name="section.icon" class="icon" aria-hidden="true" />
         <span>{{ section.shortLabel }}</span>
       </a>
     </RouterLink>
@@ -50,12 +50,13 @@ const active = computed(() => activeSection(route.name))
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 900;
+    z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: var(--p-content-background);
-    border-top: 1px solid var(--p-content-border-color);
+    background: var(--ui-bg);
+    border-top: 1px solid var(--ui-border);
   }
 }
 
@@ -67,16 +68,17 @@ const active = computed(() => activeSection(route.name))
   gap: 0.2rem;
   min-height: var(--bottom-nav-height);
   font-size: 0.7rem;
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
   text-decoration: none;
 }
 
-.item .pi {
-  font-size: 1.2rem;
+.item .icon {
+  width: 1.3rem;
+  height: 1.3rem;
 }
 
 .item.active {
-  color: var(--p-primary-color);
+  color: var(--ui-primary);
   font-weight: 600;
 }
 </style>

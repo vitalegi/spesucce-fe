@@ -1,12 +1,9 @@
 <script setup lang="ts">
+import AppTag from '@/components/common/AppTag.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { ref } from 'vue'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import InputNumber from 'primevue/inputnumber'
-import Message from 'primevue/message'
-import Dialog from 'primevue/dialog'
-import DatePicker from 'primevue/datepicker'
-import Tag from 'primevue/tag'
+import DateField from '@/components/common/DateField.vue'
+import MoneyInput from '@/components/common/MoneyInput.vue'
 import EditableNameRow from './EditableNameRow.vue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -44,7 +41,7 @@ function toggleFavourite(account: Account) {
 }
 
 /** Chiusura in corso: data di chiusura (inclusa), di default oggi. */
-const closing = ref<{ account: Account; date: Date } | null>(null)
+const closing = ref<{ account: Account; date: Date | null } | null>(null)
 
 function startClose(account: Account) {
   const today = new Date()
@@ -57,6 +54,7 @@ function startClose(account: Account) {
 async function confirmClose() {
   if (!closing.value) return
   const { account, date } = closing.value
+  if (!date) return
   if (await run(() => registry.closeAccount(account.id, toIsoDate(date)))) closing.value = null
 }
 
@@ -83,41 +81,44 @@ defineExpose({ addAccount, closing, confirmClose })
             >saldo iniziale
             {{ formatMoney(account.initialBalance, boards.currentBoard?.currency) }}</span
           >
-          <Tag
+          <AppTag
             v-if="account.closedAt"
             severity="secondary"
             :value="`chiuso dal ${formatDate(account.closedAt)}`"
           />
-          <Button
+          <UButton
             v-else
-            :icon="registry.favouriteAccountId === account.id ? 'pi pi-star-fill' : 'pi pi-star'"
+            :icon="'i-lucide-star'"
+            :color="registry.favouriteAccountId === account.id ? 'warning' : 'neutral'"
+            :ui="{ leadingIcon: registry.favouriteAccountId === account.id ? 'fill-current' : '' }"
+            class="icon-btn"
             :aria-label="
               registry.favouriteAccountId === account.id
                 ? 'Togli preferito'
                 : 'Imposta come preferito'
             "
-            text
-            size="small"
+            variant="ghost"
+            size="sm"
             data-testid="favourite-toggle"
             @click="toggleFavourite(account)"
           />
           <template v-if="boards.isOwner">
-            <Button
+            <UButton
               v-if="account.closedAt"
               label="Riapri"
-              icon="pi pi-replay"
-              text
-              size="small"
+              icon="i-lucide-rotate-ccw"
+              variant="ghost"
+              size="sm"
               data-testid="reopen-account"
               @click="run(() => registry.reopenAccount(account.id))"
             />
-            <Button
+            <UButton
               v-else
               label="Chiudi"
-              icon="pi pi-lock"
-              text
-              size="small"
-              severity="secondary"
+              icon="i-lucide-lock"
+              variant="ghost"
+              size="sm"
+              color="neutral"
               data-testid="close-account"
               @click="startClose(account)"
             />
@@ -127,63 +128,55 @@ defineExpose({ addAccount, closing, confirmClose })
     </ul>
 
     <form v-if="boards.isOwner" class="add" @submit.prevent="addAccount">
-      <InputText
+      <UInput
         v-model="name"
         placeholder="Nuovo account"
         maxlength="100"
         data-testid="new-account-name"
       />
-      <InputNumber
+      <MoneyInput
         v-model="initialBalance"
         placeholder="Saldo iniziale"
-        mode="decimal"
-        :min-fraction-digits="2"
-        :max-fraction-digits="2"
-        locale="it-IT"
         aria-label="Saldo iniziale"
       />
-      <Button type="submit" label="Aggiungi" icon="pi pi-plus" :disabled="!name.trim()" />
+      <UButton type="submit" label="Aggiungi" icon="i-lucide-plus" :disabled="!name.trim()" />
     </form>
-    <Message v-if="error" severity="error">{{ error }}</Message>
+    <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 
-    <Dialog
-      :visible="closing !== null"
-      modal
-      :header="`Chiudere l'account ${closing?.account.name ?? ''}?`"
-      :style="{ width: '24rem' }"
-      @update:visible="(v) => !v && (closing = null)"
+    <UModal
+      :open="closing !== null"
+      :title="`Chiudere l'account ${closing?.account.name ?? ''}?`"
+      :ui="{ footer: 'justify-end' }"
+      @update:open="(v: boolean) => !v && (closing = null)"
     >
-      <p class="hint">
-        Dal giorno successivo non sarà più proposto per nuovi movimenti, trasferimenti e ricorrenze,
-        e la sua linea nel grafico dei saldi si fermerà. Lo storico resta.
-      </p>
-      <label v-if="closing" class="field">
-        <span>Data di chiusura</span>
-        <DatePicker
-          v-model="closing.date"
-          date-format="dd/mm/yy"
-          show-icon
-          aria-label="Data di chiusura"
-        />
-      </label>
+      <template #body>
+        <p class="hint">
+          Dal giorno successivo non sarà più proposto per nuovi movimenti, trasferimenti e
+          ricorrenze, e la sua linea nel grafico dei saldi si fermerà. Lo storico resta.
+        </p>
+        <label v-if="closing" class="field">
+          <span>Data di chiusura</span>
+          <DateField v-model="closing.date" required aria-label="Data di chiusura" />
+        </label>
+      </template>
       <template #footer>
-        <Button label="Annulla" severity="secondary" outlined @click="closing = null" />
-        <Button
+        <UButton label="Annulla" color="neutral" variant="outline" @click="closing = null" />
+        <UButton
           label="Chiudi account"
-          icon="pi pi-lock"
+          icon="i-lucide-lock"
           :disabled="!closing?.date"
           data-testid="confirm-close"
           @click="confirmClose"
         />
       </template>
-    </Dialog>
+    </UModal>
   </div>
 </template>
 
 <style scoped>
 .hint,
 .meta {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .field {

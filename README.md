@@ -1,6 +1,6 @@
 # spesucce-fe
 
-Frontend Vue 3 + PrimeVue di Spesucce (PWA).
+Frontend Vue 3 + Nuxt UI di Spesucce (PWA).
 
 ## Sviluppo
 

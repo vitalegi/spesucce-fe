@@ -63,27 +63,29 @@ describe('StatsPanel', () => {
 
   afterEach(() => vi.useRealTimers())
 
-  const mount = () => mountWithApp(StatsPanel, { pinia, stubs: { Chart: true } })
+  const mount = () =>
+    mountWithApp(StatsPanel, { pinia, stubs: { BarChart: true, LineChart: true } })
 
-  /** Ogni grafico ricreato: il componente Chart di PrimeVue fa reinit a ogni cambio (anche profondo) di data o options. */
+  /** Ogni aggiornamento di un grafico: vue-chartjs ridisegna a ogni cambio (anche profondo) di data o options. */
   type Reinit = { type: string; labels: string[]; values: number[] }
   const reinits: Reinit[] = []
-  const RecordingChart = defineComponent({
-    props: { type: String, data: Object, options: Object },
-    setup(props) {
-      const record = () => {
-        const data = props.data as { labels: string[]; datasets: { data: number[] }[] }
-        reinits.push({
-          type: props.type!,
-          labels: [...data.labels],
-          values: data.datasets.flatMap((d) => d.data),
-        })
-      }
-      watch(() => props.data, record, { deep: true })
-      watch(() => props.options, record)
-      return () => h('canvas')
-    },
-  })
+  const recordingChart = (type: string) =>
+    defineComponent({
+      props: { data: Object, options: Object },
+      setup(props) {
+        const record = () => {
+          const data = props.data as { labels: string[]; datasets: { data: number[] }[] }
+          reinits.push({
+            type,
+            labels: [...data.labels],
+            values: data.datasets.flatMap((d) => d.data),
+          })
+        }
+        watch(() => props.data, record, { deep: true })
+        watch(() => props.options, record)
+        return () => h('canvas')
+      },
+    })
 
   describe('given the default period', () => {
     describe('when the panel is shown', () => {
@@ -137,7 +139,10 @@ describe('StatsPanel', () => {
   describe('given the charts of a month', () => {
     describe('when the period changes to the year', () => {
       it('then each chart is updated once, directly with the data of the new period', async () => {
-        const wrapper = mountWithApp(StatsPanel, { pinia, stubs: { Chart: RecordingChart } })
+        const wrapper = mountWithApp(StatsPanel, {
+          pinia,
+          stubs: { BarChart: recordingChart('bar'), LineChart: recordingChart('line') },
+        })
         await flushPromises()
         reinits.length = 0
         vi.mocked(statsApi.summary).mockResolvedValue({

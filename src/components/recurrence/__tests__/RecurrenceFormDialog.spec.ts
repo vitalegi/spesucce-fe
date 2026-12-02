@@ -6,7 +6,7 @@ import { recurrencesApi } from '@/api/recurrences'
 import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
-import { mountWithApp } from '@/test/mount'
+import { inBody, mountWithApp } from '@/test/mount'
 import type {
   Entry,
   EntryRequest,
@@ -206,16 +206,16 @@ describe('RecurrenceFormDialog', () => {
 
         expect(entriesApi.bulkDelete).toHaveBeenCalledWith(1, [201, 202])
         expect(wrapper.emitted('saved')).toBeUndefined()
-        expect(wrapper.text()).toContain('Errore di rete')
+        expect(inBody().text()).toContain('Errore di rete')
       })
     })
 
     describe('when the preview is shown', () => {
       it('then each installment is listed with its date and amount', async () => {
-        const wrapper = await mountPlan()
+        await mountPlan()
         await flushPromises()
 
-        const rows = wrapper
+        const rows = inBody()
           .findAll('[data-testid="installment-preview"] li')
           .map((li) => li.text())
         expect(rows).toHaveLength(3)

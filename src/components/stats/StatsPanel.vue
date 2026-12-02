@@ -1,9 +1,8 @@
 <script setup lang="ts">
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, onMounted, ref, shallowRef } from 'vue'
-import Chart from 'primevue/chart'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
-import Message from 'primevue/message'
+import BarChart from './BarChart.vue'
+import LineChart from './LineChart.vue'
 import { statsApi } from '@/api/stats'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -126,8 +125,11 @@ function buildOptions(valueAxis: 'x' | 'y', legend: boolean) {
       legend: { display: legend, position: 'bottom' as const },
       tooltip: {
         callbacks: {
-          label: (ctx: { dataset: { label?: string }; parsed: { x: number; y: number } }) =>
-            `${ctx.dataset.label}: ${money(valueAxis === 'x' ? ctx.parsed.x : ctx.parsed.y)}`,
+          label: (ctx: {
+            dataset: { label?: string }
+            parsed: { x: number | null; y: number | null }
+          }) =>
+            `${ctx.dataset.label}: ${money((valueAxis === 'x' ? ctx.parsed.x : ctx.parsed.y) ?? 0)}`,
         },
       },
     },
@@ -172,7 +174,7 @@ defineExpose({ shift, setKind, period })
 <template>
   <PeriodPicker :model-value="period" @update:model-value="setPeriod" />
 
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 
   <div class="tiles" :aria-busy="loading">
     <div class="tile">
@@ -193,53 +195,54 @@ defineExpose({ shift, setKind, period })
     <figure class="chart-card">
       <figcaption>Uscite per categoria</figcaption>
       <p v-if="categoryChart.labels.length === 0" class="empty">Nessuna uscita nel periodo.</p>
-      <Chart
-        v-else
-        type="bar"
-        :data="categoryChart"
-        :options="categoryOptions"
-        :style="{ height: `${Math.max(160, categoryChart.labels.length * 32)}px` }"
-      />
+      <div v-else :style="{ height: `${Math.max(160, categoryChart.labels.length * 32)}px` }">
+        <BarChart :data="categoryChart" :options="categoryOptions" />
+      </div>
     </figure>
     <figure class="chart-card">
       <figcaption>Entrate e uscite</figcaption>
-      <Chart type="bar" :data="trendChart" :options="trendOptions" class="chart" />
+      <div class="chart"><BarChart :data="trendChart" :options="trendOptions" /></div>
     </figure>
     <figure class="chart-card wide">
       <figcaption>Saldo per account</figcaption>
-      <Chart type="line" :data="balanceChart" :options="balanceOptions" class="chart" />
+      <div class="chart"><LineChart :data="balanceChart" :options="balanceOptions" /></div>
     </figure>
   </div>
 
   <h2>Account</h2>
   <div class="table-scroll">
-    <DataTable
-      :value="accountRows"
-      data-key="id"
-      size="small"
-      striped-rows
+    <UTable
+      :data="accountRows"
       data-testid="stats-accounts"
+      :columns="[
+        { id: 'name', accessorKey: 'name', header: 'Account' },
+        { id: 'c2', header: 'Saldo', meta: { class: { th: 'amount-col', td: 'amount-col' } } },
+        { id: 'c3', header: 'Entrate', meta: { class: { th: 'amount-col', td: 'amount-col' } } },
+        { id: 'c4', header: 'Uscite', meta: { class: { th: 'amount-col', td: 'amount-col' } } },
+        {
+          id: 'c5',
+          header: 'Trasf. ricevuti',
+          meta: { class: { th: 'amount-col', td: 'amount-col' } },
+        },
+        {
+          id: 'c6',
+          header: 'Trasf. inviati',
+          meta: { class: { th: 'amount-col', td: 'amount-col' } },
+        },
+        {
+          id: 'c7',
+          header: 'Uscite nette',
+          meta: { class: { th: 'amount-col', td: 'amount-col' } },
+        },
+      ]"
     >
-      <Column field="name" header="Account" />
-      <Column header="Saldo" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.balance) }}</template>
-      </Column>
-      <Column header="Entrate" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.income) }}</template>
-      </Column>
-      <Column header="Uscite" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.expense) }}</template>
-      </Column>
-      <Column header="Trasf. ricevuti" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.transfersIn) }}</template>
-      </Column>
-      <Column header="Trasf. inviati" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.transfersOut) }}</template>
-      </Column>
-      <Column header="Uscite nette" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.netExpense) }}</template>
-      </Column>
-    </DataTable>
+      <template #c2-cell="{ row }">{{ money(row.original.balance) }}</template>
+      <template #c3-cell="{ row }">{{ money(row.original.income) }}</template>
+      <template #c4-cell="{ row }">{{ money(row.original.expense) }}</template>
+      <template #c5-cell="{ row }">{{ money(row.original.transfersIn) }}</template>
+      <template #c6-cell="{ row }">{{ money(row.original.transfersOut) }}</template>
+      <template #c7-cell="{ row }">{{ money(row.original.netExpense) }}</template>
+    </UTable>
   </div>
 </template>
 
@@ -256,13 +259,13 @@ defineExpose({ shift, setKind, period })
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--p-content-border-color);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
 }
 
 .tile-label {
   font-size: 0.85rem;
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .tile-value {
@@ -295,7 +298,7 @@ defineExpose({ shift, setKind, period })
 .chart-card {
   margin: 0;
   padding: 0.75rem;
-  border: 1px solid var(--p-content-border-color);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
 }
 
@@ -317,11 +320,7 @@ defineExpose({ shift, setKind, period })
 }
 
 .empty {
-  color: var(--p-text-muted-color);
-}
-
-:deep(.amount-col .p-datatable-column-header-content) {
-  justify-content: flex-end;
+  color: var(--ui-text-muted);
 }
 
 :deep(.amount-col) {

@@ -1,10 +1,9 @@
 <script setup lang="ts">
+import AppMessage from '@/components/common/AppMessage.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
-import Message from 'primevue/message'
 import { boardsApi } from '@/api/boards'
-import { POST_LOGIN_REDIRECT_KEY, useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/auth'
 import { useBoardsStore } from '@/stores/boards'
 import { errorMessage } from '@/composables/errors'
 
@@ -15,19 +14,13 @@ const boards = useBoardsStore()
 const router = useRouter()
 const error = ref<string | null>(null)
 
+/** Dopo il login la callback riapre questo invito. */
 function login() {
-  void auth.login()
+  void auth.login({ redirectTo: `/invite/${props.token}` })
 }
 
 onMounted(async () => {
-  if (!auth.isAuthenticated) {
-    try {
-      sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, `/invite/${props.token}`)
-    } catch {
-      // senza storage l'utente dovra' riaprire il link dopo il login
-    }
-    return
-  }
+  if (!auth.isAuthenticated) return
   try {
     const board = await boardsApi.acceptInvite(props.token)
     boards.upsert(board)
@@ -44,9 +37,9 @@ onMounted(async () => {
     <h1>Invito a una board</h1>
     <template v-if="!auth.isAuthenticated">
       <p>Accedi per accettare l'invito.</p>
-      <Button label="Accedi" icon="pi pi-sign-in" @click="login" />
+      <UButton label="Accedi" icon="i-lucide-log-in" @click="login" />
     </template>
-    <Message v-else-if="error" severity="error">{{ error }}</Message>
+    <AppMessage v-else-if="error" severity="error">{{ error }}</AppMessage>
     <p v-else>Accettazione in corso…</p>
   </section>
 </template>

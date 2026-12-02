@@ -1,11 +1,8 @@
 <script setup lang="ts">
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref } from 'vue'
-import Button from 'primevue/button'
-import Select from 'primevue/select'
-import Textarea from 'primevue/textarea'
-import Message from 'primevue/message'
 import { csvApi } from '@/api/csv'
-import { ApiError } from '@/apiClient'
+import { ApiError } from '@vitalegi/api-client'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
@@ -117,22 +114,22 @@ defineExpose({ format, text, exportCsv, runImport })
     occorrenze delle ricorrenze non sono incluse.
   </p>
   <div class="row">
-    <Button
+    <UButton
       label="Movimenti"
-      icon="pi pi-download"
-      outlined
+      icon="i-lucide-download"
+      variant="outline"
       :loading="exporting === 'entries'"
       @click="exportCsv('entries')"
     />
-    <Button
+    <UButton
       label="Trasferimenti"
-      icon="pi pi-download"
-      outlined
+      icon="i-lucide-download"
+      variant="outline"
       :loading="exporting === 'transfers'"
       @click="exportCsv('transfers')"
     />
   </div>
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 
   <section v-if="boards.isOwner" data-testid="csv-import">
     <h2>Import</h2>
@@ -142,18 +139,18 @@ defineExpose({ format, text, exportCsv, runImport })
     </p>
     <label class="field">
       Formato
-      <Select
+      <USelect
         v-model="format"
-        :options="FORMATS"
-        option-label="label"
-        option-value="value"
+        :items="FORMATS"
+        label-key="label"
+        value-key="value"
         class="format"
       />
       <small class="hint">{{ hint }}</small>
     </label>
     <label class="field">
       Testo (incolla qui le righe copiate da un foglio di calcolo) oppure scegli un file
-      <Textarea v-model="text" rows="8" class="text" spellcheck="false" />
+      <UTextarea v-model="text" :rows="8" class="text" spellcheck="false" />
     </label>
     <div class="row">
       <input
@@ -161,38 +158,38 @@ defineExpose({ format, text, exportCsv, runImport })
         accept=".csv,.tsv,.txt,.json,text/csv,text/plain,application/json"
         @change="readFile"
       />
-      <Button
+      <UButton
         label="Importa"
-        icon="pi pi-upload"
+        icon="i-lucide-upload"
         :loading="importing"
         :disabled="text.trim() === ''"
         data-testid="csv-import-run"
         @click="runImport"
       />
     </div>
-    <Message v-if="result" severity="success">
+    <AppMessage v-if="result" severity="success">
       Importati {{ result.entries }} movimenti e {{ result.transfers }} trasferimenti; creati
       {{ result.createdAccounts }} account, {{ result.createdCategories }} categorie e
       {{ result.createdTags }} tag.
-    </Message>
-    <Message v-if="result && result.skipped.length > 0" severity="warn">
+    </AppMessage>
+    <AppMessage v-if="result && result.skipped.length > 0" severity="warn">
       Righe non importate (da gestire a mano):
       <ul>
         <li v-for="m in result.skipped" :key="m.line">{{ lineLabel(m) }}</li>
       </ul>
-    </Message>
-    <Message v-if="errors.length > 0" severity="error">
+    </AppMessage>
+    <AppMessage v-if="errors.length > 0" severity="error">
       Nessuna riga importata. Correggi:
       <ul>
         <li v-for="m in errors" :key="`${m.line}-${m.message}`">{{ lineLabel(m) }}</li>
       </ul>
-    </Message>
+    </AppMessage>
   </section>
 </template>
 
 <style scoped>
 .hint {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
   font-size: 0.9rem;
 }
 

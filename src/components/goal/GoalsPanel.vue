@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import AppMessage from '@/components/common/AppMessage.vue'
 import { onMounted, ref } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
-import Button from 'primevue/button'
-import Message from 'primevue/message'
+import { useConfirm } from '@/composables/confirm'
 import GoalFormDialog from './GoalFormDialog.vue'
 import { goalsApi } from '@/api/goals'
 import { useBoardsStore } from '@/stores/boards'
@@ -84,8 +83,8 @@ function askRemove(goal: Goal) {
   confirm.require({
     header: "Eliminare l'obiettivo?",
     message: `${scopeLabel(goal)} · ${validity(goal)}`,
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Elimina', severity: 'danger' },
+    acceptLabel: 'Elimina',
+    danger: true,
     accept: () => void remove(goal),
   })
 }
@@ -96,11 +95,11 @@ defineExpose({ save, remove, load })
 <template>
   <div class="header">
     <h2>Definizione</h2>
-    <Button
+    <UButton
       v-if="boards.isOwner"
       label="Nuovo obiettivo"
-      icon="pi pi-plus"
-      size="small"
+      icon="i-lucide-plus"
+      size="sm"
       data-testid="new-goal"
       @click="open(null)"
     />
@@ -109,7 +108,7 @@ defineExpose({ save, remove, load })
     Precedenza per una data: obiettivo della categoria con date, poi quello della categoria senza
     date, poi quello globale con date, infine quello globale senza date.
   </p>
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
   <p v-if="goals.length === 0" class="hint">Nessun obiettivo definito.</p>
   <ul class="goals">
     <li v-for="goal in goals" :key="goal.id" class="goal" data-testid="goal-row">
@@ -119,18 +118,18 @@ defineExpose({ save, remove, load })
         <div class="shares">{{ shares(goal) }}</div>
       </div>
       <div v-if="boards.isOwner" class="row-actions">
-        <Button
-          icon="pi pi-pencil"
-          text
-          size="small"
+        <UButton
+          icon="i-lucide-pencil"
+          variant="ghost"
+          size="sm"
           aria-label="Modifica obiettivo"
           @click="open(goal)"
         />
-        <Button
-          icon="pi pi-trash"
-          text
-          size="small"
-          severity="danger"
+        <UButton
+          icon="i-lucide-trash-2"
+          variant="ghost"
+          size="sm"
+          color="error"
           aria-label="Elimina obiettivo"
           @click="askRemove(goal)"
         />
@@ -155,7 +154,7 @@ defineExpose({ save, remove, load })
 }
 
 .hint {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
   font-size: 0.9rem;
 }
 
@@ -174,13 +173,13 @@ defineExpose({ save, remove, load })
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--p-content-border-color);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
 }
 
 .validity {
   margin-left: 0.5rem;
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .shares {

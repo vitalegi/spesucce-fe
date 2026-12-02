@@ -1,7 +1,27 @@
 # Architettura del frontend
 
-PWA Vue 3 + TypeScript + PrimeVue 5 (tema Aura), stato con Pinia, navigazione con Vue Router. Tutte le chiamate al
-backend passano da `/api/...` (in sviluppo il proxy di Vite toglie il prefisso e inoltra a `localhost:8080`).
+PWA Vue 3 + TypeScript + **Nuxt UI v4** (modalità Vue, plugin Vite, senza Nuxt) + **Tailwind v4**, icone Lucide,
+stato con Pinia, navigazione con Vue Router. Login e chiamate API con i pacchetti condivisi `@vitalegi/auth-cognito` e
+`@vitalegi/api-client` (repository `vitalegi/vue-kit`, stack comune in `docs/frontend-stack.md` di vue-kit). Tutte le
+chiamate al backend passano da `/api/...` (in sviluppo il proxy di Vite toglie il prefisso e inoltra a `localhost:8080`).
+
+### Nuxt UI e stili
+- Tema in `vite.config.ts`: `primary: emerald`, `neutral: slate` (gli stessi toni del vecchio tema Aura), app sempre
+  chiara (`colorMode: false`). Componenti `U*` e composable (`useToast`) auto-importati: `components.d.ts` e
+  `auto-imports.d.ts` sono generati e versionati.
+- **Icone Lucide incluse nella build** (`@iconify-json/lucide`, `icon.clientBundle.scan`): nessuna richiesta all'API
+  di Iconify, il CSP non cambia. La scansione è estesa ai file `.ts` (`src/**/*.{vue,ts}`): quella di default legge
+  solo i `.vue` e le icone delle sezioni in `navigation.ts` sarebbero state chieste a `api.iconify.design`.
+- `assets/main.css`: Tailwind e Nuxt UI, poi gli stili globali nel layer `base` (fuori dai layer sovrascriverebbero
+  le utility dei componenti); titoli ripristinati dopo il preflight. Fuori dai layer solo il pulsante `.fab-mobile`,
+  le celle delle tabelle col colore del testo normale e i bersagli di almeno 44 px su touch (`.icon-btn`).
+- `#app` ha `class="isolate"`: modali e menu stanno in fondo al body e devono comparire sopra la barra sticky.
+- Componenti comuni in `components/common/`: `ConfirmDialog` (con `composables/confirm.ts`, unico dialog di conferma
+  montato in `App`), `SegmentedControl` (scelta tra poche opzioni: Uscita/Entrata, periodo), `DateField` (data con il
+  selettore nativo del sistema: ruota delle date su iPhone), `MoneyInput` (importi it-IT a due decimali), `TablePager`
+  (paginazione lato server con righe per pagina), `AppMessage` / `AppTag` (UAlert / UBadge con la severità).
+- Le select ricevono le anagrafiche ridotte a `{ id, name }` (`composables/options.ts`): il campo `type` delle
+  categorie ha un significato speciale per Nuxt UI.
 
 ## Livelli
 
@@ -14,6 +34,8 @@ flowchart TD
     S --> A
     A --> AC[apiClient.ts]
     AC --> AU[stores/auth.ts]
+    AC -.-> K["@vitalegi/api-client"]
+    AU -.-> KA["@vitalegi/auth-cognito"]
     V --> CO[composables/]
     C --> CO
 ```
@@ -24,10 +46,10 @@ flowchart TD
 | `components/` | componenti riutilizzabili, raggruppati per area (`board/`, `entry/`, `transfer/`, …) |
 | `stores/` | stato condiviso Pinia (sessione, board, anagrafiche) |
 | `api/` | funzioni tipizzate che chiamano il backend (una per endpoint); `query.ts` costruisce le query string |
-| `apiClient.ts` | `fetch` con header di autenticazione, refresh su 401, errori `ApiError`; corpo JSON (`body`) o testo (`text`, `text/plain`) |
+| `apiClient.ts` | `api` di `createAuthenticatedApiClient` (auth-cognito): header di autenticazione, un solo refresh per più 401, sessione scaduta → `/session-expired`, errori `ApiError` di `@vitalegi/api-client`; `api.json<T>(path, { method, body })` (JSON) o `{ text }` (`text/plain`), `api.fetch` per le risposte non JSON |
 | `composables/` | utilità senza stato: messaggi d'errore, formattazione, periodi delle statistiche (`period.ts`), azioni sulle anagrafiche |
 | `types/api.ts` | tipi delle risorse e delle richieste del backend |
-| `config.ts` | variabili d'ambiente Vite (Cognito, utente sandbox, licenza PrimeUI) |
+| `stores/auth.ts` | `defineAuthStore<AuthUser>` di auth-cognito: dominio e client Cognito, `me` su `/api/users/me`, utente sandbox, chiavi di `sessionStorage` con prefisso `spesucce` |
 
 La logica non banale dei componenti è estratta in funzioni pure accanto al componente (es. `entry/entryForm.ts`,
 `entry/entryTableQuery.ts`), così si testa senza montare la UI.
@@ -97,16 +119,22 @@ I componenti mostrano le azioni da owner solo se `boards.isOwner`; il backend ap
 
 ## Flussi
 
-### Login
-1. `auth.login()` genera il `code_verifier`, lo salva in `sessionStorage` e reindirizza alla Hosted UI Cognito.
-2. Cognito torna su `/callback?code=…`; `CallbackView` chiama `auth.handleCallback` (`POST /api/auth/callback`).
-3. Il backend restituisce l'access token e imposta il cookie httpOnly di refresh; lo store carica `/api/users/me`.
-4. Si va al percorso salvato (es. un invito) o alla home.
+### Login (`@vitalegi/auth-cognito`)
+1. `auth.login({ redirectTo? })` genera `code_verifier` e `state`, li salva in `sessionStorage` e reindirizza alla
+   Hosted UI Cognito. Da un link d'invito aperto da anonimo: `login({ redirectTo: '/invite/<token>' })`.
+2. Cognito torna su `/callback?code=…&state=…`; `CallbackView` chiama `auth.handleCallback(code, state)`, che verifica
+   lo `state` e scambia il codice tramite il backend (`POST /api/auth/callback`).
+3. Il backend restituisce l'access token (tenuto solo in memoria) e imposta il cookie httpOnly di refresh; lo store
+   carica `/api/users/me`.
+4. Si riapre la pagina restituita da `handleCallback` (solo path dello stesso sito) o la home.
+
+Al primo ingresso `installAuthGuard` ripristina la sessione dal cookie di refresh e protegge le rotte con
+`meta.requiresAuth`; `main.ts` avvia il refresh proattivo ogni 5 minuti.
 
 ### Chiamate API e sessione
-`apiFetch` aggiunge `Authorization: Bearer …` (o `X-Sandbox-User` in sandbox). Su 401 chiama `auth.refresh()` e
-ritenta una volta; se il refresh fallisce la sessione scade e si va su `/session-expired`. `apiFetchJson` serializza
-il body in JSON e trasforma gli errori HTTP in `ApiError(status, body)`; `composables/errors.ts` li traduce in
+`api` aggiunge `Authorization: Bearer …` (o `X-Sandbox-User` in sandbox). Più 401 contemporanei condividono un solo
+refresh e la richiesta si ripete una volta; se la sessione non è recuperabile lo store si svuota e si va su
+`/session-expired`. Gli errori HTTP diventano `ApiError(status, body)`; `composables/errors.ts` li traduce in
 messaggi italiani.
 
 ### Inserimento di un movimento
@@ -143,10 +171,11 @@ e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici parton
 I quattro risultati si assegnano insieme, con la granularità con cui sono stati chiesti (`loaded`): i grafici cambiano
 una sola volta per cambio di periodo e mai con la granularità nuova sui dati vecchi; una risposta arrivata dopo
 quella di un periodo scelto più tardi viene scartata. Le opzioni dei grafici sono `computed` stabili: il componente
-`Chart` di PrimeVue ricrea il grafico a ogni nuovo oggetto `options` o `data`, e un oggetto nuovo a ogni render lo
+`Chart` di PrimeVue (prima della migrazione a vue-chartjs) ricreava il grafico a ogni nuovo oggetto `options` o `data`, e un oggetto nuovo a ogni render lo
 faceva sfarfallare (FE-20).
 
-I grafici usano Chart.js tramite il componente `Chart` di PrimeVue; i dati si preparano in funzioni pure
+I grafici usano Chart.js tramite vue-chartjs, nei wrapper `stats/BarChart.vue` e `stats/LineChart.vue` (registrano
+in `chartSetup.ts` solo le parti di Chart.js usate e aggiornano il grafico esistente invece di ricrearlo); i dati si preparano in funzioni pure
 (`stats/chartData.ts`). Colori dalla palette categorica di riferimento (`SERIES`, validata per il daltonismo), assegnati
 in ordine fisso: entrate = serie 1, uscite = serie 2, saldi = un colore per account nell'ordine delle anagrafiche (al
 massimo 8 linee, gli altri account restano nella tabella). Nei grafici compaiono solo gli account con movimenti nel
@@ -178,7 +207,7 @@ obiettivi l'ambito; per i membri lo username. I nomi di account e categorie sono
 ("?" se l'elemento è stato eliminato).
 
 ### Import / export CSV
-L'export passa da `apiFetch` (serve l'header di autenticazione, quindi niente link diretto) e il testo si scarica con
+L'export passa da `api.fetch` (serve l'header di autenticazione, quindi niente link diretto) e il testo si scarica con
 `composables/download.ts` (`<board>-movimenti.csv`, `<board>-trasferimenti.csv`). L'import manda il testo così com'è
 (`text/plain`) a `POST /import/<formato>` (per budget-buddy anche il backup JSON, riconosciuto dal backend): il testo si incolla (es. righe copiate da un foglio di calcolo, separate da
 tab, come in cosucce) o si legge da un file. Il backend importa tutto o niente: con un 400 il pannello elenca le righe
@@ -242,5 +271,8 @@ ricorrenza: si creano N movimenti normali, uno per rata, modificabili singolarme
 ## Configurazione
 
 Variabili in `.env.local` (vedi `.env.example`): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
-`VITE_REDIRECT_URI`, `VITE_PRIMEUI_LICENSE` (chiave Community di PrimeVue 5) e, solo nella sandbox di Claude,
-`VITE_SANDBOX_USER`.
+`VITE_REDIRECT_URI` e, solo nella sandbox di Claude, `VITE_SANDBOX_USER`.
+
+I pacchetti `@vitalegi/*` arrivano da GitHub Packages: `.npmrc` versionato con il solo registry; il token (classic,
+`read:packages`) sta nella configurazione utente (`~/.npmrc` sul PC, `actions/setup-node` con `registry-url` nella
+CI, che usa il `GITHUB_TOKEN` con `packages: read`).

@@ -1,4 +1,4 @@
-import { apiFetchJson } from '@/apiClient'
+import { api } from '@/apiClient'
 import { queryString } from './query'
 import type { BulkChange, Entry, EntryPage, EntryQuery, EntryRequest } from '@/types/api'
 
@@ -9,21 +9,21 @@ export const entryQueryString = (query: EntryQuery) => queryString(query)
 
 export const entriesApi = {
   search: (boardId: number, query: EntryQuery = {}) =>
-    apiFetchJson<EntryPage>(`${base(boardId)}${entryQueryString(query)}`),
-  get: (boardId: number, entryId: number) => apiFetchJson<Entry>(`${base(boardId)}/${entryId}`),
+    api.json<EntryPage>(`${base(boardId)}${entryQueryString(query)}`),
+  get: (boardId: number, entryId: number) => api.json<Entry>(`${base(boardId)}/${entryId}`),
   create: (boardId: number, request: EntryRequest) =>
-    apiFetchJson<Entry>(base(boardId), { method: 'POST', body: request }),
+    api.json<Entry>(base(boardId), { method: 'POST', body: request }),
   update: (boardId: number, entryId: number, request: EntryRequest) =>
-    apiFetchJson<Entry>(`${base(boardId)}/${entryId}`, { method: 'PUT', body: request }),
+    api.json<Entry>(`${base(boardId)}/${entryId}`, { method: 'PUT', body: request }),
   remove: (boardId: number, entryId: number) =>
-    apiFetchJson<void>(`${base(boardId)}/${entryId}`, { method: 'DELETE' }),
+    api.json<void>(`${base(boardId)}/${entryId}`, { method: 'DELETE' }),
   bulkDelete: (boardId: number, entryIds: number[]) =>
-    apiFetchJson<{ count: number }>(`${base(boardId)}/bulk-delete`, {
+    api.json<{ count: number }>(`${base(boardId)}/bulk-delete`, {
       method: 'POST',
       body: { entryIds },
     }),
   bulkUpdate: (boardId: number, entryIds: number[], change: BulkChange) =>
-    apiFetchJson<{ count: number }>(`${base(boardId)}/bulk-update`, {
+    api.json<{ count: number }>(`${base(boardId)}/bulk-update`, {
       method: 'POST',
       body: { entryIds, ...change },
     }),

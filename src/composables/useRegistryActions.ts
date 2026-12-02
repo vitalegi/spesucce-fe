@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from '@/composables/confirm'
 import { errorMessage } from './errors'
 
 /** Esecuzione di azioni sulle anagrafiche con messaggio d'errore e conferma per le cancellazioni. */
@@ -22,8 +22,8 @@ export function useRegistryActions() {
     confirm.require({
       header: `Eliminare ${what}?`,
       message: "L'operazione non si può annullare.",
-      rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-      acceptProps: { label: 'Elimina', severity: 'danger' },
+      acceptLabel: 'Elimina',
+      danger: true,
       accept: () => void run(action),
     })
   }

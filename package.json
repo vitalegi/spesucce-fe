@@ -16,15 +16,18 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
-    "@primeuix/themes": "^3.0.0",
+    "@nuxt/ui": "^4.13.1",
+    "@vitalegi/api-client": "^0.1.1",
+    "@vitalegi/auth-cognito": "^0.1.1",
     "chart.js": "^4.6.1",
     "pinia": "^4.0.2",
-    "primeicons": "^8.0.0",
-    "primevue": "^5.0.1",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.40",
+    "vue-chartjs": "^5.3.7",
     "vue-router": "^5.3.1"
   },
   "devDependencies": {
+    "@iconify-json/lucide": "^1.2.163",
     "@tsconfig/node24": "^24.0.4",
     "@types/jsdom": "^28.0.3",
     "@types/node": "^24.13.3",

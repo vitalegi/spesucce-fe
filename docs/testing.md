@@ -9,9 +9,9 @@
 
 | File | Uso |
 |---|---|
-| `setup.ts` | polyfill di API del browser assenti in jsdom (es. `matchMedia`, usato da PrimeVue) |
+| `setup.ts` | `enableAutoUnmount` (i componenti si smontano dopo ogni test: modali e menu nel body non restano) e polyfill di API del browser assenti in jsdom (es. `matchMedia`) |
 | `http.ts` | `stubFetch()` mock tipizzato di `fetch`, `fakeResponse(status, body)`, `callsTo(mock, url)` |
-| `mount.ts` | `mountWithApp(component, { pinia, router?, props?, stubs? })`: monta con PrimeVue, ToastService, ConfirmationService; `stubs` sostituisce componenti figli (es. `{ Chart: true }`: in jsdom non c'è un canvas) |
+| `mount.ts` | `mountWithApp(component, { pinia, router?, props?, stubs? })`: monta con il plugin di Nuxt UI; `stubs` sostituisce componenti figli (es. `{ BarChart: true }`: in jsdom non c'è un canvas). Modali, menu e toast vanno nel body (teleport reale): si leggono con `inBody()` |
 
 ## Pratiche
 
@@ -19,7 +19,11 @@
   `require-mock-type-parameters` lo richiede.
 - Lo stato degli store si prepara direttamente (`useBoardsStore().boards = […]`) dopo `setActivePinia`.
 - I componenti espongono con `defineExpose` le azioni da invocare nei test quando simulare l'interazione con i
-  widget PrimeVue sarebbe fragile (es. `save`, `addAccount`, `reload`).
+  componenti Nuxt UI sarebbe fragile (es. `save`, `addAccount`, `reload`).
+- Le conferme si verificano sostituendo `@/composables/confirm` (`vi.mock`) e chiamando `accept` / `reject` della
+  richiesta registrata.
+- Login e client API sono testati in vue-kit: qui si verifica solo come l'app li usa (es. `handleCallback(code, state)`
+  e la pagina riaperta in `CallbackView`).
 - La logica pura (form, query della tabella, formattazione) ha test dedicati senza montare componenti.
 - Le date "di oggi" si fissano con `vi.useFakeTimers({ toFake: ['Date'] })` e `vi.setSystemTime(...)` (solo `Date`, così
   le promesse e `flushPromises` continuano a funzionare).

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
-import PrimeVue from 'primevue/config'
+import ui from '@nuxt/ui/vue-plugin'
 import BoardSwitcher from '../BoardSwitcher.vue'
 import { useBoardsStore } from '@/stores/boards'
 
@@ -32,7 +32,7 @@ describe('BoardSwitcher', () => {
   describe('given the user is on the settings of a board', () => {
     describe('when another board is chosen', () => {
       it('then the same section of the new board is opened', async () => {
-        const wrapper = mount(BoardSwitcher, { global: { plugins: [router, PrimeVue] } })
+        const wrapper = mount(BoardSwitcher, { global: { plugins: [router, ui] } })
 
         await wrapper.vm.onChange(2)
         await flushPromises()
@@ -48,7 +48,7 @@ describe('BoardSwitcher', () => {
       it('then the entries of that board are opened', async () => {
         router.addRoute({ path: '/altro', name: 'altro', component: Stub })
         await router.push('/altro')
-        const wrapper = mount(BoardSwitcher, { global: { plugins: [router, PrimeVue] } })
+        const wrapper = mount(BoardSwitcher, { global: { plugins: [router, ui] } })
 
         await wrapper.vm.onChange(2)
         await flushPromises()
@@ -61,7 +61,7 @@ describe('BoardSwitcher', () => {
   describe('given the boards of the user', () => {
     describe('when the switcher is rendered', () => {
       it('then it shows the current board', () => {
-        const wrapper = mount(BoardSwitcher, { global: { plugins: [router, PrimeVue] } })
+        const wrapper = mount(BoardSwitcher, { global: { plugins: [router, ui] } })
 
         expect(wrapper.text()).toContain('Casa')
       })

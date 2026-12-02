@@ -1,10 +1,9 @@
 <script setup lang="ts">
+import TablePager from '@/components/common/TablePager.vue'
+import type { PageEvent } from '@/components/common/table'
+import AppTag from '@/components/common/AppTag.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
-import DataTable, { type DataTablePageEvent } from 'primevue/datatable'
-import Column from 'primevue/column'
-import Select from 'primevue/select'
-import Tag from 'primevue/tag'
-import Message from 'primevue/message'
 import { auditApi } from '@/api/audit'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -42,7 +41,7 @@ async function load() {
   }
 }
 
-function onPage(event: DataTablePageEvent) {
+function onPage(event: PageEvent) {
   state.first = event.first
   state.rows = event.rows
   void load()
@@ -65,61 +64,50 @@ defineExpose({ entityType, load })
 <template>
   <p class="hint">Chi ha creato, modificato o eliminato cosa in questa board, dal più recente.</p>
   <div class="filters">
-    <Select
+    <USelectMenu
+      clear
+      :search-input="false"
       v-model="entityType"
-      :options="types"
-      option-label="label"
-      option-value="value"
+      :items="types"
+      label-key="label"
+      value-key="value"
       placeholder="Tutti gli elementi"
-      show-clear
       aria-label="Filtra per tipo di elemento"
     />
   </div>
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
   <div class="table-scroll">
-    <DataTable
-      :value="logs"
-      lazy
-      paginator
-      :rows="state.rows"
-      :first="state.first"
-      :total-records="total"
-      :rows-per-page-options="[25, 50, 100, 200]"
+    <UTable
+      :data="logs"
       :loading="loading"
-      data-key="id"
-      size="small"
-      striped-rows
       data-testid="audit-table"
-      @page="onPage"
+      :columns="[
+        { id: 'c1', header: 'Quando' },
+        { id: 'c2', header: 'Chi' },
+        { id: 'c3', header: 'Azione' },
+        { id: 'c4', header: 'Elemento' },
+        { id: 'c5', header: 'Dettaglio' },
+      ]"
     >
       <template #empty>Nessuna modifica registrata.</template>
-      <Column header="Quando">
-        <template #body="{ data }">{{ when(data.createdAt) }}</template>
-      </Column>
-      <Column header="Chi">
-        <template #body="{ data }">{{ data.user ?? '—' }}</template>
-      </Column>
-      <Column header="Azione">
-        <template #body="{ data }">
-          <Tag
-            :value="actionLabel(data.action)"
-            :severity="SEVERITY[data.action as keyof typeof SEVERITY]"
-          />
-        </template>
-      </Column>
-      <Column header="Elemento">
-        <template #body="{ data }">{{ entityLabel(data.entityType) }}</template>
-      </Column>
-      <Column header="Dettaglio">
-        <template #body="{ data }">{{ summary(data) }}</template>
-      </Column>
-    </DataTable>
+      <template #c1-cell="{ row }">{{ when(row.original.createdAt) }}</template>
+      <template #c2-cell="{ row }">{{ row.original.user ?? '—' }}</template>
+      <template #c3-cell="{ row }">
+        <AppTag
+          :value="actionLabel(row.original.action)"
+          :severity="SEVERITY[row.original.action as keyof typeof SEVERITY]"
+        />
+      </template>
+      <template #c4-cell="{ row }">{{ entityLabel(row.original.entityType) }}</template>
+      <template #c5-cell="{ row }">{{ summary(row.original) }}</template>
+    </UTable>
+    <TablePager :first="state.first" :rows="state.rows" :total="total" @page="onPage" />
   </div>
 </template>
 
 <style scoped>
 .hint {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
   font-size: 0.9rem;
 }
 

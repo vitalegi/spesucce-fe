@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import { useToast } from '@nuxt/ui/composables'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
 import EntryFormDialog from '@/components/entry/EntryFormDialog.vue'
 import EntriesTable from '@/components/entry/EntriesTable.vue'
 import RecurrenceFormDialog from '@/components/recurrence/RecurrenceFormDialog.vue'
@@ -45,7 +44,7 @@ async function openOccurrence(recurrenceId: number, date: string) {
     occurrenceDate.value = date
     recurrenceVisible.value = true
   } catch (e) {
-    toast.add({ severity: 'error', summary: errorMessage(e), life: 3000 })
+    toast.add({ color: 'error', title: errorMessage(e), duration: 3000 })
   }
 }
 
@@ -56,12 +55,12 @@ function openNewRecurrence() {
 }
 
 function onRecurrenceSaved() {
-  toast.add({ severity: 'success', summary: 'Ricorrenza salvata', life: 2000 })
+  toast.add({ color: 'success', title: 'Ricorrenza salvata', duration: 2000 })
   void table.value?.reload()
 }
 
 function onSaved() {
-  toast.add({ severity: 'success', summary: 'Movimento salvato', life: 2000 })
+  toast.add({ color: 'success', title: 'Movimento salvato', duration: 2000 })
   void table.value?.reload()
 }
 </script>
@@ -74,17 +73,17 @@ function onSaved() {
         <RouterLink :to="{ name: 'recurrences', params: { boardId } }" class="link"
           >Ricorrenze</RouterLink
         >
-        <Button
+        <UButton
           label="Ricorrente"
-          icon="pi pi-replay"
-          severity="secondary"
-          outlined
+          icon="i-lucide-rotate-ccw"
+          color="neutral"
+          variant="outline"
           data-testid="new-recurrence"
           @click="openNewRecurrence"
         />
-        <Button
+        <UButton
           label="Nuovo"
-          icon="pi pi-plus"
+          icon="i-lucide-plus"
           class="fab-mobile"
           data-testid="new-entry"
           @click="openNew"
@@ -124,7 +123,7 @@ function onSaved() {
 }
 
 .link {
-  color: var(--p-primary-color);
+  color: var(--ui-primary);
   margin-right: 0.5rem;
 }
 </style>

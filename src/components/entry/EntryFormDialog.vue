@@ -1,14 +1,10 @@
 <script setup lang="ts">
+import { toOptions } from '@/composables/options'
+import SegmentedControl from '@/components/common/SegmentedControl.vue'
+import DateField from '@/components/common/DateField.vue'
+import MoneyInput from '@/components/common/MoneyInput.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
-import Button from 'primevue/button'
-import SelectButton from 'primevue/selectbutton'
-import DatePicker from 'primevue/datepicker'
-import Select from 'primevue/select'
-import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
-import MultiSelect from 'primevue/multiselect'
-import Message from 'primevue/message'
 import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -88,119 +84,111 @@ defineExpose({ form, save, accountOptions, categories })
 </script>
 
 <template>
-  <Dialog
-    :visible="visible"
-    :header="title"
-    modal
-    :style="{ width: '32rem' }"
-    :breakpoints="{ '575px': '95vw' }"
+  <UModal
+    :open="visible"
+    :title="title"
     data-testid="entry-dialog"
-    @update:visible="(v: boolean) => emit('update:visible', v)"
+    @update:open="(v: boolean) => emit('update:visible', v)"
   >
-    <form class="entry-form" @submit.prevent="save">
-      <SelectButton
-        :model-value="form.type"
-        :options="TYPES"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-        aria-label="Tipo"
-        @update:model-value="changeType"
-      />
-      <label>
-        Data
-        <DatePicker v-model="form.date" date-format="dd/mm/yy" show-icon fluid />
-      </label>
-      <label>
-        Account
-        <Select
-          v-model="form.accountId"
-          :options="accountOptions"
-          option-label="name"
-          option-value="id"
-          placeholder="Account"
-          fluid
-          data-testid="entry-account"
+    <template #body>
+      <form class="entry-form" @submit.prevent="save">
+        <SegmentedControl
+          :model-value="form.type"
+          :options="TYPES"
+          group-label="Tipo"
+          @update:model-value="changeType"
         />
-      </label>
-      <label>
-        Categoria
-        <Select
-          v-model="form.categoryId"
-          :options="categories"
-          option-label="name"
-          option-value="id"
-          placeholder="Categoria"
-          filter
-          fluid
-          data-testid="entry-category"
-        />
-      </label>
-      <label>
-        Importo
-        <InputNumber
-          v-model="form.amount"
-          mode="currency"
-          :currency="boards.currentBoard?.currency ?? 'EUR'"
-          locale="it-IT"
-          :min="0"
-          fluid
-          data-testid="entry-amount"
-        />
-      </label>
-      <label>
-        Descrizione
-        <InputText
-          v-model="form.description"
-          maxlength="500"
-          fluid
-          data-testid="entry-description"
-        />
-      </label>
-      <label>
-        Tag
-        <MultiSelect
-          v-model="form.tagIds"
-          :options="registry.tags"
-          option-label="name"
-          option-value="id"
-          placeholder="Nessun tag"
-          display="chip"
-          filter
-          fluid
-        />
-      </label>
-      <label>
-        Spalma nel cashflow su
-        <InputNumber
-          v-model="form.cashflowMonths"
-          suffix=" mesi"
-          :min="2"
-          :max="120"
-          show-buttons
-          placeholder="no (un solo mese)"
-          fluid
-          data-testid="entry-cashflow"
-        />
-        <small class="hint"
-          >Per spese annuali (assicurazione, bollo…): nella vista cashflow l'importo si divide sui
-          mesi indicati. Statistiche e obiettivi usano l'importo intero.</small
-        >
-      </label>
-      <Message v-if="error" severity="error">{{ error }}</Message>
-      <div class="actions">
-        <Button label="Annulla" severity="secondary" text @click="emit('update:visible', false)" />
-        <Button
-          type="submit"
-          label="Salva"
-          icon="pi pi-check"
-          :loading="saving"
-          :disabled="!complete"
-          data-testid="entry-save"
-        />
-      </div>
-    </form>
-  </Dialog>
+        <label>
+          Data
+          <DateField v-model="form.date" />
+        </label>
+        <label>
+          Account
+          <USelect
+            :model-value="form.accountId ?? undefined"
+            @update:model-value="(v: number | null | undefined) => (form.accountId = v ?? null)"
+            :items="toOptions(accountOptions)"
+            label-key="name"
+            value-key="id"
+            placeholder="Account"
+            class="w-full"
+            data-testid="entry-account"
+          />
+        </label>
+        <label>
+          Categoria
+          <USelectMenu
+            :model-value="form.categoryId ?? undefined"
+            @update:model-value="(v: number | null | undefined) => (form.categoryId = v ?? null)"
+            :items="toOptions(categories)"
+            label-key="name"
+            value-key="id"
+            placeholder="Categoria"
+            class="w-full"
+            data-testid="entry-category"
+          />
+        </label>
+        <label>
+          Importo
+          <MoneyInput v-model="form.amount" :min="0" data-testid="entry-amount" />
+        </label>
+        <label>
+          Descrizione
+          <UInput
+            v-model="form.description"
+            maxlength="500"
+            class="w-full"
+            data-testid="entry-description"
+          />
+        </label>
+        <label>
+          Tag
+          <USelectMenu
+            multiple
+            v-model="form.tagIds"
+            :items="registry.tags"
+            label-key="name"
+            value-key="id"
+            placeholder="Nessun tag"
+            class="w-full"
+          />
+        </label>
+        <label>
+          Spalma nel cashflow su
+          <UInputNumber
+            v-model="form.cashflowMonths"
+            locale="it-IT"
+            :format-options="{ style: 'unit', unit: 'month', unitDisplay: 'long' }"
+            :min="2"
+            :max="120"
+            placeholder="no (un solo mese)"
+            data-testid="entry-cashflow"
+          />
+          <small class="hint"
+            >Per spese annuali (assicurazione, bollo…): nella vista cashflow l'importo si divide sui
+            mesi indicati. Statistiche e obiettivi usano l'importo intero.</small
+          >
+        </label>
+        <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
+        <div class="actions">
+          <UButton
+            label="Annulla"
+            color="neutral"
+            variant="ghost"
+            @click="emit('update:visible', false)"
+          />
+          <UButton
+            type="submit"
+            label="Salva"
+            icon="i-lucide-check"
+            :loading="saving"
+            :disabled="!complete"
+            data-testid="entry-save"
+          />
+        </div>
+      </form>
+    </template>
+  </UModal>
 </template>
 
 <style scoped>
@@ -217,7 +205,7 @@ defineExpose({ form, save, accountOptions, categories })
 }
 
 .hint {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .actions {
