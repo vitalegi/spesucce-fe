@@ -126,8 +126,13 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 - **Cashflow** (BE-16, implementato): una entry esistente si spalma su N mesi (`cashflowMonths`, 2–120) nella sola
   vista `/cashflow`; statistiche e obiettivi usano l'importo intero.
 - **Audit log** (BE-17, implementato): ogni scrittura registra autore, azione e istantanea JSON; leggibile dai membri.
-- **Archiviazione** (BE-20/FE-16): flag su account e categorie, nascosti nei menu ma visibili in storico, filtri e
-  statistiche; eliminazione possibile solo senza movimenti.
+- **Account chiusi e categorie archiviate** (BE-20/FE-16, implementati): l'account ha una data di chiusura (default
+  oggi; 409 se ha ricorrenze attive dopo quella data; toglie i preferiti), la categoria un flag `archived`. Non si
+  usano in operazioni nuove (409; modificare un elemento che li usa già è permesso), restano in storico, filtri e
+  tabelle; la linea del saldo si ferma alla chiusura; i grafici mostrano solo gli account movimentati nel periodo.
+- **Funzionalità per board** (BE-24/FE-24, implementate): obiettivi opzionali (movimenti, ricorrenze e trasferimenti
+  sempre attivi); disabilitarli con dati richiede conferma esplicita (409 con conteggio) e cancella gli obiettivi;
+  endpoint delle funzionalità disabilitate in 404, voce di menu nascosta.
 - **Import** (BE-18, implementato): importer dedicati per cosucce (TSV incollato o CSV; username → account persona; categoria testo →
   categoria creata al volo) e budget-buddy (backup JSON `{categories, accounts, expenses}` o CSV
   `date;debit account;credit account;category;amount;currency;description`; importi sempre positivi; solo addebito =
@@ -146,40 +151,38 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 ### Completate
 - Backend: BE-01 setup, BE-02 autenticazione, BE-03 utenti, BE-04 board, BE-05 inviti e membri, BE-06 account,
   BE-07 categorie, BE-08 tag, BE-09 entry, BE-10 operazioni in blocco, BE-11 trasferimenti, BE-12 saldi e statistiche,
-  BE-13 obiettivi, BE-14 stato obiettivi, BE-15 ricorrenze, BE-16 cashflow, BE-17 audit log, BE-18 import/export CSV.
-  244 test verdi.
+  BE-13 obiettivi, BE-14 stato obiettivi, BE-15 ricorrenze, BE-16 cashflow, BE-17 audit log, BE-18 import/export CSV,
+  BE-20 account chiusi e categorie archiviate, BE-23 bulk su tag e descrizione, BE-24 funzionalità per board.
+  283 test verdi.
 - Frontend: FE-01 setup, FE-02 autenticazione, FE-03 layout e navigazione, FE-04 board e membri,
   FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry, FE-08 operazioni in blocco,
   FE-09 trasferimenti, FE-10 statistiche e grafici, FE-11 obiettivi, FE-12 ricorrenze, FE-13 cashflow,
-  FE-14 storico (audit log), FE-15 import/export CSV. 144 test verdi.
+  FE-14 storico (audit log), FE-15 import/export CSV, FE-16 account chiusi e categorie archiviate, FE-20 grafici
+  senza sfarfallio, FE-21 bulk su tag e descrizione, FE-24 funzionalità per board. 187 test verdi.
 - Documentazione `docs/` in entrambi i repository; CI GitHub Actions verde.
 
 ### Aperte (ordine di lavoro concordato: tutte, in ordine)
 | Backend | Frontend |
 |---|---|
-| #19 BE-19 Deploy | #16 FE-16 Archiviazione / account chiuso (dopo BE-20) |
-| #20 BE-20 Archiviazione account/categorie, account chiuso | #17 FE-17 Colore e icona (dopo BE-21) |
+| #19 BE-19 Deploy | #17 FE-17 Colore e icona (dopo BE-21) |
 | #21 BE-21 Colore e icona | #18 FE-18 Nome visualizzato (dopo BE-22) |
 | #22 BE-22 Nome visualizzato | #19 FE-19 PWA: nuove operazioni offline con sincronizzazione |
-| #23 BE-23 Operazioni in blocco: tag e descrizione | #20 FE-20 Bug: grafici delle statistiche sfarfallano al cambio periodo |
-| #24 BE-24 Funzionalità abilitabili per board | #21 FE-21 Operazioni in blocco: tag e descrizione (dopo BE-23) |
 | | #22 FE-22 Mobile: ordinamento dei movimenti |
 | | #23 FE-23 Vista movimenti: layout dei filtri |
-| | #24 FE-24 Funzionalità abilitabili per board (dopo BE-24) |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
 
 ## 7. Funzionalità implementate (API e UI)
 
 Backend (prefisso `/api` lato frontend, rimosso dal proxy):
-`/auth/*`, `/users/me`, `/boards` (CRUD, ruoli), `/boards/{id}/invites`, `/invites/{token}/accept`,
-`/boards/{id}/members`, `/accounts`, `/favourite-account`, `/categories`, `/tags`, `/entries` (ricerca con filtri,
+`/auth/*`, `/users/me`, `/boards` (CRUD, ruoli, `features`), `/boards/{id}/invites`, `/invites/{token}/accept`,
+`/boards/{id}/members`, `/accounts` (+ `close`/`reopen`), `/favourite-account`, `/categories` (+ `archive`/`restore`), `/tags`, `/entries` (ricerca con filtri,
 ordinamento date/amount/description/tag, paginazione), `/entries/bulk-delete|bulk-update`, `/transfers`,
 `/balances`, `/stats/summary|trend|balance-trend`, `/goals` (+ `applicable`, `status`), `/recurrences`
 (+ `occurrences`), `/cashflow`, `/audit`, `/export/*`, `/import/entries|transfers|cosucce|budget-buddy`. Dettagli nel `CLAUDE.md` e in `docs/flows.md` del backend.
 
 Frontend: login PKCE e sessione, selettore della board corrente, pagina Board (elenco e creazione), Impostazioni
-(Generale, Account con preferito, Categorie, Tag, Membri con link d'invito, Import/Export, Storico), Movimenti (tabella
+(Generale con funzionalità, Account con preferito e chiusura, Categorie con archiviazione, Tag, Membri con link d'invito, Import/Export, Storico), Movimenti (tabella
 lazy con ricerca, filtri, ordinamento, operazioni in blocco, occorrenze delle ricorrenze, dialog con "spalma nel
 cashflow"), Ricorrenze, Trasferimenti, Statistiche (Andamento con grafici Chart.js e Cashflow), Obiettivi (saldo
 cumulato per account, stato del periodo, definizione).
