@@ -31,4 +31,14 @@ describe('navigation', () => {
       })
     })
   })
+
+  describe('given a board with goals disabled', () => {
+    describe('when its sections are listed', () => {
+      it('then the goals section is not offered', () => {
+        const sections = boardSections(7, { goals: false })
+
+        expect(sections.map((s) => s.key)).toEqual(['entries', 'transfers', 'stats', 'settings'])
+      })
+    })
+  })
 })

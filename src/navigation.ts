@@ -1,4 +1,5 @@
 import type { RouteLocationRaw, RouteRecordNameGeneric } from 'vue-router'
+import type { BoardFeatures } from '@/types/api'
 
 export type SectionKey = 'entries' | 'transfers' | 'stats' | 'goals' | 'settings'
 
@@ -11,10 +12,13 @@ export interface Section {
   to: RouteLocationRaw
 }
 
-/** Sezioni di una board, nello stesso ordine nel menu desktop e nella barra in basso su mobile. */
-export function boardSections(boardId: number): Section[] {
+/**
+ * Sezioni di una board, nello stesso ordine nel menu desktop e nella barra in basso su mobile. Le sezioni delle
+ * funzionalita' disabilitate (es. obiettivi) non compaiono.
+ */
+export function boardSections(boardId: number, features?: BoardFeatures): Section[] {
   const to = (name: string) => ({ name, params: { boardId } })
-  return [
+  const sections: Section[] = [
     {
       key: 'entries',
       label: 'Movimenti',
@@ -51,6 +55,7 @@ export function boardSections(boardId: number): Section[] {
       to: to('board-settings'),
     },
   ]
+  return sections.filter((s) => s.key !== 'goals' || features?.goals !== false)
 }
 
 const SECTION_OF_ROUTE: Record<string, SectionKey> = {

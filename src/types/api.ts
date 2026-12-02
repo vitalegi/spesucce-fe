@@ -7,11 +7,26 @@ export interface Board {
   currency: string
   role: BoardRole
   createdAt: string
+  /** funzionalita' opzionali; assenti = tutte abilitate */
+  features?: BoardFeatures
+}
+
+/** Funzionalita' opzionali della board: movimenti, ricorrenze e trasferimenti sono sempre attivi. */
+export interface BoardFeatures {
+  goals: boolean
 }
 
 export interface BoardRequest {
   name: string
   currency: string
+  /** solo alla creazione */
+  features?: BoardFeatures
+}
+
+export interface BoardFeaturesRequest {
+  goals: boolean
+  /** conferma la cancellazione dei dati della funzionalita' disabilitata */
+  confirmDataLoss?: boolean
 }
 
 export interface BoardMember {

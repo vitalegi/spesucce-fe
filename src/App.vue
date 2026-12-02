@@ -38,7 +38,7 @@ const items = computed(() => {
   const boardId = boards.currentBoardId
   if (!auth.isAuthenticated || boardId === null) return []
   return [
-    ...boardSections(boardId).map((section) => ({
+    ...boardSections(boardId, boards.currentBoard?.features).map((section) => ({
       label: section.label,
       icon: section.icon,
       command: () => router.push(section.to),
