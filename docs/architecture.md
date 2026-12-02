@@ -224,6 +224,10 @@ Le regole globali sono in `assets/main.css`, la soglia è 768px:
 - tabelle di movimenti, trasferimenti e ricorrenze: su mobile le colonne (`desktop-col`) lasciano il posto a una riga
   compatta (`mobile-col`: descrizione e importo, sotto data · categoria · account); le altre tabelle scorrono in
   orizzontale dentro un contenitore, mai la pagina;
+- ordinamento dei movimenti su mobile (FE-22): le intestazioni delle colonne sono nascoste, quindi sopra la tabella
+  c'è "Ordina per" (Data, Importo, Descrizione, Tag) con un pulsante Crescente/Decrescente. Usa lo stesso stato della
+  tabella (`sort`/`dir` del backend): cambiando campo la direzione resta, senza scelta mostra data decrescente, e
+  l'ordine scelto dalle intestazioni su desktop si riflette nel controllo;
 - con puntatore touch i campi hanno testo a 16px (sotto, Safari ingrandisce la pagina al focus) e i pulsanti solo
   icona sono almeno 44×44px; `touch-action: manipulation` toglie il ritardo del doppio tocco;
 - dialog alti al massimo lo schermo dinamico (`100dvh`) meno le safe area, con scorrimento interno;

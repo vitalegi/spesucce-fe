@@ -145,6 +145,63 @@ describe('EntriesTable', () => {
     })
   })
 
+  describe('given the mobile sort control (FE-22)', () => {
+    describe('when the amount is chosen as sort field', () => {
+      it('then the entries are reloaded from the first page sorted by amount, descending', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        wrapper.vm.setSortField('amount')
+        await flushPromises()
+
+        expect(entriesApi.search).toHaveBeenLastCalledWith(
+          1,
+          expect.objectContaining({ page: 0, sort: 'amount', dir: 'desc' }),
+        )
+        expect(wrapper.vm.mobileSort).toEqual({ field: 'amount', dir: 'desc' })
+      })
+    })
+
+    describe('when the direction is toggled', () => {
+      it('then the same field is sorted the other way', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+        wrapper.vm.setSortField('description')
+        await flushPromises()
+
+        wrapper.vm.toggleSortDir()
+        await flushPromises()
+
+        expect(entriesApi.search).toHaveBeenLastCalledWith(
+          1,
+          expect.objectContaining({ sort: 'description', dir: 'asc' }),
+        )
+      })
+    })
+
+    describe('when no sort was chosen yet', () => {
+      it('then it shows the default order: date, most recent first', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        expect(wrapper.vm.mobileSort).toEqual({ field: 'date', dir: 'desc' })
+        expect(wrapper.find('[data-testid="mobile-sort"]').exists()).toBe(true)
+      })
+    })
+
+    describe('when the order is changed from a column header (desktop)', () => {
+      it('then the mobile control shows the same order', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        wrapper.vm.toggleSort('tag')
+        await flushPromises()
+
+        expect(wrapper.vm.mobileSort).toEqual({ field: 'tag', dir: 'asc' })
+      })
+    })
+  })
+
   describe('given selected entries', () => {
     describe('when they are deleted in bulk', () => {
       it('then all of them are deleted, the selection is cleared and the list reloaded', async () => {
