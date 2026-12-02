@@ -111,40 +111,4 @@ describe('EntryFormDialog', () => {
       })
     })
   })
-
-  describe('given a closed account and an archived category', () => {
-    beforeEach(() => {
-      const registry = useRegistryStore()
-      registry.accounts[0]!.closedAt = '2026-01-31'
-      registry.categories = [
-        { id: 5, boardId: 1, name: 'Spesa', type: 'EXPENSE', archived: true },
-        { id: 6, boardId: 1, name: 'Casa', type: 'EXPENSE', archived: false },
-      ]
-    })
-
-    describe('when a new entry is inserted', () => {
-      it('then they are not offered', () => {
-        const wrapper = mountWithApp(EntryFormDialog, {
-          pinia,
-          props: { visible: true, entry: null },
-        })
-
-        expect(wrapper.vm.accountOptions.map((a) => a.id)).toEqual([2])
-        expect(wrapper.vm.categories.map((c) => c.id)).toEqual([6])
-      })
-    })
-
-    describe('when an entry that uses them is edited', () => {
-      it('then they are still offered', async () => {
-        const wrapper = mountWithApp(EntryFormDialog, {
-          pinia,
-          props: { visible: false, entry: null },
-        })
-        await wrapper.setProps({ visible: true, entry: { ...SAVED, accountId: 1, categoryId: 5 } })
-
-        expect(wrapper.vm.accountOptions.map((a) => a.id)).toEqual([1, 2])
-        expect(wrapper.vm.categories.map((c) => c.id)).toEqual([5, 6])
-      })
-    })
-  })
 })

@@ -7,26 +7,11 @@ export interface Board {
   currency: string
   role: BoardRole
   createdAt: string
-  /** funzionalita' opzionali; assenti = tutte abilitate */
-  features?: BoardFeatures
-}
-
-/** Funzionalita' opzionali della board: movimenti, ricorrenze e trasferimenti sono sempre attivi. */
-export interface BoardFeatures {
-  goals: boolean
 }
 
 export interface BoardRequest {
   name: string
   currency: string
-  /** solo alla creazione */
-  features?: BoardFeatures
-}
-
-export interface BoardFeaturesRequest {
-  goals: boolean
-  /** conferma la cancellazione dei dati della funzionalita' disabilitata */
-  confirmDataLoss?: boolean
 }
 
 export interface BoardMember {
@@ -46,8 +31,6 @@ export interface Account {
   boardId: number
   name: string
   initialBalance: number
-  /** data di chiusura (inclusa): da allora non si usa in operazioni nuove; null/assente = aperto */
-  closedAt?: string | null
 }
 
 export interface AccountRequest {
@@ -60,8 +43,6 @@ export interface Category {
   boardId: number
   name: string
   type: CategoryType
-  /** archiviata: non si usa in operazioni nuove, resta in storico, filtri e statistiche */
-  archived?: boolean
 }
 
 export interface Tag {
@@ -98,15 +79,6 @@ export interface EntryRequest {
   tagIds: number[]
   /** spalma l'importo su N mesi (2-120) nella sola vista cashflow */
   cashflowMonths: number | null
-}
-
-/** Modifica in blocco: solo i campi presenti cambiano; description vuota = cancella le descrizioni. */
-export interface BulkChange {
-  accountId?: number
-  categoryId?: number
-  addTagIds?: number[]
-  removeTagIds?: number[]
-  description?: string
 }
 
 export type EntrySortField = 'date' | 'amount' | 'description' | 'tag'

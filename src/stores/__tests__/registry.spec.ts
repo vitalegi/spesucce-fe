@@ -14,9 +14,6 @@ vi.mock('@/api/registry', () => ({
     createAccount: vi.fn<() => Promise<Account>>(),
     deleteAccount: vi.fn<() => Promise<void>>(),
     setFavourite: vi.fn<() => Promise<{ accountId: number | null }>>(),
-    closeAccount: vi.fn<(b: number, a: number, closedAt: string | null) => Promise<Account>>(),
-    reopenAccount: vi.fn<(b: number, a: number) => Promise<Account>>(),
-    archiveCategory: vi.fn<(b: number, c: number, archived: boolean) => Promise<Category>>(),
   },
 }))
 
@@ -97,99 +94,6 @@ describe('registry store', () => {
 
         expect(registryApi.setFavourite).toHaveBeenCalledWith(1, null)
         expect(store.favouriteAccountId).toBeNull()
-      })
-    })
-  })
-
-  describe('given a closed account and an archived category', () => {
-    beforeEach(() => {
-      vi.mocked(registryApi.accounts).mockResolvedValue([
-        { ...account(1, 'Intesa'), closedAt: '2026-01-31' },
-        account(2, 'Contanti'),
-      ])
-      vi.mocked(registryApi.categories).mockResolvedValue([
-        { id: 5, boardId: 1, name: 'Spesa', type: 'EXPENSE', archived: false },
-        { id: 7, boardId: 1, name: 'Bollette', type: 'EXPENSE', archived: true },
-      ])
-    })
-
-    describe('when the options for a new movement are requested', () => {
-      it('then closed accounts and archived categories are excluded', async () => {
-        const store = useRegistryStore()
-        await store.load(1)
-
-        expect(store.usableAccounts().map((a) => a.id)).toEqual([2])
-        expect(store.usableCategoriesByType('EXPENSE').map((c) => c.id)).toEqual([5])
-      })
-    })
-
-    describe('when the options for an existing movement that uses them are requested', () => {
-      it('then its current account and category are kept', async () => {
-        const store = useRegistryStore()
-        await store.load(1)
-
-        expect(store.usableAccounts(1).map((a) => a.id)).toEqual([1, 2])
-        expect(store.usableCategoriesByType('EXPENSE', 7).map((c) => c.id)).toEqual([5, 7])
-      })
-    })
-  })
-
-  describe('given the favourite account', () => {
-    describe('when it is closed', () => {
-      it('then the closing date is stored and the favourite is cleared', async () => {
-        vi.mocked(registryApi.closeAccount).mockResolvedValue({
-          ...account(1, 'Intesa'),
-          closedAt: '2026-01-31',
-        })
-        const store = useRegistryStore()
-        await store.load(1)
-
-        await store.closeAccount(1, '2026-01-31')
-
-        expect(registryApi.closeAccount).toHaveBeenCalledWith(1, 1, '2026-01-31')
-        expect(store.accounts[0]!.closedAt).toBe('2026-01-31')
-        expect(store.favouriteAccountId).toBeNull()
-      })
-    })
-
-    describe('when a closed account is reopened', () => {
-      it('then it has no closing date anymore', async () => {
-        vi.mocked(registryApi.accounts).mockResolvedValue([
-          { ...account(1, 'Intesa'), closedAt: '2026-01-31' },
-        ])
-        vi.mocked(registryApi.reopenAccount).mockResolvedValue({
-          ...account(1, 'Intesa'),
-          closedAt: null,
-        })
-        const store = useRegistryStore()
-        await store.load(1)
-
-        await store.reopenAccount(1)
-
-        expect(store.accounts[0]!.closedAt).toBeNull()
-        expect(store.usableAccounts().map((a) => a.id)).toEqual([1])
-      })
-    })
-  })
-
-  describe('given a category', () => {
-    describe('when it is archived', () => {
-      it('then it is no longer offered for new movements', async () => {
-        vi.mocked(registryApi.archiveCategory).mockResolvedValue({
-          id: 5,
-          boardId: 1,
-          name: 'Spesa',
-          type: 'EXPENSE',
-          archived: true,
-        })
-        const store = useRegistryStore()
-        await store.load(1)
-
-        await store.archiveCategory(5, true)
-
-        expect(registryApi.archiveCategory).toHaveBeenCalledWith(1, 5, true)
-        expect(store.usableCategoriesByType('EXPENSE')).toEqual([])
-        expect(store.categoriesByType('EXPENSE').map((c) => c.id)).toEqual([5])
       })
     })
   })

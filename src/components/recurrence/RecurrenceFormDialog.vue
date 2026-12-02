@@ -95,10 +95,7 @@ const scopes = computed(() => [
     value: 'FUTURE' as RecurrenceScope,
   },
 ])
-const accountOptions = computed(() => registry.usableAccounts(props.recurrence?.accountId ?? null))
-const categories = computed(() =>
-  registry.usableCategoriesByType(form.value.type, props.recurrence?.categoryId ?? null),
-)
+const categories = computed(() => registry.categoriesByType(form.value.type))
 const isPlan = computed(() => props.recurrence === null && mode.value === 'INSTALLMENTS')
 const complete = computed(() =>
   isPlan.value ? isInstallmentPlanComplete(form.value, installments.value) : isComplete(form.value),
@@ -263,7 +260,7 @@ defineExpose({ form, scope, mode, installments, save, remove })
         Account
         <Select
           v-model="form.accountId"
-          :options="accountOptions"
+          :options="registry.accounts"
           option-label="name"
           option-value="id"
           placeholder="Account"

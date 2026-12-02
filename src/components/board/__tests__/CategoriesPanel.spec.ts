@@ -66,23 +66,4 @@ describe('CategoriesPanel and TagsPanel', () => {
       })
     })
   })
-
-  describe('given the owner', () => {
-    describe('when a category is archived and another restored', () => {
-      it('then the archive state is changed for each', async () => {
-        const registry = useRegistryStore()
-        registry.categories[1]!.archived = true
-        const archive = vi.spyOn(registry, 'archiveCategory').mockResolvedValue()
-        const wrapper = mountWithApp(CategoriesPanel, { pinia })
-
-        await wrapper.find('[data-testid="archive-category-5"]').trigger('click')
-        await wrapper.find('[data-testid="restore-category-6"]').trigger('click')
-        await flushPromises()
-
-        expect(archive).toHaveBeenNthCalledWith(1, 5, true)
-        expect(archive).toHaveBeenNthCalledWith(2, 6, false)
-        expect(wrapper.find('[data-testid="categories-INCOME"]').text()).toContain('archiviata')
-      })
-    })
-  })
 })

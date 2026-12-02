@@ -6,10 +6,7 @@ import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { mountWithApp } from '@/test/mount'
-import type { BulkChange, Entry, EntryPage, EntryQuery } from '@/types/api'
-
-const confirmRequire = vi.hoisted(() => vi.fn<(options: { accept: () => void }) => void>())
-vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
+import type { Entry, EntryPage, EntryQuery } from '@/types/api'
 
 vi.mock('@/api/entries', () => ({
   entriesApi: {
@@ -17,7 +14,13 @@ vi.mock('@/api/entries', () => ({
     remove: vi.fn<(b: number, id: number) => Promise<void>>(),
     bulkDelete: vi.fn<(b: number, ids: number[]) => Promise<{ count: number }>>(),
     bulkUpdate:
-      vi.fn<(b: number, ids: number[], change: BulkChange) => Promise<{ count: number }>>(),
+      vi.fn<
+        (
+          b: number,
+          ids: number[],
+          change: { accountId?: number; categoryId?: number },
+        ) => Promise<{ count: number }>
+      >(),
   },
 }))
 
@@ -173,44 +176,6 @@ describe('EntriesTable', () => {
 
         expect(entriesApi.bulkUpdate).toHaveBeenCalledWith(1, [1], { accountId: 2 })
         expect(wrapper.vm.selected).toEqual([])
-      })
-    })
-
-    describe('when tags are added and removed in bulk', () => {
-      it('then both changes are sent together for the selected entries', async () => {
-        const wrapper = mountWithApp(EntriesTable, { pinia })
-        await flushPromises()
-        wrapper.vm.selected = [entry(1), entry(2)]
-        wrapper.vm.bulkAddTagIds = [10]
-        wrapper.vm.bulkRemoveTagIds = [9]
-
-        await wrapper.vm.applyBulkTags()
-        await flushPromises()
-
-        expect(entriesApi.bulkUpdate).toHaveBeenCalledWith(1, [1, 2], {
-          addTagIds: [10],
-          removeTagIds: [9],
-        })
-        expect(wrapper.vm.bulkAddTagIds).toEqual([])
-      })
-    })
-
-    describe('when the description is set in bulk and confirmed', () => {
-      it('then it is asked first and then sent trimmed', async () => {
-        confirmRequire.mockClear()
-        const wrapper = mountWithApp(EntriesTable, { pinia })
-        await flushPromises()
-        wrapper.vm.selected = [entry(1), entry(2)]
-        wrapper.vm.bulkDescription = '  spesa del mese '
-
-        wrapper.vm.askBulkDescription()
-        expect(entriesApi.bulkUpdate).not.toHaveBeenCalled()
-        confirmRequire.mock.calls[0]![0].accept()
-        await flushPromises()
-
-        expect(entriesApi.bulkUpdate).toHaveBeenCalledWith(1, [1, 2], {
-          description: 'spesa del mese',
-        })
       })
     })
 

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { defineComponent, h, watch } from 'vue'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import StatsPanel from '../StatsPanel.vue'
 import { statsApi } from '@/api/stats'
@@ -65,26 +64,6 @@ describe('StatsPanel', () => {
 
   const mount = () => mountWithApp(StatsPanel, { pinia, stubs: { Chart: true } })
 
-  /** Ogni grafico ricreato: il componente Chart di PrimeVue fa reinit a ogni cambio (anche profondo) di data o options. */
-  type Reinit = { type: string; labels: string[]; values: number[] }
-  const reinits: Reinit[] = []
-  const RecordingChart = defineComponent({
-    props: { type: String, data: Object, options: Object },
-    setup(props) {
-      const record = () => {
-        const data = props.data as { labels: string[]; datasets: { data: number[] }[] }
-        reinits.push({
-          type: props.type!,
-          labels: [...data.labels],
-          values: data.datasets.flatMap((d) => d.data),
-        })
-      }
-      watch(() => props.data, record, { deep: true })
-      watch(() => props.options, record)
-      return () => h('canvas')
-    },
-  })
-
   describe('given the default period', () => {
     describe('when the panel is shown', () => {
       it('then the current month is loaded and totals and balances are shown', async () => {
@@ -130,57 +109,6 @@ describe('StatsPanel', () => {
         expect(statsApi.summary).toHaveBeenLastCalledWith(1, undefined, undefined)
         expect(statsApi.trend).toHaveBeenLastCalledWith(1, '2025-03-10', '2026-11-25', 'MONTH')
         expect(statsApi.balances).toHaveBeenLastCalledWith(1, '2026-11-25')
-      })
-    })
-  })
-
-  describe('given the charts of a month', () => {
-    describe('when the period changes to the year', () => {
-      it('then each chart is updated once, directly with the data of the new period', async () => {
-        const wrapper = mountWithApp(StatsPanel, { pinia, stubs: { Chart: RecordingChart } })
-        await flushPromises()
-        reinits.length = 0
-        vi.mocked(statsApi.summary).mockResolvedValue({
-          ...SUMMARY,
-          byCategory: [{ categoryId: 5, categoryType: 'EXPENSE', total: 40 }],
-        })
-        vi.mocked(statsApi.trend).mockResolvedValue([
-          { periodStart: '2026-01-01', income: 100, expense: 40 },
-        ])
-        vi.mocked(statsApi.balanceTrend).mockResolvedValue([
-          { date: '2026-01-31', accountId: 1, balance: 60 },
-        ])
-
-        wrapper.vm.setKind('year')
-        await flushPromises()
-
-        expect(reinits).toEqual([
-          { type: 'bar', labels: ['Spesa'], values: [40] },
-          { type: 'bar', labels: ['gen 2026'], values: [100, 40] },
-          { type: 'line', labels: ['gen 2026'], values: [60] },
-        ])
-      })
-    })
-  })
-
-  describe('given a slow response for a period already left', () => {
-    describe('when it arrives after the one of the newer period', () => {
-      it('then the newer period stays shown', async () => {
-        const wrapper = mount()
-        await flushPromises()
-        let resolveSlow: (s: Summary) => void = () => {}
-        vi.mocked(statsApi.summary)
-          .mockImplementationOnce(() => new Promise((resolve) => (resolveSlow = resolve)))
-          .mockResolvedValueOnce({ ...SUMMARY, income: 2 })
-
-        wrapper.vm.shift(-1)
-        wrapper.vm.shift(-1)
-        await flushPromises()
-        resolveSlow({ ...SUMMARY, income: 1 })
-        await flushPromises()
-
-        expect(wrapper.text()).toMatch(/2,00\s€/)
-        expect(wrapper.text()).not.toMatch(/\b1,00\s€/)
       })
     })
   })

@@ -9,9 +9,7 @@ const boards = useBoardsStore()
 const route = useRoute()
 
 const sections = computed(() =>
-  boards.currentBoardId === null
-    ? []
-    : boardSections(boards.currentBoardId, boards.currentBoard?.features),
+  boards.currentBoardId === null ? [] : boardSections(boards.currentBoardId),
 )
 const active = computed(() => activeSection(route.name))
 </script>

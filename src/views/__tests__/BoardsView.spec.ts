@@ -66,11 +66,7 @@ describe('BoardsView', () => {
         await wrapper.find('form').trigger('submit')
         await flushPromises()
 
-        expect(boardsApi.create).toHaveBeenCalledWith({
-          name: 'Nuova',
-          currency: 'EUR',
-          features: { goals: true },
-        })
+        expect(boardsApi.create).toHaveBeenCalledWith({ name: 'Nuova', currency: 'EUR' })
         expect(useBoardsStore().currentBoardId).toBe(5)
         expect(router.currentRoute.value.fullPath).toBe('/boards/5/entries')
       })
@@ -86,31 +82,6 @@ describe('BoardsView', () => {
         await flushPromises()
 
         expect(boardsApi.create).not.toHaveBeenCalled()
-      })
-    })
-  })
-
-  describe('given the goals feature is not wanted', () => {
-    describe('when the board is created', () => {
-      it('then it is created with goals disabled', async () => {
-        vi.mocked(boardsApi.create).mockResolvedValue({
-          id: 5,
-          name: 'Nuova',
-          currency: 'EUR',
-          role: 'OWNER',
-          createdAt: '',
-          features: { goals: false },
-        })
-        const wrapper = mountWithApp(BoardsView, { router, pinia })
-
-        await wrapper.find('[data-testid="new-board-name"]').setValue('Nuova')
-        await wrapper.find('[data-testid="feature-goals"] input').setValue(false)
-        await wrapper.find('form').trigger('submit')
-        await flushPromises()
-
-        expect(boardsApi.create).toHaveBeenCalledWith(
-          expect.objectContaining({ features: { goals: false } }),
-        )
       })
     })
   })

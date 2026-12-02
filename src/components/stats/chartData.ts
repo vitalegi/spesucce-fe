@@ -1,10 +1,4 @@
-import type {
-  AccountBalance,
-  AccountTotal,
-  CategoryTotal,
-  Granularity,
-  TrendPoint,
-} from '@/types/api'
+import type { AccountBalance, CategoryTotal, Granularity, TrendPoint } from '@/types/api'
 
 /**
  * Palette categorica di riferimento (tema chiaro), validata per daltonismo sulle coppie adiacenti: si assegna in
@@ -132,19 +126,4 @@ export function balanceLines(
       tension: 0,
     })),
   }
-}
-
-/** Account con almeno un movimento (entrata, uscita o trasferimento) nel periodo: gli altri non vanno nei grafici. */
-export function accountsWithMovements<A extends { id: number }>(
-  accounts: A[],
-  totals: AccountTotal[],
-): A[] {
-  const moved = new Set(
-    totals
-      .filter(
-        (t) => t.income !== 0 || t.expense !== 0 || t.transfersIn !== 0 || t.transfersOut !== 0,
-      )
-      .map((t) => t.accountId),
-  )
-  return accounts.filter((a) => moved.has(a.id))
 }

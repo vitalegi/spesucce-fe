@@ -16,14 +16,6 @@ export const registryApi = {
   deleteAccount: (boardId: number, accountId: number) =>
     apiFetchJson<void>(`${base(boardId)}/accounts/${accountId}`, { method: 'DELETE' }),
 
-  closeAccount: (boardId: number, accountId: number, closedAt: string | null) =>
-    apiFetchJson<Account>(`${base(boardId)}/accounts/${accountId}/close`, {
-      method: 'POST',
-      body: { closedAt },
-    }),
-  reopenAccount: (boardId: number, accountId: number) =>
-    apiFetchJson<Account>(`${base(boardId)}/accounts/${accountId}/reopen`, { method: 'POST' }),
-
   favourite: (boardId: number) =>
     apiFetchJson<{ accountId: number | null }>(`${base(boardId)}/favourite-account`),
   setFavourite: (boardId: number, accountId: number | null) =>
@@ -42,12 +34,6 @@ export const registryApi = {
     }),
   deleteCategory: (boardId: number, categoryId: number) =>
     apiFetchJson<void>(`${base(boardId)}/categories/${categoryId}`, { method: 'DELETE' }),
-
-  archiveCategory: (boardId: number, categoryId: number, archived: boolean) =>
-    apiFetchJson<Category>(
-      `${base(boardId)}/categories/${categoryId}/${archived ? 'archive' : 'restore'}`,
-      { method: 'POST' },
-    ),
 
   tags: (boardId: number) => apiFetchJson<Tag[]>(`${base(boardId)}/tags`),
   createTag: (boardId: number, name: string) =>

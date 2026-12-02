@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import DataTable, { type DataTablePageEvent, type DataTableSortEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -12,7 +12,6 @@ import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import { entriesApi } from '@/api/entries'
-import { bulkTagChange } from './bulkChange'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
@@ -25,7 +24,7 @@ import {
   toEntryQuery,
   type TableState,
 } from './entryTableQuery'
-import type { BulkChange, Entry } from '@/types/api'
+import type { Entry } from '@/types/api'
 
 const emit = defineEmits<{
   edit: [entry: Entry]
@@ -49,9 +48,6 @@ const filters = reactive(emptyFilters())
 const selected = ref<Entry[]>([])
 const bulkAccountId = ref<number | null>(null)
 const bulkCategoryId = ref<number | null>(null)
-const bulkAddTagIds = ref<number[]>([])
-const bulkRemoveTagIds = ref<number[]>([])
-const bulkDescription = ref('')
 const bulkBusy = ref(false)
 
 async function load() {
@@ -148,9 +144,6 @@ async function runBulk(action: (boardId: number, ids: number[]) => Promise<unkno
     selected.value = []
     bulkAccountId.value = null
     bulkCategoryId.value = null
-    bulkAddTagIds.value = []
-    bulkRemoveTagIds.value = []
-    bulkDescription.value = ''
     await load()
   } catch (e) {
     error.value = errorMessage(e)
@@ -160,28 +153,8 @@ async function runBulk(action: (boardId: number, ids: number[]) => Promise<unkno
 }
 
 const bulkDelete = () => runBulk((boardId, ids) => entriesApi.bulkDelete(boardId, ids))
-const bulkUpdate = (change: BulkChange) =>
+const bulkUpdate = (change: { accountId?: number; categoryId?: number }) =>
   runBulk((boardId, ids) => entriesApi.bulkUpdate(boardId, ids, change))
-
-const bulkTags = computed(() => bulkTagChange(bulkAddTagIds.value, bulkRemoveTagIds.value))
-
-async function applyBulkTags() {
-  if (bulkTags.value) await bulkUpdate(bulkTags.value)
-}
-
-/** La descrizione sostituisce quella di tutti i selezionati: si chiede conferma (vuota = cancellate). */
-function askBulkDescription() {
-  const description = bulkDescription.value.trim()
-  confirm.require({
-    header: `Sostituire la descrizione di ${selected.value.length} movimenti?`,
-    message: description
-      ? `Tutti avranno la descrizione "${description}".`
-      : 'Le descrizioni dei movimenti selezionati verranno cancellate.',
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Sostituisci' },
-    accept: () => void bulkUpdate({ description }),
-  })
-}
 
 function askBulkDelete() {
   confirm.require({
@@ -208,22 +181,7 @@ const details = (entry: Entry) =>
 
 const money = (entry: Entry) => formatMoney(signedAmount(entry), boards.currentBoard?.currency)
 
-const bulkCategories = computed(() => registry.categories.filter((c) => !c.archived))
-
-defineExpose({
-  filters,
-  reload,
-  remove,
-  selected,
-  bulkDelete,
-  bulkUpdate,
-  bulkAddTagIds,
-  bulkRemoveTagIds,
-  bulkDescription,
-  applyBulkTags,
-  askBulkDescription,
-  onRowClick,
-})
+defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowClick })
 </script>
 
 <template>
@@ -275,7 +233,7 @@ defineExpose({
     <span class="bulk-count">{{ selected.length }} selezionati</span>
     <Select
       v-model="bulkAccountId"
-      :options="registry.usableAccounts()"
+      :options="registry.accounts"
       option-label="name"
       option-value="id"
       placeholder="Sposta su account"
@@ -291,7 +249,7 @@ defineExpose({
     />
     <Select
       v-model="bulkCategoryId"
-      :options="bulkCategories"
+      :options="registry.categories"
       option-label="name"
       option-value="id"
       placeholder="Cambia categoria"
@@ -305,51 +263,6 @@ defineExpose({
       outlined
       :disabled="bulkCategoryId === null || bulkBusy"
       @click="bulkUpdate({ categoryId: bulkCategoryId! })"
-    />
-    <MultiSelect
-      v-model="bulkAddTagIds"
-      :options="registry.tags"
-      option-label="name"
-      option-value="id"
-      placeholder="Aggiungi tag"
-      aria-label="Tag da aggiungere"
-      display="chip"
-      filter
-      size="small"
-    />
-    <MultiSelect
-      v-model="bulkRemoveTagIds"
-      :options="registry.tags"
-      option-label="name"
-      option-value="id"
-      placeholder="Togli tag"
-      aria-label="Tag da togliere"
-      display="chip"
-      filter
-      size="small"
-    />
-    <Button
-      label="Applica"
-      size="small"
-      outlined
-      :disabled="bulkTags === null || bulkBusy"
-      data-testid="bulk-tags"
-      @click="applyBulkTags"
-    />
-    <InputText
-      v-model="bulkDescription"
-      placeholder="Nuova descrizione"
-      aria-label="Nuova descrizione"
-      maxlength="500"
-      size="small"
-    />
-    <Button
-      label="Imposta"
-      size="small"
-      outlined
-      :disabled="bulkBusy"
-      data-testid="bulk-description"
-      @click="askBulkDescription"
     />
     <Button
       label="Elimina"

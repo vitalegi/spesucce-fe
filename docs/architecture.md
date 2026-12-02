@@ -40,12 +40,12 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/callback` | `callback` | `CallbackView`: completa il login PKCE, poi va alla home o al percorso salvato | no |
 | `/invite/:token` | `invite` | `InviteAcceptView`: accetta l'invito; da anonimo salva il link per dopo il login | no |
 | `/session-expired` | `session-expired` | `SessionExpiredView` | no |
-| `/boards` | `boards` | `BoardsView`: elenco e creazione board (con la scelta delle funzionalità: obiettivi opzionali, proposti attivi) | sì |
+| `/boards` | `boards` | `BoardsView`: elenco e creazione board | sì |
 | `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/recurrences` | `recurrences` | `RecurrencesView`: elenco delle ricorrenze (link da Movimenti), creazione e modifica dell'intera serie | sì |
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/stats` | `stats` | `StatsView`: schede "Andamento" (periodo, totali, grafici, tabella per account) e "Cashflow" | sì |
-| `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi; con gli obiettivi disabilitati sulla board solo un avviso | sì |
+| `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi | sì |
 | `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri, Import/Export, Storico | sì |
 | altro | `not-found` | `NotFoundView` | no |
 
@@ -59,7 +59,7 @@ corrente (`App.vue`).
 |---|---|---|
 | `auth` | access/id token, utente (`/users/me`) | login PKCE, callback, refresh con coalescing e refresh proattivo ogni 5 minuti, logout, sessione scaduta, header di autenticazione (anche sandbox) |
 | `boards` | elenco board, board corrente | caricamento dopo il login, board corrente ricordata in `localStorage` (fallback sulla prima), aggiornamenti locali dopo create/update/delete/accept; `isOwner` |
-| `registry` | account, categorie, tag, account preferito della board corrente | caricamento per board (`ensureLoaded`), CRUD con ordinamento per nome, nomi da id per la tabella, chiusura/riapertura account e archiviazione categorie, opzioni per i form (`usableAccounts`, `usableCategoriesByType`) |
+| `registry` | account, categorie, tag, account preferito della board corrente | caricamento per board (`ensureLoaded`), CRUD con ordinamento per nome, nomi da id per la tabella |
 
 I movimenti non stanno in uno store: la tabella li chiede al server pagina per pagina.
 
@@ -67,14 +67,14 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | Componente | Cosa fa |
 |---|---|
-| `navigation.ts` | sezioni di una board (`boardSections`, senza quelle delle funzionalità disabilitate) e sezione attiva per rotta (`activeSection`), usate dal menu desktop e dalla barra in basso |
+| `navigation.ts` | sezioni di una board (`boardSections`) e sezione attiva per rotta (`activeSection`), usate dal menu desktop e dalla barra in basso |
 | `BottomNav` | su schermi ≤ 768px: barra fissa in basso con le cinque sezioni della board (Ricorrenze conta come Movimenti), con margine per la safe area di iOS |
 | `App.vue` | barra con voci Movimenti / Trasferimenti / Statistiche / Obiettivi / Impostazioni / Board (su mobile solo titolo, board, icona Board e logout; le sezioni passano a `BottomNav`), `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
 | `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
-| `board/BoardGeneralPanel` | nome, valuta, funzionalità (obiettivi), cancellazione board (owner) |
+| `board/BoardGeneralPanel` | nome, valuta, cancellazione board (owner) |
 | `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
-| `board/AccountsPanel` | account con saldo iniziale, stella per il preferito personale (non sui chiusi), "chiuso dal …", chiusura con data (default oggi) e riapertura per l'owner |
-| `board/CategoriesPanel` | categorie divise in Uscite / Entrate, archiviazione e ripristino per l'owner |
+| `board/AccountsPanel` | account con saldo iniziale, stella per il preferito personale |
+| `board/CategoriesPanel` | categorie divise in Uscite / Entrate |
 | `board/TagsPanel` | tag della board |
 | `board/EditableNameRow` | riga con rinomina inline ed eliminazione (usata dai pannelli anagrafiche) |
 | `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag, "spalma nel cashflow su N mesi" (facoltativo, 2–120) |
@@ -113,22 +113,6 @@ messaggi italiani.
 `EntriesView` apre `EntryFormDialog`; il form parte come uscita di oggi sull'account preferito
 (`entryForm.emptyForm`). Al salvataggio si crea o modifica l'entry e la tabella si ricarica dalla prima pagina.
 
-### Funzionalità della board
-Movimenti, ricorrenze e trasferimenti sono sempre attivi; gli obiettivi sono opzionali (`board.features.goals`,
-assente = attivi). Si scelgono alla creazione (`BoardsView`) e l'owner li cambia in Impostazioni → Generale
-(`PUT /boards/{id}/features`). Se disabilitarli cancellerebbe obiettivi il backend risponde 409 con il conteggio:
-`BoardGeneralPanel` avvisa che verranno eliminati N obiettivi in modo non reversibile e, solo con il consenso, ripete
-la richiesta con `confirmDataLoss: true`; con Annulla (o chiudendo l'avviso) la casella torna attiva. Con gli obiettivi
-disabilitati la voce Obiettivi sparisce dal menu e dalla barra in basso.
-
-### Account chiusi e categorie archiviate
-Un account chiuso (`closedAt`) o una categoria archiviata (`archived`) non si propongono nei form di movimenti,
-trasferimenti, ricorrenze e obiettivi né nella barra delle operazioni in blocco: `registry.usableAccounts(currentId)` e
-`usableCategoriesByType(type, currentId)` li escludono, tranne il valore già usato dall'elemento in modifica, che si può
-salvare senza cambiarlo (il backend accetta lo stesso account/categoria). Filtri, tabelle e tabella per account delle
-statistiche li mostrano sempre. La chiusura toglie l'account dai preferiti. Nel grafico dei saldi la linea si ferma
-alla chiusura (dato del backend).
-
 ### Trasferimenti
 `TransfersView` apre `TransferFormDialog`; il form (`transfer/transferForm.ts`) parte da oggi con l'account preferito
 come origine ed è completo solo con due account diversi e un importo positivo. Al salvataggio la tabella si ricarica
@@ -140,17 +124,11 @@ grafici: giorni per mese e 30 giorni, settimane per 90 giorni, mesi per anno e "
 si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla fine del periodo, `stats/trend`
 e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici partono dalla data del primo movimento
 (`statsApi.firstDate`: prima entry in ordine di data) fino a oggi.
-I quattro risultati si assegnano insieme, con la granularità con cui sono stati chiesti (`loaded`): i grafici cambiano
-una sola volta per cambio di periodo e mai con la granularità nuova sui dati vecchi; una risposta arrivata dopo
-quella di un periodo scelto più tardi viene scartata. Le opzioni dei grafici sono `computed` stabili: il componente
-`Chart` di PrimeVue ricrea il grafico a ogni nuovo oggetto `options` o `data`, e un oggetto nuovo a ogni render lo
-faceva sfarfallare (FE-20).
 
 I grafici usano Chart.js tramite il componente `Chart` di PrimeVue; i dati si preparano in funzioni pure
 (`stats/chartData.ts`). Colori dalla palette categorica di riferimento (`SERIES`, validata per il daltonismo), assegnati
 in ordine fisso: entrate = serie 1, uscite = serie 2, saldi = un colore per account nell'ordine delle anagrafiche (al
-massimo 8 linee, gli altri account restano nella tabella). Nei grafici compaiono solo gli account con movimenti nel
-periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zero); la tabella li mostra tutti. Le uscite per categoria sono barre orizzontali di un solo
+massimo 8 linee, gli altri account restano nella tabella). Le uscite per categoria sono barre orizzontali di un solo
 colore, ordinate dalla maggiore; legenda solo con più serie, importi in valuta su assi e tooltip.
 
 ### Obiettivi
@@ -202,10 +180,7 @@ Le regole globali sono in `assets/main.css`, la soglia è 768px:
 
 ### Operazioni in blocco
 Le righe della tabella si selezionano con le checkbox (anche "tutte" della pagina). Con almeno una riga selezionata
-compare una barra con: sposta su un altro account, cambia categoria, aggiungi/togli tag (un solo `bulk-update` con
-`addTagIds`/`removeTagIds`, gli altri tag restano; lo stesso tag in entrambe le liste non è applicabile:
-`entry/bulkChange.ts`), imposta la descrizione (con conferma, vuota = cancella le descrizioni), elimina (con
-conferma). Le chiamate
+compare una barra con: sposta su un altro account, cambia categoria, elimina (con conferma). Le chiamate
 `bulk-update` / `bulk-delete` sono atomiche lato server: se riescono la selezione si azzera e la pagina si ricarica,
 se falliscono l'errore compare sopra la tabella e la selezione resta. La selezione sopravvive al cambio pagina solo
 per le righe ancora visibili.

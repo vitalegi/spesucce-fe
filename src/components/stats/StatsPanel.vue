@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Chart from 'primevue/chart'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -17,70 +17,48 @@ import {
   type Period,
   type PeriodKind,
 } from '@/composables/period'
-import {
-  accountsWithMovements,
-  balanceLines,
-  expenseByCategory,
-  incomeExpenseTrend,
-} from './chartData'
-import type { AccountBalance, Granularity, Summary, TrendPoint } from '@/types/api'
+import { balanceLines, expenseByCategory, incomeExpenseTrend } from './chartData'
+import type { AccountBalance, Summary, TrendPoint } from '@/types/api'
 
 const boards = useBoardsStore()
 const registry = useRegistryStore()
 
 const period = ref<Period>({ kind: 'month', anchor: new Date() })
-
-/**
- * Dati di un periodo, assegnati tutti insieme con la granularita' con cui sono stati chiesti: i grafici cambiano una
- * sola volta, quando arrivano i dati nuovi, e mai con la granularita' nuova applicata ai dati vecchi (FE-20).
- */
-interface Loaded {
-  summary: Summary | null
-  balances: AccountBalance[]
-  trend: TrendPoint[]
-  balanceTrend: AccountBalance[]
-  granularity: Granularity
-}
-const loaded = shallowRef<Loaded>({
-  summary: null,
-  balances: [],
-  trend: [],
-  balanceTrend: [],
-  granularity: granularityOf(period.value),
-})
-const summary = computed(() => loaded.value.summary)
-const balances = computed(() => loaded.value.balances)
+const summary = ref<Summary | null>(null)
+const balances = ref<AccountBalance[]>([])
+const trend = ref<TrendPoint[]>([])
+const balanceTrend = ref<AccountBalance[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 
 const currency = computed(() => boards.currentBoard?.currency ?? 'EUR')
 const money = (value: number | undefined) => formatMoney(value ?? 0, currency.value)
-let lastRequest = 0
+const granularity = computed(() => granularityOf(period.value))
 
 async function load() {
   const boardId = boards.currentBoardId
   if (boardId === null) return
-  const request = ++lastRequest
   loading.value = true
   error.value = null
   try {
     const today = toIsoDate(new Date())
     const range = periodRange(period.value)
     const chartRange = range ?? { from: (await statsApi.firstDate(boardId)) ?? today, to: today }
-    const g = granularityOf(period.value)
+    const g = granularity.value
     const [s, b, t, bt] = await Promise.all([
       statsApi.summary(boardId, range?.from, range?.to),
       statsApi.balances(boardId, chartRange.to),
       statsApi.trend(boardId, chartRange.from, chartRange.to, g),
       statsApi.balanceTrend(boardId, chartRange.from, chartRange.to, g),
     ])
-    // una risposta arrivata dopo quella di un periodo scelto piu' tardi non deve sovrascriverla
-    if (request !== lastRequest) return
-    loaded.value = { summary: s, balances: b, trend: t, balanceTrend: bt, granularity: g }
+    summary.value = s
+    balances.value = b
+    trend.value = t
+    balanceTrend.value = bt
   } catch (e) {
-    if (request === lastRequest) error.value = errorMessage(e)
+    error.value = errorMessage(e)
   } finally {
-    if (request === lastRequest) loading.value = false
+    loading.value = false
   }
 }
 
@@ -97,21 +75,13 @@ onMounted(load)
 const categoryChart = computed(() =>
   expenseByCategory(summary.value?.byCategory ?? [], registry.categoryName),
 )
-const trendChart = computed(() => incomeExpenseTrend(loaded.value.trend, loaded.value.granularity))
+const trendChart = computed(() => incomeExpenseTrend(trend.value, granularity.value))
 const balanceChart = computed(() =>
-  balanceLines(
-    loaded.value.balanceTrend,
-    // nei grafici solo gli account movimentati nel periodo; la tabella sotto li mostra tutti
-    accountsWithMovements(registry.accounts, summary.value?.byAccount ?? []),
-    loaded.value.granularity,
-  ),
+  balanceLines(balanceTrend.value, registry.accounts, granularity.value),
 )
 
-/**
- * Opzioni comuni: griglia discreta, valori in valuta nei tooltip e sugli assi del valore. Calcolate una volta (per
- * valuta): un oggetto nuovo a ogni render farebbe ricreare il grafico da PrimeVue (FE-20).
- */
-function buildOptions(valueAxis: 'x' | 'y', legend: boolean) {
+/** Opzioni comuni: griglia discreta, valori in valuta nei tooltip e sugli assi del valore. */
+function options(valueAxis: 'x' | 'y', legend: boolean) {
   const valueTicks = {
     callback: (v: string | number) => money(Number(v)),
     maxRotation: 0,
@@ -143,12 +113,6 @@ function buildOptions(valueAxis: 'x' | 'y', legend: boolean) {
     },
   }
 }
-
-const categoryOptions = computed(() => buildOptions('x', false))
-const trendOptions = computed(() => buildOptions('y', true))
-// legenda solo con piu' linee: il booleano cambia di rado, cosi' le opzioni non cambiano a ogni nuovo dato
-const balanceLegend = computed(() => balanceChart.value.datasets.length > 1)
-const balanceOptions = computed(() => buildOptions('y', balanceLegend.value))
 
 const accountRows = computed(() =>
   registry.accounts.map((account) => {
@@ -197,17 +161,22 @@ defineExpose({ shift, setKind, period })
         v-else
         type="bar"
         :data="categoryChart"
-        :options="categoryOptions"
+        :options="options('x', false)"
         :style="{ height: `${Math.max(160, categoryChart.labels.length * 32)}px` }"
       />
     </figure>
     <figure class="chart-card">
       <figcaption>Entrate e uscite</figcaption>
-      <Chart type="bar" :data="trendChart" :options="trendOptions" class="chart" />
+      <Chart type="bar" :data="trendChart" :options="options('y', true)" class="chart" />
     </figure>
     <figure class="chart-card wide">
       <figcaption>Saldo per account</figcaption>
-      <Chart type="line" :data="balanceChart" :options="balanceOptions" class="chart" />
+      <Chart
+        type="line"
+        :data="balanceChart"
+        :options="options('y', balanceChart.datasets.length > 1)"
+        class="chart"
+      />
     </figure>
   </div>
 

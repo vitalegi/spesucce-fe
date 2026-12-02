@@ -6,7 +6,6 @@ import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
-import Checkbox from 'primevue/checkbox'
 import { boardsApi } from '@/api/boards'
 import { useBoardsStore } from '@/stores/boards'
 import { errorMessage } from '@/composables/errors'
@@ -17,8 +16,6 @@ const router = useRouter()
 
 const name = ref('')
 const currency = ref('EUR')
-/** obiettivi: funzionalita' opzionale, proposta attiva */
-const goals = ref(true)
 const saving = ref(false)
 const error = ref<string | null>(null)
 
@@ -27,11 +24,7 @@ async function create() {
   saving.value = true
   error.value = null
   try {
-    const board = await boardsApi.create({
-      name: name.value.trim(),
-      currency: currency.value,
-      features: { goals: goals.value },
-    })
+    const board = await boardsApi.create({ name: name.value.trim(), currency: currency.value })
     store.upsert(board)
     store.select(board.id)
     name.value = ''
@@ -72,14 +65,6 @@ async function create() {
         maxlength="100"
       />
       <Select v-model="currency" :options="CURRENCIES" aria-label="Valuta" />
-      <fieldset class="features">
-        <legend>Funzionalità</legend>
-        <span class="meta">Movimenti, ricorrenze e trasferimenti: sempre attivi</span>
-        <label data-testid="feature-goals">
-          <Checkbox v-model="goals" binary input-id="new-board-goals" />
-          Obiettivi (ripartizione delle uscite tra gli account)
-        </label>
-      </fieldset>
       <Button
         type="submit"
         label="Crea"
@@ -93,22 +78,6 @@ async function create() {
 </template>
 
 <style scoped>
-.features {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  flex-basis: 100%;
-  border: none;
-  padding: 0;
-  margin: 0;
-}
-
-.features label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .board-list {
   list-style: none;
   padding: 0;
