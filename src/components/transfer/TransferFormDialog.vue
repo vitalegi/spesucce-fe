@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { toOptions } from '@/composables/options'
 import DateField from '@/components/common/DateField.vue'
-import MoneyInput from '@/components/common/MoneyInput.vue'
+import DecimalInput from '@/components/common/DecimalInput.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
 import { transfersApi } from '@/api/transfers'
@@ -115,7 +115,7 @@ defineExpose({ form, save, fromAccounts, toAccounts })
         >
         <label>
           Importo
-          <MoneyInput v-model="form.amount" :min="0" />
+          <DecimalInput v-model="form.amount" :min="0" />
         </label>
         <label>
           Descrizione

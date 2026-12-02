@@ -3,7 +3,7 @@ import AppTag from '@/components/common/AppTag.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { ref } from 'vue'
 import DateField from '@/components/common/DateField.vue'
-import MoneyInput from '@/components/common/MoneyInput.vue'
+import DecimalInput from '@/components/common/DecimalInput.vue'
 import EditableNameRow from './EditableNameRow.vue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -134,7 +134,7 @@ defineExpose({ addAccount, closing, confirmClose })
         maxlength="100"
         data-testid="new-account-name"
       />
-      <MoneyInput
+      <DecimalInput
         v-model="initialBalance"
         placeholder="Saldo iniziale"
         aria-label="Saldo iniziale"

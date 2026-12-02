@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DecimalInput from '@/components/common/DecimalInput.vue'
 import DateField from '@/components/common/DateField.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
@@ -91,14 +92,12 @@ defineExpose({ form, submit })
           <label v-for="share in form.shares" :key="share.accountId" class="share">
             <span>{{ share.name }}</span>
             <span class="percentage">
-              <UInputNumber
+              <DecimalInput
                 v-model="share.percentage"
                 :min="0"
                 :max="100"
-                locale="it-IT"
-                :format-options="{ maximumFractionDigits: 6 }"
-                :increment="false"
-                :decrement="false"
+                :min-fraction-digits="0"
+                :max-fraction-digits="6"
                 :aria-label="`Quota di ${share.name}`"
                 class="w-32"
               />

@@ -2,7 +2,7 @@
 import { toOptions } from '@/composables/options'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import DateField from '@/components/common/DateField.vue'
-import MoneyInput from '@/components/common/MoneyInput.vue'
+import DecimalInput from '@/components/common/DecimalInput.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
 import { useConfirm } from '@/composables/confirm'
@@ -259,7 +259,7 @@ defineExpose({ form, scope, mode, installments, save, remove })
         </label>
         <label>
           {{ isPlan ? 'Importo totale' : 'Importo' }}
-          <MoneyInput v-model="form.amount" :min="0" />
+          <DecimalInput v-model="form.amount" :min="0" />
         </label>
         <label>
           Descrizione

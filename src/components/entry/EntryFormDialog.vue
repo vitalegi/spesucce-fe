@@ -2,7 +2,7 @@
 import { toOptions } from '@/composables/options'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import DateField from '@/components/common/DateField.vue'
-import MoneyInput from '@/components/common/MoneyInput.vue'
+import DecimalInput from '@/components/common/DecimalInput.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
 import { entriesApi } from '@/api/entries'
@@ -130,7 +130,7 @@ defineExpose({ form, save, accountOptions, categories })
         </label>
         <label>
           Importo
-          <MoneyInput v-model="form.amount" :min="0" data-testid="entry-amount" />
+          <DecimalInput v-model="form.amount" :min="0" data-testid="entry-amount" />
         </label>
         <label>
           Descrizione

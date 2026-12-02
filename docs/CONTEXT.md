@@ -176,6 +176,8 @@ fatta il 02/12/2026, dopo il pilota su pathfinder-fe). [superato] PrimeVue 5 con
 | | #22 FE-22 Mobile: ordinamento dei movimenti |
 | | #23 FE-23 Vista movimenti: layout dei filtri |
 | | #27 FE-25 Ricorrenze come sezione al pari di Movimenti |
+| | #29 FE-26 Uscite per categoria a torta (sotto il 5% in "Altro") |
+| | #30 FE-27 Andamento delle uscite per categoria (prime N + "Altro") |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
 

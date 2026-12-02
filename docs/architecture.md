@@ -17,8 +17,8 @@ chiamate al backend passano da `/api/...` (in sviluppo il proxy di Vite toglie i
   le celle delle tabelle col colore del testo normale e i bersagli di almeno 44 px su touch (`.icon-btn`).
 - `#app` ha `class="isolate"`: modali e menu stanno in fondo al body e devono comparire sopra la barra sticky.
 - Componenti comuni in `components/common/`: `ConfirmDialog` (con `composables/confirm.ts`, unico dialog di conferma
-  montato in `App`), `SegmentedControl` (scelta tra poche opzioni: Uscita/Entrata, periodo), `DateField` (data con il
-  selettore nativo del sistema: ruota delle date su iPhone), `MoneyInput` (importi it-IT a due decimali), `TablePager`
+  montato in `App`; sta sopra gli altri modali con `z-[60]`, perché può aprirsi da dentro uno di loro, es. Elimina nel dialog di una ricorrenza), `SegmentedControl` (scelta tra poche opzioni: Uscita/Entrata, periodo), `DateField` (data con il
+  selettore nativo del sistema: ruota delle date su iPhone), `DecimalInput` (numeri it-IT: importi a due decimali, percentuali degli obiettivi fino a sei; `step-snapping` disattivato, altrimenti il NumberField arrotonda all'intero, e il punto della tastiera vale come virgola dei decimali), `TablePager`
   (paginazione lato server con righe per pagina), `AppMessage` / `AppTag` (UAlert / UBadge con la severità).
 - Le select ricevono le anagrafiche ridotte a `{ id, name }` (`composables/options.ts`): il campo `type` delle
   categorie ha un significato speciale per Nuxt UI.
