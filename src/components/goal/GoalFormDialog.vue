@@ -1,12 +1,7 @@
 <script setup lang="ts">
+import DateField from '@/components/common/DateField.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
-import Button from 'primevue/button'
-import Select from 'primevue/select'
-import DatePicker from 'primevue/datepicker'
-import InputNumber from 'primevue/inputnumber'
-import ToggleSwitch from 'primevue/toggleswitch'
-import Message from 'primevue/message'
 import { useRegistryStore } from '@/stores/registry'
 import {
   TOLERANCE,
@@ -59,72 +54,81 @@ defineExpose({ form, submit })
 </script>
 
 <template>
-  <Dialog
-    :visible="visible"
-    :header="goal ? 'Modifica obiettivo' : 'Nuovo obiettivo'"
-    modal
-    :style="{ width: '34rem' }"
-    :breakpoints="{ '575px': '95vw' }"
-    @update:visible="(v: boolean) => emit('update:visible', v)"
+  <UModal
+    :open="visible"
+    :title="goal ? 'Modifica obiettivo' : 'Nuovo obiettivo'"
+    @update:open="(v: boolean) => emit('update:visible', v)"
   >
-    <form class="goal-form" @submit.prevent="submit">
-      <label>
-        Ambito
-        <Select
-          v-model="form.categoryId"
-          :options="scopes"
-          option-label="label"
-          option-value="value"
-          filter
-          fluid
-        />
-      </label>
-      <label class="inline">
-        <ToggleSwitch v-model="form.always" />
-        Vale sempre (default)
-      </label>
-      <div v-if="!form.always" class="range">
+    <template #body>
+      <form class="goal-form" @submit.prevent="submit">
         <label>
-          Dal
-          <DatePicker v-model="form.validFrom" date-format="dd/mm/yy" show-icon fluid />
-        </label>
-        <label>
-          Al
-          <DatePicker v-model="form.validTo" date-format="dd/mm/yy" show-icon fluid />
-        </label>
-      </div>
-      <fieldset class="shares">
-        <legend>Quota delle uscite per account</legend>
-        <label v-for="share in form.shares" :key="share.accountId" class="share">
-          <span>{{ share.name }}</span>
-          <InputNumber
-            v-model="share.percentage"
-            suffix=" %"
-            :min="0"
-            :max="100"
-            :max-fraction-digits="6"
-            locale="it-IT"
-            :input-style="{ width: '8rem', textAlign: 'right' }"
+          Ambito
+          <USelectMenu
+            :model-value="form.categoryId ?? undefined"
+            @update:model-value="(v: number | null | undefined) => (form.categoryId = v ?? null)"
+            :items="scopes"
+            label-key="label"
+            value-key="value"
+            class="w-full"
           />
         </label>
-        <p :class="['total', { wrong: !totalOk }]" data-testid="goal-total">
-          Totale {{ total.toLocaleString('it-IT', { maximumFractionDigits: 6 }) }}%
-          <span v-if="!totalOk">: deve essere 100%</span>
-        </p>
-      </fieldset>
-      <Message v-if="error" severity="error">{{ error }}</Message>
-      <div class="actions">
-        <Button label="Annulla" severity="secondary" text @click="emit('update:visible', false)" />
-        <Button
-          type="submit"
-          label="Salva"
-          icon="pi pi-check"
-          :loading="saving"
-          :disabled="!complete"
-        />
-      </div>
-    </form>
-  </Dialog>
+        <label class="inline">
+          <USwitch v-model="form.always" />
+          Vale sempre (default)
+        </label>
+        <div v-if="!form.always" class="range">
+          <label>
+            Dal
+            <DateField v-model="form.validFrom" />
+          </label>
+          <label>
+            Al
+            <DateField v-model="form.validTo" />
+          </label>
+        </div>
+        <fieldset class="shares">
+          <legend>Quota delle uscite per account</legend>
+          <label v-for="share in form.shares" :key="share.accountId" class="share">
+            <span>{{ share.name }}</span>
+            <span class="percentage">
+              <UInputNumber
+                v-model="share.percentage"
+                :min="0"
+                :max="100"
+                locale="it-IT"
+                :format-options="{ maximumFractionDigits: 6 }"
+                :increment="false"
+                :decrement="false"
+                :aria-label="`Quota di ${share.name}`"
+                class="w-32"
+              />
+              %
+            </span>
+          </label>
+          <p :class="['total', { wrong: !totalOk }]" data-testid="goal-total">
+            Totale {{ total.toLocaleString('it-IT', { maximumFractionDigits: 6 }) }}%
+            <span v-if="!totalOk">: deve essere 100%</span>
+          </p>
+        </fieldset>
+        <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
+        <div class="actions">
+          <UButton
+            label="Annulla"
+            color="neutral"
+            variant="ghost"
+            @click="emit('update:visible', false)"
+          />
+          <UButton
+            type="submit"
+            label="Salva"
+            icon="i-lucide-check"
+            :loading="saving"
+            :disabled="!complete"
+          />
+        </div>
+      </form>
+    </template>
+  </UModal>
 </template>
 
 <style scoped>
@@ -161,7 +165,7 @@ defineExpose({ form, submit })
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  border: 1px solid var(--p-content-border-color);
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
   padding: 0.75rem;
 }
@@ -173,7 +177,7 @@ defineExpose({ form, submit })
 }
 
 .total.wrong {
-  color: var(--p-red-600);
+  color: var(--ui-error);
 }
 
 .actions {

@@ -1,12 +1,8 @@
 <script setup lang="ts">
+import AppTag from '@/components/common/AppTag.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
-import Message from 'primevue/message'
-import Tag from 'primevue/tag'
-import Checkbox from 'primevue/checkbox'
 import { boardsApi } from '@/api/boards'
 import { useBoardsStore } from '@/stores/boards'
 import { errorMessage } from '@/composables/errors'
@@ -55,7 +51,7 @@ async function create() {
           board.name
         }}</RouterLink>
         <span class="meta">{{ board.currency }}</span>
-        <Tag
+        <AppTag
           :value="board.role === 'OWNER' ? 'Owner' : 'Membro'"
           :severity="board.role === 'OWNER' ? 'success' : 'secondary'"
         />
@@ -64,31 +60,32 @@ async function create() {
 
     <h2>Nuova board</h2>
     <form class="new-board" @submit.prevent="create">
-      <InputText
+      <UInput
         v-model="name"
         placeholder="Nome (es. Casa)"
         aria-label="Nome della board"
         data-testid="new-board-name"
         maxlength="100"
       />
-      <Select v-model="currency" :options="CURRENCIES" aria-label="Valuta" />
+      <USelect v-model="currency" :items="CURRENCIES" aria-label="Valuta" class="w-24" />
       <fieldset class="features">
         <legend>Funzionalità</legend>
         <span class="meta">Movimenti, ricorrenze e trasferimenti: sempre attivi</span>
-        <label data-testid="feature-goals">
-          <Checkbox v-model="goals" binary input-id="new-board-goals" />
-          Obiettivi (ripartizione delle uscite tra gli account)
-        </label>
+        <UCheckbox
+          v-model="goals"
+          label="Obiettivi (ripartizione delle uscite tra gli account)"
+          data-testid="feature-goals"
+        />
       </fieldset>
-      <Button
+      <UButton
         type="submit"
         label="Crea"
-        icon="pi pi-plus"
+        icon="i-lucide-plus"
         :loading="saving"
         :disabled="!name.trim()"
       />
     </form>
-    <Message v-if="error" severity="error">{{ error }}</Message>
+    <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
   </section>
 </template>
 
@@ -124,7 +121,7 @@ async function create() {
 }
 
 .meta {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .new-board {

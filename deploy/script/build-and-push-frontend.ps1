@@ -17,7 +17,7 @@ function Invoke-Checked([scriptblock]$command) {
 
 $frontendDir = Join-Path $baseDir "spesucce-fe"
 $image = "vitalegi/spesucce-fe"
-$required = @("VITE_COGNITO_DOMAIN", "VITE_COGNITO_CLIENT_ID", "VITE_REDIRECT_URI", "VITE_PRIMEUI_LICENSE")
+$required = @("VITE_COGNITO_DOMAIN", "VITE_COGNITO_CLIENT_ID", "VITE_REDIRECT_URI")
 
 Push-Location $frontendDir
 try {

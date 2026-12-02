@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import BoardGeneralPanel from '../BoardGeneralPanel.vue'
 import { boardsApi } from '@/api/boards'
-import { ApiError } from '@/apiClient'
+import { ApiError } from '@vitalegi/api-client'
 import { useBoardsStore } from '@/stores/boards'
 import { mountWithApp } from '@/test/mount'
 import type { Board, BoardFeaturesRequest, BoardRole } from '@/types/api'
@@ -11,7 +11,7 @@ import type { Board, BoardFeaturesRequest, BoardRole } from '@/types/api'
 const confirmRequire = vi.hoisted(() =>
   vi.fn<(options: { message: string; accept: () => void; reject?: () => void }) => void>(),
 )
-vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
+vi.mock('@/composables/confirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
 
 vi.mock('@/api/boards', () => ({
   boardsApi: {
@@ -112,9 +112,7 @@ describe('BoardGeneralPanel features', () => {
 
         const wrapper = mountWithApp(BoardGeneralPanel, { pinia, props: { boardId: 1 } })
 
-        expect(
-          wrapper.find('[data-testid="feature-goals"] input').attributes('disabled'),
-        ).toBeDefined()
+        expect(wrapper.find('[data-testid="feature-goals"]').attributes('disabled')).toBeDefined()
       })
     })
   })

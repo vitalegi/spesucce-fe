@@ -1,15 +1,11 @@
 <script setup lang="ts">
+import { useToast } from '@nuxt/ui/composables'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useConfirm } from 'primevue/useconfirm'
-import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
-import Message from 'primevue/message'
-import Checkbox from 'primevue/checkbox'
+import { useConfirm } from '@/composables/confirm'
 import { boardsApi } from '@/api/boards'
-import { ApiError } from '@/apiClient'
+import { ApiError } from '@vitalegi/api-client'
 import { useBoardsStore } from '@/stores/boards'
 import { errorMessage } from '@/composables/errors'
 import { CURRENCIES } from '@/constants'
@@ -46,7 +42,7 @@ async function save() {
     store.upsert(
       await boardsApi.update(props.boardId, { name: name.value.trim(), currency: currency.value }),
     )
-    toast.add({ severity: 'success', summary: 'Board aggiornata', life: 2500 })
+    toast.add({ color: 'success', title: 'Board aggiornata', duration: 2500 })
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -82,22 +78,14 @@ async function setGoals(enabled: boolean) {
       error.value = errorMessage(e)
       return
     }
-    let accepted = false
     confirm.require({
       header: 'Disabilitare gli obiettivi?',
       message: `Verranno eliminati ${count} obiettivi. L'operazione non è reversibile.`,
-      icon: 'pi pi-exclamation-triangle',
-      rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-      acceptProps: { label: 'Disabilita ed elimina', severity: 'danger' },
-      accept: () => {
-        accepted = true
-        void confirmGoalsOff()
-      },
+      acceptLabel: 'Disabilita ed elimina',
+      danger: true,
+      accept: () => void confirmGoalsOff(),
+      // Annulla, Esc o chiusura del dialog: la casella torna attiva
       reject: () => (goalsEnabled.value = true),
-      // chiusura con Esc o con la X: come Annulla
-      onHide: () => {
-        if (!accepted) goalsEnabled.value = true
-      },
     })
   }
 }
@@ -118,9 +106,8 @@ function askDelete() {
     header: 'Cancellare la board?',
     message:
       'La board sparirà per tutti i membri e verrà eliminata definitivamente dopo 30 giorni.',
-    icon: 'pi pi-exclamation-triangle',
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Cancella', severity: 'danger' },
+    acceptLabel: 'Cancella',
+    danger: true,
     accept: () => void remove(),
   })
 }
@@ -141,13 +128,13 @@ async function remove() {
     <form class="form" @submit.prevent="save">
       <label>
         Nome
-        <InputText v-model="name" :disabled="!store.isOwner" maxlength="100" />
+        <UInput v-model="name" :disabled="!store.isOwner" maxlength="100" />
       </label>
       <label>
         Valuta
-        <Select v-model="currency" :options="CURRENCIES" :disabled="!store.isOwner" />
+        <USelect v-model="currency" :items="CURRENCIES" :disabled="!store.isOwner" class="w-24" />
       </label>
-      <Button
+      <UButton
         v-if="store.isOwner"
         type="submit"
         label="Salva"
@@ -158,26 +145,25 @@ async function remove() {
     <fieldset class="features">
       <legend>Funzionalità</legend>
       <span class="meta">Movimenti, ricorrenze e trasferimenti: sempre attivi</span>
-      <label data-testid="feature-goals">
-        <Checkbox
-          :model-value="goalsEnabled"
-          binary
-          input-id="board-goals"
-          :disabled="!store.isOwner"
-          @update:model-value="(v: boolean) => setGoals(v)"
-        />
-        Obiettivi (ripartizione delle uscite tra gli account)
-      </label>
+      <UCheckbox
+        :model-value="goalsEnabled"
+        label="Obiettivi (ripartizione delle uscite tra gli account)"
+        :disabled="!store.isOwner"
+        data-testid="feature-goals"
+        @update:model-value="(v: boolean | 'indeterminate') => setGoals(v === true)"
+      />
     </fieldset>
-    <Message v-if="!store.isOwner" severity="info">Solo l'owner può modificare la board.</Message>
-    <Message v-if="error" severity="error">{{ error }}</Message>
+    <AppMessage v-if="!store.isOwner" severity="info"
+      >Solo l'owner può modificare la board.</AppMessage
+    >
+    <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 
     <div v-if="store.isOwner" class="danger-zone">
-      <Button
+      <UButton
         label="Cancella board"
-        icon="pi pi-trash"
-        severity="danger"
-        outlined
+        icon="i-lucide-trash-2"
+        color="error"
+        variant="outline"
         @click="askDelete"
       />
     </div>
@@ -214,7 +200,7 @@ async function remove() {
 }
 
 .meta {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .danger-zone {

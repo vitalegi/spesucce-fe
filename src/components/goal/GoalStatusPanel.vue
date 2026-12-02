@@ -1,8 +1,6 @@
 <script setup lang="ts">
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, onMounted, ref } from 'vue'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
-import Message from 'primevue/message'
 import PeriodPicker from '@/components/PeriodPicker.vue'
 import { goalsApi } from '@/api/goals'
 import { useBoardsStore } from '@/stores/boards'
@@ -58,7 +56,7 @@ defineExpose({ load, setPeriod })
 </script>
 
 <template>
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 
   <h2>Situazione dall'inizio</h2>
   <p class="hint">
@@ -73,7 +71,7 @@ defineExpose({ load, setPeriod })
       data-testid="goal-balance"
     >
       <span class="name">
-        <i v-if="row.own" class="pi pi-star-fill" aria-label="Account preferito" />
+        <i v-if="row.own" class="i-lucide-star" aria-label="Account preferito" />
         {{ row.name }}
       </span>
       <span
@@ -88,29 +86,30 @@ defineExpose({ load, setPeriod })
 
   <h2>Periodo</h2>
   <PeriodPicker :model-value="period" @update:model-value="setPeriod" />
-  <Message v-if="status && status.uncoveredExpense > 0" severity="warn" size="small">
+  <AppMessage v-if="status && status.uncoveredExpense > 0" severity="warn">
     Uscite senza obiettivo nel periodo: {{ money(status.uncoveredExpense) }} (non contano nella
     ripartizione).
-  </Message>
+  </AppMessage>
   <div class="table-scroll">
-    <DataTable :value="periodRows" data-key="accountId" size="small" striped-rows>
-      <Column field="name" header="Account" />
-      <Column header="Speso" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.spent) }}</template>
-      </Column>
-      <Column header="Atteso" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.expected) }}</template>
-      </Column>
-      <Column header="Differenza" class="amount-col" header-class="amount-col">
-        <template #body="{ data }">{{ money(data.difference) }}</template>
-      </Column>
-    </DataTable>
+    <UTable
+      :data="periodRows"
+      :columns="[
+        { id: 'name', accessorKey: 'name', header: 'Account' },
+        { id: 'c2', header: 'Speso', meta: { class: { th: 'amount-col', td: 'amount-col' } } },
+        { id: 'c3', header: 'Atteso', meta: { class: { th: 'amount-col', td: 'amount-col' } } },
+        { id: 'c4', header: 'Differenza', meta: { class: { th: 'amount-col', td: 'amount-col' } } },
+      ]"
+    >
+      <template #c2-cell="{ row }">{{ money(row.original.spent) }}</template>
+      <template #c3-cell="{ row }">{{ money(row.original.expected) }}</template>
+      <template #c4-cell="{ row }">{{ money(row.original.difference) }}</template>
+    </UTable>
   </div>
 </template>
 
 <style scoped>
 .hint {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
   font-size: 0.9rem;
 }
 
@@ -125,12 +124,12 @@ defineExpose({ load, setPeriod })
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--p-content-border-color);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
 }
 
 .balance.favourite {
-  border-color: var(--p-primary-color);
+  border-color: var(--ui-primary);
   border-width: 2px;
 }
 
@@ -139,7 +138,7 @@ defineExpose({ load, setPeriod })
 }
 
 .name .pi {
-  color: var(--p-primary-color);
+  color: var(--ui-primary);
   font-size: 0.85rem;
 }
 
@@ -148,19 +147,15 @@ defineExpose({ load, setPeriod })
 }
 
 .message.credit {
-  color: var(--p-green-700);
+  color: var(--ui-success);
 }
 
 .message.debt {
-  color: var(--p-red-600);
+  color: var(--ui-error);
 }
 
 .table-scroll {
   overflow-x: auto;
-}
-
-:deep(.amount-col .p-datatable-column-header-content) {
-  justify-content: flex-end;
 }
 
 :deep(.amount-col) {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import AppMessage from '@/components/common/AppMessage.vue'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Message from 'primevue/message'
-import { takePostLoginRedirect, useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,9 +16,9 @@ onMounted(async () => {
     return
   }
   try {
-    await auth.handleCallback(code)
+    // lo state OAuth arriva dalla Hosted UI e viene verificato; restituisce la pagina da riaprire
+    const redirect = await auth.handleCallback(code, route.query.state as string | null)
     auth.startProactiveRefresh()
-    const redirect = takePostLoginRedirect()
     await router.replace(redirect ?? { name: 'home' })
   } catch {
     error.value = 'Accesso non riuscito, riprova'
@@ -28,7 +28,7 @@ onMounted(async () => {
 
 <template>
   <section class="centered" data-testid="callback-view">
-    <Message v-if="error" severity="error">{{ error }}</Message>
+    <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
     <p v-else>Accesso in corso…</p>
   </section>
 </template>

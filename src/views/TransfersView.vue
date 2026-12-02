@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import { useToast } from '@nuxt/ui/composables'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
 import TransferFormDialog from '@/components/transfer/TransferFormDialog.vue'
 import TransfersTable from '@/components/transfer/TransfersTable.vue'
 import { useBoardsStore } from '@/stores/boards'
@@ -32,7 +31,7 @@ function openEdit(transfer: Transfer) {
 }
 
 function onSaved() {
-  toast.add({ severity: 'success', summary: 'Trasferimento salvato', life: 2000 })
+  toast.add({ color: 'success', title: 'Trasferimento salvato', duration: 2000 })
   void table.value?.reload()
 }
 </script>
@@ -41,9 +40,9 @@ function onSaved() {
   <section data-testid="transfers-view">
     <div class="header">
       <h1>Trasferimenti · {{ boards.currentBoard?.name }}</h1>
-      <Button
+      <UButton
         label="Nuovo"
-        icon="pi pi-plus"
+        icon="i-lucide-plus"
         class="fab-mobile"
         data-testid="new-transfer"
         @click="openNew"

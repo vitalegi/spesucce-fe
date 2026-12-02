@@ -1,9 +1,7 @@
 <script setup lang="ts">
+import AppTag from '@/components/common/AppTag.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { reactive } from 'vue'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Message from 'primevue/message'
-import Tag from 'primevue/tag'
 import EditableNameRow from './EditableNameRow.vue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -49,24 +47,24 @@ defineExpose({ addCategory })
               )
             "
           >
-            <Tag v-if="category.archived" severity="secondary" value="archiviata" />
+            <AppTag v-if="category.archived" severity="secondary" value="archiviata" />
             <template v-if="boards.isOwner">
-              <Button
+              <UButton
                 v-if="category.archived"
-                icon="pi pi-replay"
+                icon="i-lucide-rotate-ccw"
                 aria-label="Ripristina"
-                text
-                size="small"
+                variant="ghost"
+                size="sm"
                 :data-testid="`restore-category-${category.id}`"
                 @click="run(() => registry.archiveCategory(category.id, false))"
               />
-              <Button
+              <UButton
                 v-else
-                icon="pi pi-inbox"
+                icon="i-lucide-archive"
                 aria-label="Archivia"
-                text
-                size="small"
-                severity="secondary"
+                variant="ghost"
+                size="sm"
+                color="neutral"
                 :data-testid="`archive-category-${category.id}`"
                 @click="run(() => registry.archiveCategory(category.id, true))"
               />
@@ -75,22 +73,22 @@ defineExpose({ addCategory })
         </li>
       </ul>
       <form v-if="boards.isOwner" class="add" @submit.prevent="addCategory(section.type)">
-        <InputText
+        <UInput
           v-model="drafts[section.type]"
           :placeholder="`Nuova categoria di ${section.title.toLowerCase()}`"
           maxlength="100"
           :data-testid="`new-category-${section.type}`"
         />
-        <Button
+        <UButton
           type="submit"
-          icon="pi pi-plus"
+          icon="i-lucide-plus"
           aria-label="Aggiungi"
           :disabled="!drafts[section.type].trim()"
         />
       </form>
     </section>
   </div>
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 </template>
 
 <style scoped>

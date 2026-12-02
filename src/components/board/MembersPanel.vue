@@ -1,11 +1,9 @@
 <script setup lang="ts">
+import { useToast } from '@nuxt/ui/composables'
+import AppTag from '@/components/common/AppTag.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { onMounted, ref } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
-import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Message from 'primevue/message'
-import Tag from 'primevue/tag'
+import { useConfirm } from '@/composables/confirm'
 import { boardsApi } from '@/api/boards'
 import { useBoardsStore } from '@/stores/boards'
 import { errorMessage } from '@/composables/errors'
@@ -43,12 +41,12 @@ async function copyInvite() {
   if (!invite.value) return
   try {
     await navigator.clipboard.writeText(inviteLink(invite.value.token))
-    toast.add({ severity: 'success', summary: 'Link copiato', life: 2000 })
+    toast.add({ color: 'success', title: 'Link copiato', duration: 2000 })
   } catch {
     toast.add({
-      severity: 'warn',
-      summary: 'Copia non riuscita: seleziona il link a mano',
-      life: 3000,
+      color: 'warning',
+      title: 'Copia non riuscita: seleziona il link a mano',
+      duration: 3000,
     })
   }
 }
@@ -66,8 +64,8 @@ function askRemove(member: BoardMember) {
   confirm.require({
     header: 'Rimuovere il membro?',
     message: `${member.username ?? 'Il membro'} non vedrà più la board. Account e movimenti restano invariati.`,
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Rimuovi', severity: 'danger' },
+    acceptLabel: 'Rimuovi',
+    danger: true,
     accept: () => void remove(member),
   })
 }
@@ -82,16 +80,16 @@ defineExpose({ remove })
     <ul class="members">
       <li v-for="member in members" :key="member.userId">
         <span>{{ member.username ?? `utente ${member.userId}` }}</span>
-        <Tag
+        <AppTag
           :value="member.role === 'OWNER' ? 'Owner' : 'Membro'"
           :severity="member.role === 'OWNER' ? 'success' : 'secondary'"
         />
-        <Button
+        <UButton
           v-if="store.isOwner && member.role !== 'OWNER'"
-          icon="pi pi-user-minus"
+          icon="i-lucide-user-minus"
           aria-label="Rimuovi membro"
-          severity="danger"
-          text
+          color="error"
+          variant="ghost"
           data-testid="remove-member"
           @click="askRemove(member)"
         />
@@ -99,24 +97,24 @@ defineExpose({ remove })
     </ul>
 
     <div v-if="store.isOwner" class="invite">
-      <Button
+      <UButton
         label="Genera link d'invito"
-        icon="pi pi-link"
+        icon="i-lucide-link"
         data-testid="create-invite"
         @click="createInvite"
       />
       <template v-if="invite">
         <div class="invite-link">
-          <InputText
+          <UInput
             :model-value="inviteLink(invite.token)"
             readonly
             data-testid="invite-link"
             aria-label="Link d'invito"
           />
-          <Button
-            icon="pi pi-copy"
+          <UButton
+            icon="i-lucide-copy"
             aria-label="Copia link"
-            severity="secondary"
+            color="neutral"
             @click="copyInvite"
           />
         </div>
@@ -126,7 +124,7 @@ defineExpose({ remove })
         >
       </template>
     </div>
-    <Message v-if="error" severity="error">{{ error }}</Message>
+    <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
   </div>
 </template>
 

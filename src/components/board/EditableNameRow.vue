@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
 
 const props = defineProps<{ name: string; editable: boolean; maxlength?: number }>()
 const emit = defineEmits<{ rename: [name: string]; remove: [] }>()
@@ -24,22 +22,28 @@ function confirmEdit() {
 <template>
   <div class="row">
     <template v-if="editing">
-      <InputText
+      <UInput
         v-model="draft"
         :maxlength="maxlength ?? 100"
         aria-label="Nuovo nome"
-        size="small"
+        size="sm"
         autofocus
         @keydown.enter.prevent="confirmEdit"
         @keydown.esc="editing = false"
       />
-      <Button icon="pi pi-check" aria-label="Conferma" text size="small" @click="confirmEdit" />
-      <Button
-        icon="pi pi-times"
+      <UButton
+        icon="i-lucide-check"
+        aria-label="Conferma"
+        variant="ghost"
+        size="sm"
+        @click="confirmEdit"
+      />
+      <UButton
+        icon="i-lucide-x"
         aria-label="Annulla"
-        text
-        size="small"
-        severity="secondary"
+        variant="ghost"
+        size="sm"
+        color="neutral"
         @click="editing = false"
       />
     </template>
@@ -47,20 +51,20 @@ function confirmEdit() {
       <span class="name">{{ name }}</span>
       <slot />
       <template v-if="editable">
-        <Button
-          icon="pi pi-pencil"
+        <UButton
+          icon="i-lucide-pencil"
           aria-label="Rinomina"
-          text
-          size="small"
-          severity="secondary"
+          variant="ghost"
+          size="sm"
+          color="neutral"
           @click="startEdit"
         />
-        <Button
-          icon="pi pi-trash"
+        <UButton
+          icon="i-lucide-trash-2"
           aria-label="Elimina"
-          text
-          size="small"
-          severity="danger"
+          variant="ghost"
+          size="sm"
+          color="error"
           @click="emit('remove')"
         />
       </template>

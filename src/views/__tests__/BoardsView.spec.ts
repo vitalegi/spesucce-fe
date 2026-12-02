@@ -104,7 +104,7 @@ describe('BoardsView', () => {
         const wrapper = mountWithApp(BoardsView, { router, pinia })
 
         await wrapper.find('[data-testid="new-board-name"]').setValue('Nuova')
-        await wrapper.find('[data-testid="feature-goals"] input').setValue(false)
+        await wrapper.find('[data-testid="feature-goals"]').trigger('click')
         await wrapper.find('form').trigger('submit')
         await flushPromises()
 

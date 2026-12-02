@@ -37,7 +37,7 @@ describe('CashflowPanel', () => {
   describe('given the current year', () => {
     describe('when the panel is shown', () => {
       it('then the monthly cashflow of the year is loaded with the running net', async () => {
-        const wrapper = mountWithApp(CashflowPanel, { pinia, stubs: { Chart: true } })
+        const wrapper = mountWithApp(CashflowPanel, { pinia, stubs: { BarChart: true } })
         await flushPromises()
 
         expect(cashflowApi.monthly).toHaveBeenCalledWith(1, '2026-01-01', '2026-12-31')
@@ -48,7 +48,7 @@ describe('CashflowPanel', () => {
 
     describe('when going to the previous year', () => {
       it('then the previous year is loaded', async () => {
-        const wrapper = mountWithApp(CashflowPanel, { pinia, stubs: { Chart: true } })
+        const wrapper = mountWithApp(CashflowPanel, { pinia, stubs: { BarChart: true } })
         await flushPromises()
 
         wrapper.vm.shiftYear(-1)

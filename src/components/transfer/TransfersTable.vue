@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { toOptions } from '@/composables/options'
+import type { TableRow } from '@nuxt/ui'
+import TablePager from '@/components/common/TablePager.vue'
+import type { PageEvent } from '@/components/common/table'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
-import DataTable, { type DataTablePageEvent } from 'primevue/datatable'
-import Column from 'primevue/column'
-import Button from 'primevue/button'
-import Select from 'primevue/select'
-import Message from 'primevue/message'
+import { useConfirm } from '@/composables/confirm'
 import { transfersApi } from '@/api/transfers'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -53,7 +53,7 @@ async function reload() {
   await load()
 }
 
-function onPage(event: DataTablePageEvent) {
+function onPage(event: PageEvent) {
   state.first = event.first
   state.rows = event.rows
   void load()
@@ -76,8 +76,8 @@ function askRemove(transfer: Transfer) {
   confirm.require({
     header: 'Eliminare il trasferimento?',
     message: `${registry.accountName(transfer.fromAccountId)} → ${registry.accountName(transfer.toAccountId)} del ${formatDate(transfer.date)}`,
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Elimina', severity: 'danger' },
+    acceptLabel: 'Elimina',
+    danger: true,
     accept: () => void remove(transfer),
   })
 }
@@ -87,85 +87,86 @@ defineExpose({ accountId, reload, remove })
 
 <template>
   <div class="filters">
-    <Select
-      v-model="accountId"
-      :options="registry.accounts"
-      option-label="name"
-      option-value="id"
+    <USelectMenu
+      clear
+      :search-input="false"
+      :model-value="accountId ?? undefined"
+      @update:model-value="(v: number | null | undefined) => (accountId = v ?? null)"
+      :items="toOptions(registry.accounts)"
+      label-key="name"
+      value-key="id"
       placeholder="Account"
-      show-clear
       aria-label="Filtra per account"
     />
   </div>
 
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 
-  <DataTable
-    :value="transfers"
-    lazy
-    paginator
-    :rows="state.rows"
-    :first="state.first"
-    :total-records="total"
-    :rows-per-page-options="[25, 50, 100, 200]"
+  <UTable
+    :data="transfers"
     :loading="loading"
-    data-key="id"
-    striped-rows
-    size="small"
     data-testid="transfers-table"
-    @page="onPage"
-    @row-click="(e) => emit('edit', e.data as Transfer)"
+    :on-select="(_e: Event, row: TableRow<Transfer>) => emit('edit', row.original)"
+    class="clickable-rows"
+    :columns="[
+      {
+        id: 'c1',
+        header: 'Trasferimento',
+        meta: { class: { th: 'mobile-col', td: 'mobile-col' } },
+      },
+      { id: 'c2', header: 'Data', meta: { class: { th: 'desktop-col', td: 'desktop-col' } } },
+      { id: 'c3', header: 'Da', meta: { class: { th: 'desktop-col', td: 'desktop-col' } } },
+      { id: 'c4', header: 'A', meta: { class: { th: 'desktop-col', td: 'desktop-col' } } },
+      {
+        id: 'c5',
+        header: 'Descrizione',
+        meta: { class: { th: 'desktop-col', td: 'desktop-col' } },
+      },
+      {
+        id: 'c6',
+        header: 'Importo',
+        meta: { class: { th: 'amount-col desktop-col', td: 'amount-col desktop-col' } },
+      },
+      { id: 'c7', header: '', meta: { class: { th: 'actions-col', td: 'actions-col' } } },
+    ]"
   >
     <template #empty>Nessun trasferimento.</template>
-    <Column header="Trasferimento" class="mobile-col" header-class="mobile-col">
-      <template #body="{ data }">
-        <div class="compact">
-          <div class="compact-main">
-            <span class="compact-title"
-              >{{ registry.accountName(data.fromAccountId) }} →
-              {{ registry.accountName(data.toAccountId) }}</span
-            >
-            <span class="compact-amount">{{
-              formatMoney(data.amount, boards.currentBoard?.currency)
-            }}</span>
-          </div>
-          <div class="compact-details">
-            {{ formatDate(data.date)
-            }}<template v-if="data.description"> · {{ data.description }}</template>
-          </div>
+    <template #c1-cell="{ row }">
+      <div class="compact">
+        <div class="compact-main">
+          <span class="compact-title"
+            >{{ registry.accountName(row.original.fromAccountId) }} →
+            {{ registry.accountName(row.original.toAccountId) }}</span
+          >
+          <span class="compact-amount">{{
+            formatMoney(row.original.amount, boards.currentBoard?.currency)
+          }}</span>
         </div>
-      </template>
-    </Column>
-    <Column header="Data" class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">{{ formatDate(data.date) }}</template>
-    </Column>
-    <Column header="Da" class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">{{ registry.accountName(data.fromAccountId) }}</template>
-    </Column>
-    <Column header="A" class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">{{ registry.accountName(data.toAccountId) }}</template>
-    </Column>
-    <Column header="Descrizione" class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">{{ data.description ?? '—' }}</template>
-    </Column>
-    <Column header="Importo" class="amount-col desktop-col" header-class="amount-col desktop-col">
-      <template #body="{ data }">{{
-        formatMoney(data.amount, boards.currentBoard?.currency)
-      }}</template>
-    </Column>
-    <Column class="actions-col">
-      <template #body="{ data }">
-        <Button
-          icon="pi pi-trash"
-          aria-label="Elimina trasferimento"
-          text
-          size="small"
-          severity="danger"
-          @click.stop="askRemove(data)"
-        />
-      </template>
-    </Column>
-  </DataTable>
+        <div class="compact-details">
+          {{ formatDate(row.original.date)
+          }}<template v-if="row.original.description"> · {{ row.original.description }}</template>
+        </div>
+      </div>
+    </template>
+    <template #c2-cell="{ row }">{{ formatDate(row.original.date) }}</template>
+    <template #c3-cell="{ row }">{{ registry.accountName(row.original.fromAccountId) }}</template>
+    <template #c4-cell="{ row }">{{ registry.accountName(row.original.toAccountId) }}</template>
+    <template #c5-cell="{ row }">{{ row.original.description ?? '—' }}</template>
+    <template #c6-cell="{ row }">{{
+      formatMoney(row.original.amount, boards.currentBoard?.currency)
+    }}</template>
+    <template #c7-cell="{ row }">
+      <UButton
+        icon="i-lucide-trash-2"
+        aria-label="Elimina trasferimento"
+        variant="ghost"
+        size="sm"
+        color="error"
+        @click.stop="askRemove(row.original)"
+      />
+    </template>
+  </UTable>
+  <TablePager :first="state.first" :rows="state.rows" :total="total" @page="onPage" />
 </template>
 
 <style scoped>
@@ -193,15 +194,11 @@ defineExpose({ accountId, reload, remove })
 
 .compact-details {
   font-size: 0.85rem;
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 :deep(.amount-col) {
   text-align: right;
   white-space: nowrap;
-}
-
-:deep(.p-datatable-tbody > tr) {
-  cursor: pointer;
 }
 </style>

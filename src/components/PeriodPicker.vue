@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import Button from 'primevue/button'
-import SelectButton from 'primevue/selectbutton'
+import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import {
   PERIOD_KINDS,
   periodLabel,
@@ -13,8 +12,8 @@ import {
 const props = defineProps<{ modelValue: Period }>()
 const emit = defineEmits<{ 'update:modelValue': [value: Period] }>()
 
-function setKind(kind: PeriodKind | null) {
-  if (kind) emit('update:modelValue', { kind, anchor: new Date() })
+function setKind(kind: PeriodKind) {
+  emit('update:modelValue', { kind, anchor: new Date() })
 }
 
 function shift(step: number) {
@@ -24,28 +23,28 @@ function shift(step: number) {
 
 <template>
   <div class="period">
-    <SelectButton
+    <SegmentedControl
       :model-value="modelValue.kind"
       :options="PERIOD_KINDS"
-      option-label="label"
-      option-value="value"
-      :allow-empty="false"
-      aria-label="Periodo"
+      group-label="Periodo"
+      size="sm"
       @update:model-value="setKind"
     />
     <div class="nav">
-      <Button
-        icon="pi pi-chevron-left"
-        text
+      <UButton
+        icon="i-lucide-chevron-left"
+        variant="ghost"
         aria-label="Periodo precedente"
+        class="icon-btn"
         :disabled="modelValue.kind === 'all'"
         @click="shift(-1)"
       />
       <span class="period-label" data-testid="period-label">{{ periodLabel(modelValue) }}</span>
-      <Button
-        icon="pi pi-chevron-right"
-        text
+      <UButton
+        icon="i-lucide-chevron-right"
+        variant="ghost"
         aria-label="Periodo successivo"
+        class="icon-btn"
         :disabled="modelValue.kind === 'all'"
         @click="shift(1)"
       />
@@ -63,23 +62,10 @@ function shift(step: number) {
   margin: 1rem 0;
 }
 
-.period :deep(.p-togglebutton) {
-  white-space: nowrap;
-}
-
 @media (max-width: 768px) {
   .period {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .period :deep(.p-selectbutton) {
-    display: flex;
-  }
-
-  .period :deep(.p-togglebutton) {
-    flex: 1;
-    padding-inline: 0.25rem;
   }
 
   .nav {

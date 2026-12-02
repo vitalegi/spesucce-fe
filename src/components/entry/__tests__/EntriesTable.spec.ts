@@ -9,7 +9,7 @@ import { mountWithApp } from '@/test/mount'
 import type { BulkChange, Entry, EntryPage, EntryQuery } from '@/types/api'
 
 const confirmRequire = vi.hoisted(() => vi.fn<(options: { accept: () => void }) => void>())
-vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
+vi.mock('@/composables/confirm', () => ({ useConfirm: () => ({ require: confirmRequire }) }))
 
 vi.mock('@/api/entries', () => ({
   entriesApi: {

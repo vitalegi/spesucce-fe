@@ -1,15 +1,11 @@
 <script setup lang="ts">
+import { toOptions } from '@/composables/options'
+import SegmentedControl from '@/components/common/SegmentedControl.vue'
+import DateField from '@/components/common/DateField.vue'
+import MoneyInput from '@/components/common/MoneyInput.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
-import Dialog from 'primevue/dialog'
-import Button from 'primevue/button'
-import SelectButton from 'primevue/selectbutton'
-import DatePicker from 'primevue/datepicker'
-import Select from 'primevue/select'
-import InputNumber from 'primevue/inputnumber'
-import InputText from 'primevue/inputtext'
-import MultiSelect from 'primevue/multiselect'
-import Message from 'primevue/message'
+import { useConfirm } from '@/composables/confirm'
 import { recurrencesApi } from '@/api/recurrences'
 import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
@@ -173,8 +169,8 @@ function askRemove() {
         ? 'Eliminare questa occorrenza e le successive?'
         : 'Eliminare tutta la ricorrenza?',
     message: form.value.description || 'Ricorrenza',
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Elimina', severity: 'danger' },
+    acceptLabel: 'Elimina',
+    danger: true,
     accept: () => void remove(),
   })
 }
@@ -183,164 +179,141 @@ defineExpose({ form, scope, mode, installments, save, remove })
 </script>
 
 <template>
-  <Dialog
-    :visible="visible"
-    :header="recurrence ? 'Modifica ricorrenza' : 'Nuova ricorrenza'"
-    modal
-    :style="{ width: '34rem' }"
-    :breakpoints="{ '575px': '95vw' }"
+  <UModal
+    :open="visible"
+    :title="recurrence ? 'Modifica ricorrenza' : 'Nuova ricorrenza'"
     data-testid="recurrence-dialog"
-    @update:visible="(v: boolean) => emit('update:visible', v)"
+    @update:open="(v: boolean) => emit('update:visible', v)"
   >
-    <form class="recurrence-form" @submit.prevent="save">
-      <div v-if="askScope" class="scope">
-        <span>Applica a</span>
-        <SelectButton
-          v-model="scope"
-          :options="scopes"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          aria-label="Ambito della modifica"
+    <template #body>
+      <form class="recurrence-form" @submit.prevent="save">
+        <div v-if="askScope" class="scope">
+          <span>Applica a</span>
+          <SegmentedControl v-model="scope" :options="scopes" group-label="Ambito della modifica" />
+        </div>
+        <SegmentedControl
+          v-if="!recurrence"
+          v-model="mode"
+          :options="MODES"
+          group-label="Modalita'"
         />
-      </div>
-      <SelectButton
-        v-if="!recurrence"
-        v-model="mode"
-        :options="MODES"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-        aria-label="Modalita'"
-      />
-      <SelectButton
-        :model-value="form.type"
-        :options="TYPES"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-        aria-label="Tipo"
-        @update:model-value="changeType"
-      />
-      <label>
-        Frequenza
-        <Select
-          v-model="form.frequency"
-          :options="FREQUENCIES"
-          option-label="label"
-          option-value="value"
-          fluid
+        <SegmentedControl
+          :model-value="form.type"
+          :options="TYPES"
+          group-label="Tipo"
+          @update:model-value="changeType"
         />
-      </label>
-      <div class="range">
         <label>
-          {{ isPlan ? 'Prima rata' : 'Dal' }}
-          <DatePicker
-            v-model="form.startDate"
-            date-format="dd/mm/yy"
-            show-icon
-            fluid
-            :disabled="askScope && scope === 'FUTURE'"
+          Frequenza
+          <USelect
+            v-model="form.frequency"
+            :items="FREQUENCIES"
+            label-key="label"
+            value-key="value"
+            class="w-full"
           />
         </label>
-        <label v-if="isPlan">
-          Numero di rate
-          <InputNumber
-            v-model="installments"
-            :min="MIN_INSTALLMENTS"
-            :max="MAX_INSTALLMENTS"
-            :use-grouping="false"
-            fluid
-            data-testid="installments-count"
+        <div class="range">
+          <label>
+            {{ isPlan ? 'Prima rata' : 'Dal' }}
+            <DateField v-model="form.startDate" :disabled="askScope && scope === 'FUTURE'" />
+          </label>
+          <label v-if="isPlan">
+            Numero di rate
+            <UInputNumber
+              v-model="installments"
+              :min="MIN_INSTALLMENTS"
+              :max="MAX_INSTALLMENTS"
+              :format-options="{ useGrouping: false }"
+              data-testid="installments-count"
+            />
+          </label>
+          <label v-else>
+            Al (facoltativo)
+            <DateField v-model="form.endDate" aria-label="Fine (facoltativa)" />
+          </label>
+        </div>
+        <label>
+          Account
+          <USelect
+            :model-value="form.accountId ?? undefined"
+            @update:model-value="(v: number | null | undefined) => (form.accountId = v ?? null)"
+            :items="toOptions(accountOptions)"
+            label-key="name"
+            value-key="id"
+            placeholder="Account"
+            class="w-full"
           />
         </label>
-        <label v-else>
-          Al (facoltativo)
-          <DatePicker v-model="form.endDate" date-format="dd/mm/yy" show-icon show-clear fluid />
+        <label>
+          Categoria
+          <USelectMenu
+            :model-value="form.categoryId ?? undefined"
+            @update:model-value="(v: number | null | undefined) => (form.categoryId = v ?? null)"
+            :items="toOptions(categories)"
+            label-key="name"
+            value-key="id"
+            placeholder="Categoria"
+            class="w-full"
+          />
         </label>
-      </div>
-      <label>
-        Account
-        <Select
-          v-model="form.accountId"
-          :options="accountOptions"
-          option-label="name"
-          option-value="id"
-          placeholder="Account"
-          fluid
-        />
-      </label>
-      <label>
-        Categoria
-        <Select
-          v-model="form.categoryId"
-          :options="categories"
-          option-label="name"
-          option-value="id"
-          placeholder="Categoria"
-          filter
-          fluid
-        />
-      </label>
-      <label>
-        {{ isPlan ? 'Importo totale' : 'Importo' }}
-        <InputNumber
-          v-model="form.amount"
-          mode="currency"
-          :currency="boards.currentBoard?.currency ?? 'EUR'"
-          locale="it-IT"
-          :min="0"
-          fluid
-        />
-      </label>
-      <label>
-        Descrizione
-        <InputText v-model="form.description" maxlength="500" fluid />
-      </label>
-      <label>
-        Tag
-        <MultiSelect
-          v-model="form.tagIds"
-          :options="registry.tags"
-          option-label="name"
-          option-value="id"
-          placeholder="Nessun tag"
-          display="chip"
-          filter
-          fluid
-        />
-      </label>
-      <div v-if="preview.length > 0" class="preview" data-testid="installment-preview">
-        <span>Rate che verranno create come movimenti:</span>
-        <ul>
-          <li v-for="(rate, i) in preview" :key="rate.date">
-            {{ i + 1 }}. {{ formatDate(rate.date) }} · {{ formatMoney(rate.amount, currency) }}
-          </li>
-        </ul>
-      </div>
-      <Message v-if="error" severity="error">{{ error }}</Message>
-      <div class="actions">
-        <Button
-          v-if="recurrence"
-          label="Elimina"
-          icon="pi pi-trash"
-          severity="danger"
-          text
-          class="delete"
-          :disabled="saving"
-          @click="askRemove"
-        />
-        <Button label="Annulla" severity="secondary" text @click="emit('update:visible', false)" />
-        <Button
-          type="submit"
-          label="Salva"
-          icon="pi pi-check"
-          :loading="saving"
-          :disabled="!complete"
-        />
-      </div>
-    </form>
-  </Dialog>
+        <label>
+          {{ isPlan ? 'Importo totale' : 'Importo' }}
+          <MoneyInput v-model="form.amount" :min="0" />
+        </label>
+        <label>
+          Descrizione
+          <UInput v-model="form.description" maxlength="500" class="w-full" />
+        </label>
+        <label>
+          Tag
+          <USelectMenu
+            multiple
+            v-model="form.tagIds"
+            :items="registry.tags"
+            label-key="name"
+            value-key="id"
+            placeholder="Nessun tag"
+            class="w-full"
+          />
+        </label>
+        <div v-if="preview.length > 0" class="preview" data-testid="installment-preview">
+          <span>Rate che verranno create come movimenti:</span>
+          <ul>
+            <li v-for="(rate, i) in preview" :key="rate.date">
+              {{ i + 1 }}. {{ formatDate(rate.date) }} · {{ formatMoney(rate.amount, currency) }}
+            </li>
+          </ul>
+        </div>
+        <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
+        <div class="actions">
+          <UButton
+            v-if="recurrence"
+            label="Elimina"
+            icon="i-lucide-trash-2"
+            color="error"
+            variant="ghost"
+            class="delete"
+            :disabled="saving"
+            @click="askRemove"
+          />
+          <UButton
+            label="Annulla"
+            color="neutral"
+            variant="ghost"
+            @click="emit('update:visible', false)"
+          />
+          <UButton
+            type="submit"
+            label="Salva"
+            icon="i-lucide-check"
+            :loading="saving"
+            :disabled="!complete"
+          />
+        </div>
+      </form>
+    </template>
+  </UModal>
 </template>
 
 <style scoped>
@@ -362,7 +335,7 @@ defineExpose({ form, scope, mode, installments, save, remove })
   gap: 0.3rem;
   padding: 0.5rem;
   border-radius: 6px;
-  background: var(--p-highlight-background);
+  background: var(--ui-bg-elevated);
 }
 
 .range {
@@ -377,7 +350,7 @@ defineExpose({ form, scope, mode, installments, save, remove })
   overflow-y: auto;
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
-  background: var(--p-highlight-background);
+  background: var(--ui-bg-elevated);
 }
 
 .preview ul {

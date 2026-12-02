@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
 import { useAuthStore } from '@/stores/auth'
 import { useBoardsStore } from '@/stores/boards'
 
@@ -28,10 +27,10 @@ watch(
   <section class="centered" data-testid="home-view">
     <h1>Spesucce</h1>
     <p>Spese personali e condivise.</p>
-    <Button
+    <UButton
       v-if="!auth.isAuthenticated"
       label="Accedi"
-      icon="pi pi-sign-in"
+      icon="i-lucide-log-in"
       @click="auth.login()"
     />
   </section>

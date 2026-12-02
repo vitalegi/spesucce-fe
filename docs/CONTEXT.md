@@ -17,7 +17,7 @@ Alla fine si importeranno i dati di entrambe le applicazioni.
 | Repository | Contenuto | Branch |
 |---|---|---|
 | `vitalegi/spesucce-be` | Backend Quarkus | `main` |
-| `vitalegi/spesucce-fe` | Frontend Vue 3 + PrimeVue (PWA) | `main` |
+| `vitalegi/spesucce-fe` | Frontend Vue 3 + Nuxt UI (PWA) | `main` |
 | `vitalegi/pathfinder` | Progetto di riferimento (stesso stack e stesso deploy), solo lettura | — |
 
 In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce` con dentro `spesucce-be` e
@@ -27,14 +27,16 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 
 | Livello | Tecnologia |
 |---|---|
-| Frontend | Vue 3.5 + TypeScript + Vite (pnpm), PrimeVue 5 (tema Aura), Pinia, Vue Router, Vitest; grafici con **Chart.js** tramite il componente `Chart` di PrimeVue (installato con FE-10) |
+| Frontend | Vue 3.5 + TypeScript + Vite (pnpm), **Nuxt UI v4** (modalità Vue) + Tailwind v4, icone Lucide incluse nella build, Pinia, Vue Router, Vitest; grafici con **Chart.js** tramite vue-chartjs; login e API con `@vitalegi/auth-cognito` e `@vitalegi/api-client` (vue-kit) |
 | Auth | AWS Cognito: Hosted UI + PKCE; token validati dal backend via OIDC |
-| Backend | Quarkus 4.0.1 (Jackson 3), Java 21, **MyBatis: query semplici in annotazione, complesse in XML** (`quarkus-mybatis` 3.0.0), Flyway, Hibernate Validator, Lombok; test con JUnit, RestAssured, AssertJ |
+| Backend | Quarkus 4.0.1 (Jackson 3), Java 21, **MyBatis: query statiche in annotazione, SQL dinamico in XML** (`quarkus-mybatis` 3.0.0), Flyway, Hibernate Validator, Lombok; test con JUnit, RestAssured, AssertJ |
 | DB | PostgreSQL 18 (sul Raspberry è già installato) |
 | Hosting | Raspberry Pi con Docker |
 
-**PrimeVue 5** non è più MIT (PrimeUI License): l'utente ha la Community License, chiave in `VITE_PRIMEUI_LICENSE`
-(senza, compare il banner "Invalid PrimeUI License"). Una migrazione ad altra libreria è da valutare in futuro.
+Il frontend segue lo **stack comune** di `vitalegi/vue-kit` (`docs/frontend-stack.md`, fase 3 del piano: migrazione
+fatta il 02/12/2026, dopo il pilota su pathfinder-fe). [superato] PrimeVue 5 con licenza PrimeUI Community
+(`VITE_PRIMEUI_LICENSE`): non serve più. I pacchetti `@vitalegi/*` arrivano da GitHub Packages (token classic
+`read:packages` nella configurazione utente; nella sessione cloud è il network secret `GITHUB_PACKAGES_TOKEN`).
 
 ## 3. Regole di lavoro (obbligatorie)
 
@@ -61,9 +63,10 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 ### Backend
 - **Organizzazione per dominio** (approvata): `account`, `auth`, `board`, `category`, `common`, `entry`, `stats`, `tag`,
   `transfer`, `user`; in ogni pacchetto resource, service, mapper, DTO e righe.
-- **Mapper MyBatis** (decisione del 02/12/2026, sostituisce "SQL solo in XML"): query semplici in annotazione
-  (`@Select`/`@Insert`/`@Update`/`@Delete` con text block) su `src/main/java/it/vitalegi/spesucce/<dominio>/XMapper.java`;
-  query complesse (SQL dinamico, frammenti `<sql>`/`<include>`, CTE, più di ~6 righe) nel file
+- **Mapper MyBatis** (decisione del 02/12/2026, stesso criterio di pathfinder; sostituisce "SQL solo in XML"): query
+  statiche in annotazione (`@Select`/`@Insert`/`@Update`/`@Delete`, text block anche se lunghe) su
+  `src/main/java/it/vitalegi/spesucce/<dominio>/XMapper.java`; solo l'SQL dinamico (`<if>`, `<foreach>`, `<choose>`,
+  `<where>`, `<bind>`) e gli statement che usano frammenti `<sql>`/`<include>` condivisi nel file
   `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml` (MyBatis lo carica per convenzione di percorso).
   Niente provider Java. Frammenti riusati con `<sql>` / `<include>` e proprietà con nome.
 - Parametri sempre `#{...}`; `${...}` solo per testo SQL interno (proprietà di `<include>`) o valori da whitelist
@@ -89,7 +92,7 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 - La logica non banale va in funzioni pure accanto al componente (es. `entry/entryForm.ts`,
   `entry/entryTableQuery.ts`) e si testa senza montare la UI.
 - Test: helper `src/test/http.ts` (`stubFetch`, `fakeResponse`, `callsTo`), `src/test/mount.ts` (`mountWithApp` con
-  PrimeVue, Toast, Confirm), polyfill in `src/test/setup.ts`. oxlint richiede mock tipizzati (`vi.fn<…>()`).
+  il plugin di Nuxt UI; modali nel body, lette con `inBody()`), polyfill in `src/test/setup.ts`. oxlint richiede mock tipizzati (`vi.fn<…>()`).
 - I componenti espongono con `defineExpose` le azioni da usare nei test.
 - Importi: UI con 2 decimali e separatore delle migliaia sempre presente ("1.500,00 €", `useGrouping: 'always'`);
   date `dd/mm/yyyy`.
@@ -160,7 +163,8 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
   FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry, FE-08 operazioni in blocco,
   FE-09 trasferimenti, FE-10 statistiche e grafici, FE-11 obiettivi, FE-12 ricorrenze, FE-13 cashflow,
   FE-14 storico (audit log), FE-15 import/export CSV, FE-16 account chiusi e categorie archiviate, FE-20 grafici
-  senza sfarfallio, FE-21 bulk su tag e descrizione, FE-24 funzionalità per board. 187 test verdi.
+  senza sfarfallio, FE-21 bulk su tag e descrizione, FE-24 funzionalità per board, migrazione a Nuxt UI e vue-kit. 170 test verdi
+  (i test di login e client API sono passati in vue-kit).
 - Documentazione `docs/` in entrambi i repository; CI GitHub Actions verde.
 
 ### Aperte (ordine di lavoro concordato: tutte, in ordine)
@@ -171,6 +175,7 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 | #22 BE-22 Nome visualizzato | #19 FE-19 PWA: nuove operazioni offline con sincronizzazione |
 | | #22 FE-22 Mobile: ordinamento dei movimenti |
 | | #23 FE-23 Vista movimenti: layout dei filtri |
+| | #27 FE-25 Ricorrenze come sezione al pari di Movimenti |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
 
@@ -223,7 +228,7 @@ cumulato per account, stato del periodo, definizione).
 - Variabili backend: `QUARKUS_DATASOURCE_*`, `QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`,
   `QUARKUS_OIDC_TOKEN_ISSUER`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`,
   `CORS_ORIGINS`. Frontend (al momento della build): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
-  `VITE_REDIRECT_URI`, `VITE_PRIMEUI_LICENSE`.
+  `VITE_REDIRECT_URI`.
 
 ## 10. Attività pianificata
 

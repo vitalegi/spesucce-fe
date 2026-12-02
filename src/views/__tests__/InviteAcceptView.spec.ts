@@ -4,11 +4,10 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import InviteAcceptView from '../InviteAcceptView.vue'
 import { boardsApi } from '@/api/boards'
-import { ApiError } from '@/apiClient'
+import { ApiError } from '@vitalegi/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { useBoardsStore } from '@/stores/boards'
 import { mountWithApp } from '@/test/mount'
-import { POST_LOGIN_REDIRECT_KEY } from '@/stores/auth'
 import type { Board } from '@/types/api'
 
 vi.mock('@/api/boards', () => ({
@@ -78,7 +77,8 @@ describe('InviteAcceptView', () => {
 
   describe('given an anonymous user', () => {
     describe('when the view is opened', () => {
-      it('then the invite is not accepted and the link is kept for after login', async () => {
+      it('then the invite is not accepted and login reopens it afterwards', async () => {
+        const login = vi.spyOn(useAuthStore(), 'login').mockResolvedValue()
         const wrapper = mountWithApp(InviteAcceptView, {
           router,
           pinia,
@@ -86,9 +86,10 @@ describe('InviteAcceptView', () => {
         })
         await flushPromises()
 
+        await wrapper.find('button').trigger('click')
+
         expect(boardsApi.acceptInvite).not.toHaveBeenCalled()
-        expect(sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY)).toBe('/invite/tok-123')
-        expect(wrapper.text()).toContain('Accedi')
+        expect(login).toHaveBeenCalledWith({ redirectTo: '/invite/tok-123' })
       })
     })
   })

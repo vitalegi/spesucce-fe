@@ -1,4 +1,4 @@
-import { ApiError } from '@/apiClient'
+import { ApiError } from '@vitalegi/api-client'
 
 /** Messaggio leggibile per un errore delle API. */
 export function errorMessage(error: unknown): string {

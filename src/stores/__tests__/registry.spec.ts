@@ -2,7 +2,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useRegistryStore } from '../registry'
 import { registryApi } from '@/api/registry'
-import { ApiError } from '@/apiClient'
+import { ApiError } from '@vitalegi/api-client'
 import type { Account, Category, Tag } from '@/types/api'
 
 vi.mock('@/api/registry', () => ({

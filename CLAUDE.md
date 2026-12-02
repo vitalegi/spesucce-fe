@@ -9,11 +9,13 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 
 ## Stack
 - Vue 3 + TypeScript + Vite, pnpm
-- PrimeVue 5 (tema Aura), primeicons, Pinia, Vue Router. PrimeVue 5 e' sotto PrimeUI License: chiave Community in
-  `VITE_PRIMEUI_LICENSE` (senza, compare un avviso). Una migrazione ad altra libreria e' da valutare in futuro.
+- **Nuxt UI v4** (modalita' Vue, senza Nuxt) + **Tailwind v4**, icone Lucide incluse nella build, Pinia, Vue Router.
+  Stack comune dei frontend: `vitalegi/vue-kit` (`docs/frontend-stack.md`). [superato] PrimeVue 5 + primeicons.
+- Login e API da `@vitalegi/auth-cognito` e `@vitalegi/api-client` (GitHub Packages, `.npmrc` con il solo registry;
+  token nella config utente / CI). Componenti comuni in `src/components/common/` (conferme, date, importi, paginazione).
 - Vitest + @vue/test-utils + jsdom; ESLint + oxlint + Prettier
 - PWA: `public/manifest.webmanifest` e `public/sw.js` scritti a mano (nessun plugin)
-- Grafici (da FE-10): Chart.js tramite il componente `Chart` di PrimeVue
+- Grafici: Chart.js con vue-chartjs (`stats/BarChart.vue`, `stats/LineChart.vue`)
 
 ## Regole di lavoro
 - Richieste non chiare: **fermarsi e chiedere prima di lavorare**. Se una richiesta si puo' leggere in piu' modi che
@@ -31,7 +33,7 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 - Branch principale: `main`.
 
 ## Autenticazione
-- Login PKCE sulla Hosted UI Cognito (`stores/auth.ts`), callback su `/callback`, refresh token in cookie httpOnly
+- Login PKCE sulla Hosted UI Cognito (`stores/auth.ts` = `defineAuthStore` di auth-cognito), callback su `/callback`, refresh token in cookie httpOnly
   gestito dal backend; `apiClient.ts` aggiunge gli header e ritenta una volta dopo un refresh su 401.
 - Variabili in `.env.local` (vedi `.env.example`).
 - **Login simulato (solo sandbox di Claude):** `VITE_SANDBOX_USER=<sub>` con il backend avviato in profilo `sandbox`;

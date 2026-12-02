@@ -1,8 +1,6 @@
 <script setup lang="ts">
+import AppMessage from '@/components/common/AppMessage.vue'
 import { ref } from 'vue'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Message from 'primevue/message'
 import EditableNameRow from './EditableNameRow.vue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -37,16 +35,16 @@ defineExpose({ addTag })
       </li>
     </ul>
     <form v-if="boards.isOwner" class="add" @submit.prevent="addTag">
-      <InputText v-model="name" placeholder="Nuovo tag" maxlength="50" data-testid="new-tag-name" />
-      <Button type="submit" icon="pi pi-plus" aria-label="Aggiungi" :disabled="!name.trim()" />
+      <UInput v-model="name" placeholder="Nuovo tag" maxlength="50" data-testid="new-tag-name" />
+      <UButton type="submit" icon="i-lucide-plus" aria-label="Aggiungi" :disabled="!name.trim()" />
     </form>
-    <Message v-if="error" severity="error">{{ error }}</Message>
+    <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
   </div>
 </template>
 
 <style scoped>
 .hint {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .list {

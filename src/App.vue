@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Menubar from 'primevue/menubar'
-import Button from 'primevue/button'
-import Toast from 'primevue/toast'
-import ConfirmDialog from 'primevue/confirmdialog'
 import { useAuthStore } from '@/stores/auth'
 import { useBoardsStore } from '@/stores/boards'
 import BoardSwitcher from '@/components/BoardSwitcher.vue'
 import BottomNav from '@/components/BottomNav.vue'
-import { boardSections } from '@/navigation'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import { activeSection, boardSections } from '@/navigation'
 
 const auth = useAuthStore()
 const boards = useBoardsStore()
@@ -34,66 +31,90 @@ watch(
   { immediate: true },
 )
 
-const items = computed(() => {
+/** Sezioni della board corrente nel menu desktop (su mobile stanno nella barra in basso). */
+const sections = computed(() => {
   const boardId = boards.currentBoardId
   if (!auth.isAuthenticated || boardId === null) return []
-  return [
-    ...boardSections(boardId, boards.currentBoard?.features).map((section) => ({
-      label: section.label,
-      icon: section.icon,
-      command: () => router.push(section.to),
-    })),
-    { label: 'Board', icon: 'pi pi-th-large', command: () => router.push({ name: 'boards' }) },
-  ]
+  return boardSections(boardId, boards.currentBoard?.features)
 })
+const active = computed(() => activeSection(route.name))
 </script>
 
 <template>
-  <Menubar :model="items" class="top-bar">
-    <template #start>
+  <UApp :toaster="{ position: 'bottom-center' }">
+    <header class="top-bar">
       <RouterLink to="/" class="app-title" data-testid="app-title">Spesucce</RouterLink>
-    </template>
-    <template #end>
+      <nav v-if="sections.length > 0" class="sections" aria-label="Sezioni della board">
+        <UButton
+          v-for="section in sections"
+          :key="section.key"
+          :to="section.to"
+          :label="section.label"
+          :icon="section.icon"
+          :color="active === section.key ? 'primary' : 'neutral'"
+          variant="ghost"
+          :aria-current="active === section.key ? 'page' : undefined"
+        />
+        <UButton
+          :to="{ name: 'boards' }"
+          label="Board"
+          icon="i-lucide-layout-grid"
+          color="neutral"
+          variant="ghost"
+        />
+      </nav>
       <div class="end">
         <BoardSwitcher v-if="auth.isAuthenticated && boards.boards.length > 0" />
-        <Button
+        <UButton
           v-if="auth.isAuthenticated"
-          icon="pi pi-th-large"
+          icon="i-lucide-layout-grid"
           aria-label="Board"
-          severity="secondary"
-          text
-          class="mobile-only"
+          color="neutral"
+          variant="ghost"
+          class="mobile-only icon-btn"
           @click="router.push({ name: 'boards' })"
         />
-        <Button
+        <UButton
           v-if="auth.isAuthenticated"
-          icon="pi pi-sign-out"
+          icon="i-lucide-log-out"
           aria-label="Esci"
-          severity="secondary"
-          text
+          color="neutral"
+          variant="ghost"
+          class="icon-btn"
           data-testid="logout"
           @click="auth.logout()"
         />
       </div>
-    </template>
-  </Menubar>
+    </header>
 
-  <main
-    :class="[
-      'container',
-      { 'with-bottom-nav': auth.isAuthenticated && boards.currentBoardId !== null },
-    ]"
-  >
-    <RouterView />
-  </main>
+    <main
+      :class="[
+        'container',
+        { 'with-bottom-nav': auth.isAuthenticated && boards.currentBoardId !== null },
+      ]"
+    >
+      <RouterView />
+    </main>
 
-  <BottomNav v-if="auth.isAuthenticated" />
-
-  <Toast position="bottom-center" />
-  <ConfirmDialog />
+    <BottomNav v-if="auth.isAuthenticated" />
+    <ConfirmDialog />
+  </UApp>
 </template>
 
 <style scoped>
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.5rem
+    max(0.5rem, env(safe-area-inset-left));
+  background: var(--ui-bg);
+  border-bottom: 1px solid var(--ui-border);
+}
+
 .app-title {
   font-weight: 700;
   font-size: 1.15rem;
@@ -102,21 +123,17 @@ const items = computed(() => {
   text-decoration: none;
 }
 
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+}
+
 .end {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.top-bar {
-  position: sticky;
-  top: 0;
-  z-index: 900;
-  padding-top: max(0.5rem, env(safe-area-inset-top));
-  padding-left: max(0.5rem, env(safe-area-inset-left));
-  padding-right: max(0.5rem, env(safe-area-inset-right));
-  border-radius: 0;
-  border-width: 0 0 1px;
+  margin-left: auto;
 }
 
 .container {
@@ -129,10 +146,9 @@ const items = computed(() => {
   display: none;
 }
 
-/* Su mobile le sezioni stanno nella barra in basso: il menu in alto mostra solo titolo, board e azioni */
+/* Su mobile le sezioni stanno nella barra in basso: in alto restano titolo, board e azioni */
 @media (max-width: 768px) {
-  .top-bar :deep(.p-menubar-button),
-  .top-bar :deep(.p-menubar-root-list) {
+  .sections {
     display: none;
   }
 

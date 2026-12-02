@@ -1,12 +1,8 @@
 import './assets/main.css'
-import 'primeicons/primeicons.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import PrimeVue from 'primevue/config'
-import ToastService from 'primevue/toastservice'
-import ConfirmationService from 'primevue/confirmationservice'
-import Aura from '@primeuix/themes/aura'
+import ui from '@nuxt/ui/vue-plugin'
 
 import App from './App.vue'
 import router from './router'
@@ -16,16 +12,10 @@ const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
-app.use(PrimeVue, {
-  theme: {
-    preset: Aura,
-  },
-  // PrimeVue 5: chiave della licenza PrimeUI (Community), senza la quale compare un avviso
-  license: import.meta.env.VITE_PRIMEUI_LICENSE,
-})
-app.use(ToastService)
-app.use(ConfirmationService)
+app.use(ui)
 
+// La sessione si ripristina dal cookie di refresh nella guard del router (installAuthGuard);
+// qui parte solo il rinnovo periodico del token, attivo mentre c'e' una sessione.
 useAuthStore().startProactiveRefresh()
 
 if ('serviceWorker' in navigator) {

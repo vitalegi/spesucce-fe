@@ -1,16 +1,12 @@
 <script setup lang="ts">
+import { toOptions } from '@/composables/options'
+import type { TableRow } from '@nuxt/ui'
+import TablePager from '@/components/common/TablePager.vue'
+import type { PageEvent } from '@/components/common/table'
+import AppTag from '@/components/common/AppTag.vue'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useConfirm } from 'primevue/useconfirm'
-import DataTable, { type DataTablePageEvent, type DataTableSortEvent } from 'primevue/datatable'
-import Column from 'primevue/column'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
-import MultiSelect from 'primevue/multiselect'
-import Select from 'primevue/select'
-import Tag from 'primevue/tag'
-import Message from 'primevue/message'
+import { useConfirm } from '@/composables/confirm'
 import { entriesApi } from '@/api/entries'
 import { bulkTagChange } from './bulkChange'
 import { useBoardsStore } from '@/stores/boards'
@@ -78,17 +74,73 @@ async function reload() {
   await load()
 }
 
-function onPage(event: DataTablePageEvent) {
+function onPage(event: PageEvent) {
   state.first = event.first
   state.rows = event.rows
   void load()
 }
 
-function onSort(event: DataTableSortEvent) {
-  state.sortField = typeof event.sortField === 'string' ? event.sortField : null
-  state.sortOrder = event.sortOrder ?? null
+function onSort(event: { sortField: string | null; sortOrder: number | null }) {
+  state.sortField = event.sortField
+  state.sortOrder = event.sortOrder
   state.first = 0
   void load()
+}
+
+/** Click sull'intestazione: crescente, poi decrescente, poi nessun ordinamento (data decrescente). */
+function toggleSort(field: string) {
+  if (state.sortField !== field) onSort({ sortField: field, sortOrder: 1 })
+  else if (state.sortOrder === 1) onSort({ sortField: field, sortOrder: -1 })
+  else onSort({ sortField: null, sortOrder: null })
+}
+
+function sortIcon(field: string) {
+  if (state.sortField !== field) return 'i-lucide-arrow-up-down'
+  return state.sortOrder === 1 ? 'i-lucide-arrow-up' : 'i-lucide-arrow-down'
+}
+
+// Selezione: solo i movimenti reali (le occorrenze delle ricorrenze non si modificano in blocco)
+const selectable = computed(() => entries.value.filter(isRealEntry))
+const isSelected = (entry: Entry) => selected.value.some((e) => e.id === entry.id)
+const allSelected = computed(
+  () => selectable.value.length > 0 && selectable.value.every((e) => isSelected(e)),
+)
+
+function toggleSelected(entry: Entry, value: boolean) {
+  selected.value = value
+    ? [...selected.value.filter((e) => e.id !== entry.id), entry]
+    : selected.value.filter((e) => e.id !== entry.id)
+}
+
+function toggleAll(value: boolean) {
+  selected.value = value ? [...selectable.value] : []
+}
+
+const sortable = (id: string, header: string, cls: string) => ({
+  id,
+  header,
+  meta: { class: { th: cls, td: cls } },
+})
+const columns = [
+  { id: 'select', header: '', meta: { class: { th: 'w-12', td: 'w-12' } } },
+  { id: 'compact', header: 'Movimento', meta: { class: { th: 'mobile-col', td: 'mobile-col' } } },
+  sortable('date', 'Data', 'desktop-col'),
+  sortable('description', 'Descrizione', 'desktop-col'),
+  {
+    id: 'category',
+    header: 'Categoria',
+    meta: { class: { th: 'desktop-col', td: 'desktop-col' } },
+  },
+  { id: 'account', header: 'Account', meta: { class: { th: 'desktop-col', td: 'desktop-col' } } },
+  sortable('tag', 'Tag', 'desktop-col'),
+  sortable('amount', 'Importo', 'amount-col desktop-col'),
+  { id: 'actions', header: '', meta: { class: { th: 'actions-col', td: 'actions-col' } } },
+]
+const SORT_LABELS: Record<string, string> = {
+  date: 'Data',
+  description: 'Descrizione',
+  tag: 'Tag',
+  amount: 'Importo',
 }
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -128,8 +180,8 @@ function askRemove(entry: Entry) {
   confirm.require({
     header: 'Eliminare il movimento?',
     message: `${entry.description ?? 'Movimento'} del ${formatDate(entry.date)}`,
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Elimina', severity: 'danger' },
+    acceptLabel: 'Elimina',
+    danger: true,
     accept: () => void remove(entry),
   })
 }
@@ -177,8 +229,7 @@ function askBulkDescription() {
     message: description
       ? `Tutti avranno la descrizione "${description}".`
       : 'Le descrizioni dei movimenti selezionati verranno cancellate.',
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Sostituisci' },
+    acceptLabel: 'Sostituisci',
     accept: () => void bulkUpdate({ description }),
   })
 }
@@ -187,8 +238,8 @@ function askBulkDelete() {
   confirm.require({
     header: 'Eliminare i movimenti selezionati?',
     message: `${selected.value.length} movimenti`,
-    rejectProps: { label: 'Annulla', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Elimina', severity: 'danger' },
+    acceptLabel: 'Elimina',
+    danger: true,
     accept: () => void bulkDelete(),
   })
 }
@@ -212,6 +263,8 @@ const bulkCategories = computed(() => registry.categories.filter((c) => !c.archi
 
 defineExpose({
   filters,
+  toggleSort,
+  toggleAll,
   reload,
   remove,
   selected,
@@ -228,249 +281,250 @@ defineExpose({
 
 <template>
   <div class="filters">
-    <IconField>
-      <InputIcon class="pi pi-search" />
-      <InputText
-        v-model="filters.search"
-        placeholder="Cerca nella descrizione"
-        aria-label="Cerca"
-        data-testid="entries-search"
-      />
-    </IconField>
-    <MultiSelect
+    <UInput
+      v-model="filters.search"
+      icon="i-lucide-search"
+      placeholder="Cerca nella descrizione"
+      aria-label="Cerca"
+      data-testid="entries-search"
+    />
+    <USelectMenu
+      multiple
+      clear
       v-model="filters.tagIds"
-      :options="registry.tags"
-      option-label="name"
-      option-value="id"
+      :items="registry.tags"
+      label-key="name"
+      value-key="id"
       placeholder="Tag"
-      display="chip"
-      filter
-      show-clear
       aria-label="Filtra per tag"
     />
-    <Select
-      v-model="filters.accountId"
-      :options="registry.accounts"
-      option-label="name"
-      option-value="id"
+    <USelectMenu
+      clear
+      :search-input="false"
+      :model-value="filters.accountId ?? undefined"
+      @update:model-value="(v: number | null | undefined) => (filters.accountId = v ?? null)"
+      :items="toOptions(registry.accounts)"
+      label-key="name"
+      value-key="id"
       placeholder="Account"
-      show-clear
       aria-label="Filtra per account"
     />
-    <Select
-      v-model="filters.categoryId"
-      :options="registry.categories"
-      option-label="name"
-      option-value="id"
+    <USelectMenu
+      clear
+      :model-value="filters.categoryId ?? undefined"
+      @update:model-value="(v: number | null | undefined) => (filters.categoryId = v ?? null)"
+      :items="toOptions(registry.categories)"
+      label-key="name"
+      value-key="id"
       placeholder="Categoria"
-      filter
-      show-clear
       aria-label="Filtra per categoria"
     />
   </div>
 
-  <Message v-if="error" severity="error">{{ error }}</Message>
+  <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
 
   <div v-if="selected.length > 0" class="bulk" data-testid="bulk-toolbar">
     <span class="bulk-count">{{ selected.length }} selezionati</span>
-    <Select
-      v-model="bulkAccountId"
-      :options="registry.usableAccounts()"
-      option-label="name"
-      option-value="id"
+    <USelect
+      :model-value="bulkAccountId ?? undefined"
+      @update:model-value="(v: number | null | undefined) => (bulkAccountId = v ?? null)"
+      :items="toOptions(registry.usableAccounts())"
+      label-key="name"
+      value-key="id"
       placeholder="Sposta su account"
       aria-label="Nuovo account"
-      size="small"
+      size="sm"
     />
-    <Button
+    <UButton
       label="Applica"
-      size="small"
-      outlined
+      size="sm"
+      variant="outline"
       :disabled="bulkAccountId === null || bulkBusy"
       @click="bulkUpdate({ accountId: bulkAccountId! })"
     />
-    <Select
-      v-model="bulkCategoryId"
-      :options="bulkCategories"
-      option-label="name"
-      option-value="id"
+    <USelectMenu
+      :model-value="bulkCategoryId ?? undefined"
+      @update:model-value="(v: number | null | undefined) => (bulkCategoryId = v ?? null)"
+      :items="toOptions(bulkCategories)"
+      label-key="name"
+      value-key="id"
       placeholder="Cambia categoria"
       aria-label="Nuova categoria"
-      filter
-      size="small"
+      size="sm"
     />
-    <Button
+    <UButton
       label="Applica"
-      size="small"
-      outlined
+      size="sm"
+      variant="outline"
       :disabled="bulkCategoryId === null || bulkBusy"
       @click="bulkUpdate({ categoryId: bulkCategoryId! })"
     />
-    <MultiSelect
+    <USelectMenu
+      multiple
       v-model="bulkAddTagIds"
-      :options="registry.tags"
-      option-label="name"
-      option-value="id"
+      :items="registry.tags"
+      label-key="name"
+      value-key="id"
       placeholder="Aggiungi tag"
       aria-label="Tag da aggiungere"
-      display="chip"
-      filter
-      size="small"
+      size="sm"
     />
-    <MultiSelect
+    <USelectMenu
+      multiple
       v-model="bulkRemoveTagIds"
-      :options="registry.tags"
-      option-label="name"
-      option-value="id"
+      :items="registry.tags"
+      label-key="name"
+      value-key="id"
       placeholder="Togli tag"
       aria-label="Tag da togliere"
-      display="chip"
-      filter
-      size="small"
+      size="sm"
     />
-    <Button
+    <UButton
       label="Applica"
-      size="small"
-      outlined
+      size="sm"
+      variant="outline"
       :disabled="bulkTags === null || bulkBusy"
       data-testid="bulk-tags"
       @click="applyBulkTags"
     />
-    <InputText
+    <UInput
       v-model="bulkDescription"
       placeholder="Nuova descrizione"
       aria-label="Nuova descrizione"
       maxlength="500"
-      size="small"
+      size="sm"
     />
-    <Button
+    <UButton
       label="Imposta"
-      size="small"
-      outlined
+      size="sm"
+      variant="outline"
       :disabled="bulkBusy"
       data-testid="bulk-description"
       @click="askBulkDescription"
     />
-    <Button
+    <UButton
       label="Elimina"
-      icon="pi pi-trash"
-      size="small"
-      severity="danger"
+      icon="i-lucide-trash-2"
+      size="sm"
+      color="error"
       :disabled="bulkBusy"
       data-testid="bulk-delete"
       @click="askBulkDelete"
     />
-    <Button label="Annulla selezione" size="small" text @click="selected = []" />
+    <UButton label="Annulla selezione" size="sm" variant="ghost" @click="selected = []" />
   </div>
 
-  <DataTable
-    :value="entries"
-    lazy
-    paginator
-    :rows="state.rows"
-    :first="state.first"
-    :total-records="total"
-    :rows-per-page-options="[25, 50, 100, 200]"
-    v-model:selection="selected"
+  <UTable
+    :data="entries"
+    :columns="columns"
     :loading="loading"
-    :data-key="rowKey"
-    :is-data-selectable="({ data }: { data: Entry }) => isRealEntry(data)"
-    removable-sort
-    striped-rows
-    size="small"
+    :get-row-id="(entry: Entry) => rowKey(entry)"
+    :on-select="(_e: Event, row: TableRow<Entry>) => onRowClick(row.original)"
+    class="clickable-rows"
     data-testid="entries-table"
-    @page="onPage"
-    @sort="onSort"
-    @row-click="(e) => onRowClick(e.data as Entry)"
   >
     <template #empty>Nessun movimento.</template>
-    <Column selection-mode="multiple" header-style="width: 3rem" />
-    <Column header="Movimento" class="mobile-col" header-class="mobile-col">
-      <template #body="{ data }">
-        <div class="compact" data-testid="entry-compact">
-          <div class="compact-main">
-            <span class="compact-title">
-              <i
-                v-if="data.recurrenceId !== null"
-                class="pi pi-replay recurring"
-                title="Occorrenza di una ricorrenza"
-              />
-              {{ data.description ?? registry.categoryName(data.categoryId) }}
-            </span>
-            <span
-              :class="['compact-amount', data.categoryType === 'EXPENSE' ? 'expense' : 'income']"
-              >{{ money(data) }}</span
-            >
-          </div>
-          <div class="compact-details">{{ details(data) }}</div>
+    <template #select-header>
+      <UCheckbox
+        :model-value="allSelected"
+        :disabled="selectable.length === 0"
+        aria-label="Seleziona tutti i movimenti della pagina"
+        @update:model-value="(v: boolean | 'indeterminate') => toggleAll(v === true)"
+      />
+    </template>
+    <template #select-cell="{ row }">
+      <!-- @click.stop: la selezione non apre il movimento -->
+      <span @click.stop>
+        <UCheckbox
+          v-if="isRealEntry(row.original)"
+          :model-value="isSelected(row.original)"
+          :aria-label="`Seleziona ${row.original.description ?? 'movimento'}`"
+          data-testid="entry-select"
+          @update:model-value="
+            (v: boolean | 'indeterminate') => toggleSelected(row.original, v === true)
+          "
+        />
+      </span>
+    </template>
+    <template v-for="field in Object.keys(SORT_LABELS)" :key="field" #[`${field}-header`]>
+      <UButton
+        :label="SORT_LABELS[field]"
+        :trailing-icon="sortIcon(field)"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        class="-mx-2.5 text-sm font-semibold"
+        :aria-label="`Ordina per ${SORT_LABELS[field]?.toLowerCase()}`"
+        @click="toggleSort(field)"
+      />
+    </template>
+    <template #compact-cell="{ row }">
+      <div class="compact" data-testid="entry-compact">
+        <div class="compact-main">
+          <span class="compact-title">
+            <UIcon
+              v-if="row.original.recurrenceId !== null"
+              name="i-lucide-rotate-ccw"
+              class="recurring"
+              title="Occorrenza di una ricorrenza"
+            />
+            {{ row.original.description ?? registry.categoryName(row.original.categoryId) }}
+          </span>
+          <span
+            :class="[
+              'compact-amount',
+              row.original.categoryType === 'EXPENSE' ? 'expense' : 'income',
+            ]"
+            >{{ money(row.original) }}</span
+          >
         </div>
-      </template>
-    </Column>
-    <Column field="date" header="Data" sortable class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">{{ formatDate(data.date) }}</template>
-    </Column>
-    <Column
-      field="description"
-      header="Descrizione"
-      sortable
-      class="desktop-col"
-      header-class="desktop-col"
-    >
-      <template #body="{ data }">
-        <i
-          v-if="data.recurrenceId !== null"
-          class="pi pi-replay recurring"
-          title="Occorrenza di una ricorrenza"
-          data-testid="recurring-badge"
+        <div class="compact-details">{{ details(row.original) }}</div>
+      </div>
+    </template>
+    <template #date-cell="{ row }">{{ formatDate(row.original.date) }}</template>
+    <template #description-cell="{ row }">
+      <UIcon
+        v-if="row.original.recurrenceId !== null"
+        name="i-lucide-rotate-ccw"
+        class="recurring"
+        title="Occorrenza di una ricorrenza"
+        data-testid="recurring-badge"
+      />
+      {{ row.original.description ?? '—' }}
+    </template>
+    <template #category-cell="{ row }">{{
+      registry.categoryName(row.original.categoryId)
+    }}</template>
+    <template #account-cell="{ row }">{{ registry.accountName(row.original.accountId) }}</template>
+    <template #tag-cell="{ row }">
+      <span class="tags">
+        <AppTag
+          v-for="tagId in row.original.tagIds"
+          :key="tagId"
+          :value="registry.tagName(tagId)"
+          severity="secondary"
         />
-        {{ data.description ?? '—' }}
-      </template>
-    </Column>
-    <Column header="Categoria" class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">{{ registry.categoryName(data.categoryId) }}</template>
-    </Column>
-    <Column header="Account" class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">{{ registry.accountName(data.accountId) }}</template>
-    </Column>
-    <Column field="tag" header="Tag" sortable class="desktop-col" header-class="desktop-col">
-      <template #body="{ data }">
-        <span class="tags">
-          <Tag
-            v-for="tagId in data.tagIds"
-            :key="tagId"
-            :value="registry.tagName(tagId)"
-            severity="secondary"
-          />
-        </span>
-      </template>
-    </Column>
-    <Column
-      field="amount"
-      header="Importo"
-      sortable
-      class="amount-col desktop-col"
-      header-class="amount-col desktop-col"
-    >
-      <template #body="{ data }">
-        <span :class="data.categoryType === 'EXPENSE' ? 'expense' : 'income'">{{
-          money(data)
-        }}</span>
-      </template>
-    </Column>
-    <Column class="actions-col">
-      <template #body="{ data }">
-        <Button
-          v-if="isRealEntry(data)"
-          icon="pi pi-trash"
-          aria-label="Elimina movimento"
-          text
-          size="small"
-          severity="danger"
-          @click.stop="askRemove(data)"
-        />
-      </template>
-    </Column>
-  </DataTable>
+      </span>
+    </template>
+    <template #amount-cell="{ row }">
+      <span :class="row.original.categoryType === 'EXPENSE' ? 'expense' : 'income'">{{
+        money(row.original)
+      }}</span>
+    </template>
+    <template #actions-cell="{ row }">
+      <UButton
+        v-if="isRealEntry(row.original)"
+        icon="i-lucide-trash-2"
+        aria-label="Elimina movimento"
+        variant="ghost"
+        size="sm"
+        color="error"
+        class="icon-btn"
+        @click.stop="askRemove(row.original)"
+      />
+    </template>
+  </UTable>
+  <TablePager :first="state.first" :rows="state.rows" :total="total" @page="onPage" />
 </template>
 
 <style scoped>
@@ -489,7 +543,7 @@ defineExpose({
   margin-bottom: 0.75rem;
   padding: 0.5rem;
   border-radius: 6px;
-  background: var(--p-highlight-background);
+  background: var(--ui-bg-elevated);
 }
 
 .bulk-count {
@@ -497,9 +551,12 @@ defineExpose({
 }
 
 .recurring {
-  font-size: 0.8rem;
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: -0.1rem;
   margin-right: 0.25rem;
-  color: var(--p-primary-color);
+  color: var(--ui-primary);
 }
 
 .compact {
@@ -527,7 +584,7 @@ defineExpose({
 
 .compact-details {
   font-size: 0.85rem;
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 .tags {
@@ -542,14 +599,10 @@ defineExpose({
 }
 
 .expense {
-  color: var(--p-red-600);
+  color: var(--ui-error);
 }
 
 .income {
-  color: var(--p-green-600);
-}
-
-:deep(.p-datatable-tbody > tr) {
-  cursor: pointer;
+  color: var(--ui-success);
 }
 </style>

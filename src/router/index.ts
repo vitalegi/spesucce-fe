@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import { installAuthGuard } from '@vitalegi/auth-cognito'
 import { useAuthStore } from '@/stores/auth'
 
 declare module 'vue-router' {
@@ -77,16 +78,9 @@ export function createAppRouter(
     ],
   })
 
-  // Al primo ingresso si tenta di rigenerare la sessione dal cookie di refresh, poi si decide.
-  let bootstrap: Promise<boolean> | null = null
-  router.beforeEach(async (to) => {
-    const auth = useAuthStore()
-    if (!bootstrap) bootstrap = auth.refresh()
-    await bootstrap
-    if (to.meta.requiresAuth && !auth.isAuthenticated) {
-      return { name: 'home' }
-    }
-  })
+  // Al primo ingresso ripristina la sessione dal cookie di refresh, poi protegge le rotte con
+  // meta.requiresAuth (senza sessione -> home).
+  installAuthGuard(router, useAuthStore)
 
   return router
 }

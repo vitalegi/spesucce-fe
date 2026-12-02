@@ -1,11 +1,9 @@
 <script setup lang="ts">
+import { useToast } from '@nuxt/ui/composables'
+import type { TableRow } from '@nuxt/ui'
+import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
-import Message from 'primevue/message'
 import RecurrenceFormDialog from '@/components/recurrence/RecurrenceFormDialog.vue'
 import { describeRecurrence } from '@/components/recurrence/recurrenceForm'
 import { signedAmount } from '@/components/entry/entryTableQuery'
@@ -51,7 +49,7 @@ function open(recurrence: Recurrence | null) {
 }
 
 function onSaved() {
-  toast.add({ severity: 'success', summary: 'Ricorrenza salvata', life: 2000 })
+  toast.add({ color: 'success', title: 'Ricorrenza salvata', duration: 2000 })
   void load()
 }
 </script>
@@ -60,52 +58,61 @@ function onSaved() {
   <section data-testid="recurrences-view">
     <div class="header">
       <h1>Ricorrenze · {{ boards.currentBoard?.name }}</h1>
-      <Button label="Nuova" icon="pi pi-plus" class="fab-mobile" @click="open(null)" />
+      <UButton label="Nuova" icon="i-lucide-plus" class="fab-mobile" @click="open(null)" />
     </div>
     <p class="hint">
       Le occorrenze non si salvano: compaiono tra i movimenti, nei saldi, nelle statistiche e negli
       obiettivi fino a oggi (o fino alla data di fine del filtro).
     </p>
-    <Message v-if="error" severity="error">{{ error }}</Message>
-    <DataTable
-      :value="recurrences"
-      data-key="id"
-      size="small"
-      striped-rows
-      @row-click="(e) => open(e.data as Recurrence)"
+    <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
+    <UTable
+      :data="recurrences"
+      :on-select="(_e: Event, row: TableRow<Recurrence>) => open(row.original)"
+      class="clickable-rows"
+      :columns="[
+        { id: 'c1', header: 'Ricorrenza', meta: { class: { th: 'mobile-col', td: 'mobile-col' } } },
+        {
+          id: 'c2',
+          header: 'Descrizione',
+          meta: { class: { th: 'desktop-col', td: 'desktop-col' } },
+        },
+        { id: 'c3', header: 'Quando', meta: { class: { th: 'desktop-col', td: 'desktop-col' } } },
+        {
+          id: 'c4',
+          header: 'Categoria',
+          meta: { class: { th: 'desktop-col', td: 'desktop-col' } },
+        },
+        { id: 'c5', header: 'Account', meta: { class: { th: 'desktop-col', td: 'desktop-col' } } },
+        {
+          id: 'c6',
+          header: 'Importo',
+          meta: { class: { th: 'amount-col desktop-col', td: 'amount-col desktop-col' } },
+        },
+      ]"
     >
       <template #empty>Nessuna ricorrenza.</template>
-      <Column header="Ricorrenza" class="mobile-col" header-class="mobile-col">
-        <template #body="{ data }">
-          <div class="compact-main">
-            <strong>{{ data.description ?? registry.categoryName(data.categoryId) }}</strong>
-            <span class="nowrap">{{
-              formatMoney(signedAmount(data), boards.currentBoard?.currency)
-            }}</span>
-          </div>
-          <div class="compact-details">
-            {{ describeRecurrence(data) }} · {{ registry.accountName(data.accountId) }}
-          </div>
-        </template>
-      </Column>
-      <Column header="Descrizione" class="desktop-col" header-class="desktop-col">
-        <template #body="{ data }">{{ data.description ?? '—' }}</template>
-      </Column>
-      <Column header="Quando" class="desktop-col" header-class="desktop-col">
-        <template #body="{ data }">{{ describeRecurrence(data) }}</template>
-      </Column>
-      <Column header="Categoria" class="desktop-col" header-class="desktop-col">
-        <template #body="{ data }">{{ registry.categoryName(data.categoryId) }}</template>
-      </Column>
-      <Column header="Account" class="desktop-col" header-class="desktop-col">
-        <template #body="{ data }">{{ registry.accountName(data.accountId) }}</template>
-      </Column>
-      <Column header="Importo" class="amount-col desktop-col" header-class="amount-col desktop-col">
-        <template #body="{ data }">{{
-          formatMoney(signedAmount(data), boards.currentBoard?.currency)
-        }}</template>
-      </Column>
-    </DataTable>
+      <template #c1-cell="{ row }">
+        <div class="compact-main">
+          <strong>{{
+            row.original.description ?? registry.categoryName(row.original.categoryId)
+          }}</strong>
+          <span class="nowrap">{{
+            formatMoney(signedAmount(row.original), boards.currentBoard?.currency)
+          }}</span>
+        </div>
+        <div class="compact-details">
+          {{ describeRecurrence(row.original) }} ·
+          {{ registry.accountName(row.original.accountId) }}
+        </div>
+      </template>
+      <template #c2-cell="{ row }">{{ row.original.description ?? '—' }}</template>
+      <template #c3-cell="{ row }">{{ describeRecurrence(row.original) }}</template>
+      <template #c4-cell="{ row }">{{ registry.categoryName(row.original.categoryId) }}</template>
+      <template #c5-cell="{ row }">{{ registry.accountName(row.original.accountId) }}</template>
+      <template #c6-cell="{ row }">{{
+        formatMoney(signedAmount(row.original), boards.currentBoard?.currency)
+      }}</template>
+    </UTable>
     <RecurrenceFormDialog
       v-model:visible="dialogVisible"
       :recurrence="editing"
@@ -125,7 +132,7 @@ function onSaved() {
 }
 
 .hint {
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
   font-size: 0.9rem;
 }
 
@@ -141,15 +148,11 @@ function onSaved() {
 
 .compact-details {
   font-size: 0.85rem;
-  color: var(--p-text-muted-color);
+  color: var(--ui-text-muted);
 }
 
 :deep(.amount-col) {
   text-align: right;
   white-space: nowrap;
-}
-
-:deep(.p-datatable-tbody > tr) {
-  cursor: pointer;
 }
 </style>
