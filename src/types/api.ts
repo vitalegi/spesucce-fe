@@ -31,6 +31,8 @@ export interface Account {
   boardId: number
   name: string
   initialBalance: number
+  /** data di chiusura (inclusa): da allora non si usa in operazioni nuove; null/assente = aperto */
+  closedAt?: string | null
 }
 
 export interface AccountRequest {
@@ -43,6 +45,8 @@ export interface Category {
   boardId: number
   name: string
   type: CategoryType
+  /** archiviata: non si usa in operazioni nuove, resta in storico, filtri e statistiche */
+  archived?: boolean
 }
 
 export interface Tag {

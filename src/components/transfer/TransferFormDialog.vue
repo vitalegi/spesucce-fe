@@ -50,6 +50,9 @@ const complete = computed(() => isComplete(form.value))
 const sameAccount = computed(
   () => form.value.fromAccountId !== null && form.value.fromAccountId === form.value.toAccountId,
 )
+// un account chiuso resta proponibile solo se e' gia' usato dal trasferimento in modifica
+const fromOptions = computed(() => registry.usableAccounts(props.transfer?.fromAccountId ?? null))
+const toOptions = computed(() => registry.usableAccounts(props.transfer?.toAccountId ?? null))
 const title = computed(() => (props.transfer ? 'Modifica trasferimento' : 'Nuovo trasferimento'))
 
 async function save() {
@@ -70,7 +73,7 @@ async function save() {
   }
 }
 
-defineExpose({ form, save })
+defineExpose({ form, save, fromOptions, toOptions })
 </script>
 
 <template>
@@ -92,7 +95,7 @@ defineExpose({ form, save })
         Da
         <Select
           v-model="form.fromAccountId"
-          :options="registry.accounts"
+          :options="fromOptions"
           option-label="name"
           option-value="id"
           placeholder="Account di origine"
@@ -103,7 +106,7 @@ defineExpose({ form, save })
         A
         <Select
           v-model="form.toAccountId"
-          :options="registry.accounts"
+          :options="toOptions"
           option-label="name"
           option-value="id"
           placeholder="Account di destinazione"

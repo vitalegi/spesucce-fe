@@ -3,6 +3,7 @@ import { reactive } from 'vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
+import Tag from 'primevue/tag'
 import EditableNameRow from './EditableNameRow.vue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -47,7 +48,30 @@ defineExpose({ addCategory })
                 registry.deleteCategory(category.id),
               )
             "
-          />
+          >
+            <Tag v-if="category.archived" severity="secondary" value="archiviata" />
+            <template v-if="boards.isOwner">
+              <Button
+                v-if="category.archived"
+                icon="pi pi-replay"
+                aria-label="Ripristina"
+                text
+                size="small"
+                :data-testid="`restore-category-${category.id}`"
+                @click="run(() => registry.archiveCategory(category.id, false))"
+              />
+              <Button
+                v-else
+                icon="pi pi-inbox"
+                aria-label="Archivia"
+                text
+                size="small"
+                severity="secondary"
+                :data-testid="`archive-category-${category.id}`"
+                @click="run(() => registry.archiveCategory(category.id, true))"
+              />
+            </template>
+          </EditableNameRow>
         </li>
       </ul>
       <form v-if="boards.isOwner" class="add" @submit.prevent="addCategory(section.type)">
