@@ -29,7 +29,7 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 |---|---|
 | Frontend | Vue 3.5 + TypeScript + Vite (pnpm), PrimeVue 5 (tema Aura), Pinia, Vue Router, Vitest; grafici con **Chart.js** tramite il componente `Chart` di PrimeVue (installato con FE-10) |
 | Auth | AWS Cognito: Hosted UI + PKCE; token validati dal backend via OIDC |
-| Backend | Quarkus 3.40.1, Java 21, **MyBatis con mapper XML** (`quarkus-mybatis` 3.0.0), Flyway, Hibernate Validator, Lombok; test con JUnit, RestAssured, AssertJ |
+| Backend | Quarkus 4.0.1 (Jackson 3), Java 21, **MyBatis: query semplici in annotazione, complesse in XML** (`quarkus-mybatis` 3.0.0), Flyway, Hibernate Validator, Lombok; test con JUnit, RestAssured, AssertJ |
 | DB | PostgreSQL 18 (sul Raspberry è già installato) |
 | Hosting | Raspberry Pi con Docker |
 
@@ -61,9 +61,11 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 ### Backend
 - **Organizzazione per dominio** (approvata): `account`, `auth`, `board`, `category`, `common`, `entry`, `stats`, `tag`,
   `transfer`, `user`; in ogni pacchetto resource, service, mapper, DTO e righe.
-- **SQL solo nei mapper XML**: interfaccia `src/main/java/it/vitalegi/spesucce/<dominio>/XMapper.java` + file
+- **Mapper MyBatis** (decisione del 02/12/2026, sostituisce "SQL solo in XML"): query semplici in annotazione
+  (`@Select`/`@Insert`/`@Update`/`@Delete` con text block) su `src/main/java/it/vitalegi/spesucce/<dominio>/XMapper.java`;
+  query complesse (SQL dinamico, frammenti `<sql>`/`<include>`, CTE, più di ~6 righe) nel file
   `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml` (MyBatis lo carica per convenzione di percorso).
-  Niente SQL nelle annotazioni, niente provider Java. Frammenti riusati con `<sql>` / `<include>` e proprietà con nome.
+  Niente provider Java. Frammenti riusati con `<sql>` / `<include>` e proprietà con nome.
 - Parametri sempre `#{...}`; `${...}` solo per testo SQL interno (proprietà di `<include>`) o valori da whitelist
   (es. `EntrySort` per l'ORDER BY), mai input dell'utente.
 - Righe DB: classi Lombok `@Data`; richieste: `record` validati con Bean Validation.
