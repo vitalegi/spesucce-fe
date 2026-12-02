@@ -362,10 +362,10 @@ defineExpose({
           ? 'i-lucide-arrow-up-narrow-wide'
           : 'i-lucide-arrow-down-wide-narrow'
       "
-      :label="mobileSort.dir === 'asc' ? 'Crescente' : 'Decrescente'"
       color="neutral"
       variant="outline"
       :aria-label="`Ordine ${mobileSort.dir === 'asc' ? 'crescente' : 'decrescente'}: inverti`"
+      class="icon-btn"
       data-testid="mobile-sort-dir"
       @click="toggleSortDir"
     />
