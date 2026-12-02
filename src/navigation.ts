@@ -1,7 +1,7 @@
 import type { RouteLocationRaw, RouteRecordNameGeneric } from 'vue-router'
 import type { BoardFeatures } from '@/types/api'
 
-export type SectionKey = 'entries' | 'transfers' | 'stats' | 'goals' | 'settings'
+export type SectionKey = 'entries' | 'recurrences' | 'transfers' | 'stats' | 'goals' | 'settings'
 
 export interface Section {
   key: SectionKey
@@ -25,6 +25,13 @@ export function boardSections(boardId: number, features?: BoardFeatures): Sectio
       shortLabel: 'Movimenti',
       icon: 'i-lucide-list',
       to: to('entries'),
+    },
+    {
+      key: 'recurrences',
+      label: 'Ricorrenze',
+      shortLabel: 'Ricorr.',
+      icon: 'i-lucide-repeat',
+      to: to('recurrences'),
     },
     {
       key: 'transfers',
@@ -60,7 +67,7 @@ export function boardSections(boardId: number, features?: BoardFeatures): Sectio
 
 const SECTION_OF_ROUTE: Record<string, SectionKey> = {
   entries: 'entries',
-  recurrences: 'entries',
+  recurrences: 'recurrences',
   transfers: 'transfers',
   stats: 'stats',
   goals: 'goals',

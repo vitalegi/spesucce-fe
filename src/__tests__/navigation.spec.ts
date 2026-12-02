@@ -9,13 +9,15 @@ describe('navigation', () => {
 
         expect(sections.map((s) => s.key)).toEqual([
           'entries',
+          'recurrences',
           'transfers',
           'stats',
           'goals',
           'settings',
         ])
         expect(sections[0]!.to).toEqual({ name: 'entries', params: { boardId: 7 } })
-        expect(sections[4]!.to).toEqual({ name: 'board-settings', params: { boardId: 7 } })
+        expect(sections[1]!.to).toEqual({ name: 'recurrences', params: { boardId: 7 } })
+        expect(sections[5]!.to).toEqual({ name: 'board-settings', params: { boardId: 7 } })
       })
     })
   })
@@ -24,7 +26,7 @@ describe('navigation', () => {
     describe('when the active section is computed', () => {
       it('then sub pages belong to their section and other pages to none', () => {
         expect(activeSection('entries')).toBe('entries')
-        expect(activeSection('recurrences')).toBe('entries')
+        expect(activeSection('recurrences')).toBe('recurrences')
         expect(activeSection('board-settings')).toBe('settings')
         expect(activeSection('boards')).toBeNull()
         expect(activeSection(undefined)).toBeNull()
@@ -37,7 +39,13 @@ describe('navigation', () => {
       it('then the goals section is not offered', () => {
         const sections = boardSections(7, { goals: false })
 
-        expect(sections.map((s) => s.key)).toEqual(['entries', 'transfers', 'stats', 'settings'])
+        expect(sections.map((s) => s.key)).toEqual([
+          'entries',
+          'recurrences',
+          'transfers',
+          'stats',
+          'settings',
+        ])
       })
     })
   })
