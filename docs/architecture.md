@@ -40,12 +40,12 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/callback` | `callback` | `CallbackView`: completa il login PKCE, poi va alla home o al percorso salvato | no |
 | `/invite/:token` | `invite` | `InviteAcceptView`: accetta l'invito; da anonimo salva il link per dopo il login | no |
 | `/session-expired` | `session-expired` | `SessionExpiredView` | no |
-| `/boards` | `boards` | `BoardsView`: elenco e creazione board | sì |
+| `/boards` | `boards` | `BoardsView`: elenco e creazione board (con la scelta delle funzionalità: obiettivi opzionali, proposti attivi) | sì |
 | `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/recurrences` | `recurrences` | `RecurrencesView`: elenco delle ricorrenze (link da Movimenti), creazione e modifica dell'intera serie | sì |
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/stats` | `stats` | `StatsView`: schede "Andamento" (periodo, totali, grafici, tabella per account) e "Cashflow" | sì |
-| `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi | sì |
+| `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi; con gli obiettivi disabilitati sulla board solo un avviso | sì |
 | `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri, Import/Export, Storico | sì |
 | altro | `not-found` | `NotFoundView` | no |
 
@@ -67,11 +67,11 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | Componente | Cosa fa |
 |---|---|
-| `navigation.ts` | sezioni di una board (`boardSections`) e sezione attiva per rotta (`activeSection`), usate dal menu desktop e dalla barra in basso |
+| `navigation.ts` | sezioni di una board (`boardSections`, senza quelle delle funzionalità disabilitate) e sezione attiva per rotta (`activeSection`), usate dal menu desktop e dalla barra in basso |
 | `BottomNav` | su schermi ≤ 768px: barra fissa in basso con le cinque sezioni della board (Ricorrenze conta come Movimenti), con margine per la safe area di iOS |
 | `App.vue` | barra con voci Movimenti / Trasferimenti / Statistiche / Obiettivi / Impostazioni / Board (su mobile solo titolo, board, icona Board e logout; le sezioni passano a `BottomNav`), `BoardSwitcher`, logout; Toast e ConfirmDialog globali |
 | `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
-| `board/BoardGeneralPanel` | nome, valuta, cancellazione board (owner) |
+| `board/BoardGeneralPanel` | nome, valuta, funzionalità (obiettivi), cancellazione board (owner) |
 | `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
 | `board/AccountsPanel` | account con saldo iniziale, stella per il preferito personale (non sui chiusi), "chiuso dal …", chiusura con data (default oggi) e riapertura per l'owner |
 | `board/CategoriesPanel` | categorie divise in Uscite / Entrate, archiviazione e ripristino per l'owner |
@@ -112,6 +112,14 @@ messaggi italiani.
 ### Inserimento di un movimento
 `EntriesView` apre `EntryFormDialog`; il form parte come uscita di oggi sull'account preferito
 (`entryForm.emptyForm`). Al salvataggio si crea o modifica l'entry e la tabella si ricarica dalla prima pagina.
+
+### Funzionalità della board
+Movimenti, ricorrenze e trasferimenti sono sempre attivi; gli obiettivi sono opzionali (`board.features.goals`,
+assente = attivi). Si scelgono alla creazione (`BoardsView`) e l'owner li cambia in Impostazioni → Generale
+(`PUT /boards/{id}/features`). Se disabilitarli cancellerebbe obiettivi il backend risponde 409 con il conteggio:
+`BoardGeneralPanel` avvisa che verranno eliminati N obiettivi in modo non reversibile e, solo con il consenso, ripete
+la richiesta con `confirmDataLoss: true`; con Annulla (o chiudendo l'avviso) la casella torna attiva. Con gli obiettivi
+disabilitati la voce Obiettivi sparisce dal menu e dalla barra in basso.
 
 ### Account chiusi e categorie archiviate
 Un account chiuso (`closedAt`) o una categoria archiviata (`archived`) non si propongono nei form di movimenti,
