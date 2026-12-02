@@ -7,13 +7,23 @@ import { statsApi } from '@/api/stats'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { mountWithApp } from '@/test/mount'
-import type { AccountBalance, Granularity, Summary, TrendPoint } from '@/types/api'
+import type {
+  AccountBalance,
+  CategoryTrendPoint,
+  Granularity,
+  Summary,
+  TrendPoint,
+} from '@/types/api'
 
 vi.mock('@/api/stats', () => ({
   statsApi: {
     summary: vi.fn<(b: number, from?: string, to?: string) => Promise<Summary>>(),
     balances: vi.fn<(b: number, date?: string) => Promise<AccountBalance[]>>(),
     trend: vi.fn<(b: number, from: string, to: string, g: Granularity) => Promise<TrendPoint[]>>(),
+    categoryTrend:
+      vi.fn<
+        (b: number, from: string, to: string, g: Granularity) => Promise<CategoryTrendPoint[]>
+      >(),
     balanceTrend:
       vi.fn<(b: number, from: string, to: string, g: Granularity) => Promise<AccountBalance[]>>(),
     firstDate: vi.fn<(b: number) => Promise<string | null>>(),
@@ -57,6 +67,8 @@ describe('StatsPanel', () => {
       .mockReset()
       .mockResolvedValue([{ date: '2026-11-30', accountId: 1, balance: 4321 }])
     vi.mocked(statsApi.trend).mockReset().mockResolvedValue([])
+    vi.mocked(statsApi.categoryTrend).mockReset().mockResolvedValue([])
+    localStorage.clear()
     vi.mocked(statsApi.balanceTrend).mockReset().mockResolvedValue([])
     vi.mocked(statsApi.firstDate).mockReset().mockResolvedValue('2025-03-10')
   })
@@ -64,7 +76,7 @@ describe('StatsPanel', () => {
   afterEach(() => vi.useRealTimers())
 
   const mount = () =>
-    mountWithApp(StatsPanel, { pinia, stubs: { BarChart: true, LineChart: true } })
+    mountWithApp(StatsPanel, { pinia, stubs: { BarChart: true, LineChart: true, PieChart: true } })
 
   /** Ogni aggiornamento di un grafico: vue-chartjs ridisegna a ogni cambio (anche profondo) di data o options. */
   type Reinit = { type: string; labels: string[]; values: number[] }
@@ -139,9 +151,22 @@ describe('StatsPanel', () => {
   describe('given the charts of a month', () => {
     describe('when the period changes to the year', () => {
       it('then each chart is updated once, directly with the data of the new period', async () => {
+        vi.mocked(statsApi.categoryTrend).mockResolvedValue([
+          {
+            periodStart: '2026-11-03',
+            categoryId: 5,
+            categoryType: 'EXPENSE',
+            income: 0,
+            expense: 9,
+          },
+        ])
         const wrapper = mountWithApp(StatsPanel, {
           pinia,
-          stubs: { BarChart: recordingChart('bar'), LineChart: recordingChart('line') },
+          stubs: {
+            BarChart: recordingChart('bar'),
+            LineChart: recordingChart('line'),
+            PieChart: recordingChart('pie'),
+          },
         })
         await flushPromises()
         reinits.length = 0
@@ -152,6 +177,15 @@ describe('StatsPanel', () => {
         vi.mocked(statsApi.trend).mockResolvedValue([
           { periodStart: '2026-01-01', income: 100, expense: 40 },
         ])
+        vi.mocked(statsApi.categoryTrend).mockResolvedValue([
+          {
+            periodStart: '2026-01-01',
+            categoryId: 5,
+            categoryType: 'EXPENSE',
+            income: 0,
+            expense: 40,
+          },
+        ])
         vi.mocked(statsApi.balanceTrend).mockResolvedValue([
           { date: '2026-01-31', accountId: 1, balance: 60 },
         ])
@@ -160,8 +194,9 @@ describe('StatsPanel', () => {
         await flushPromises()
 
         expect(reinits).toEqual([
-          { type: 'bar', labels: ['Spesa'], values: [40] },
+          { type: 'pie', labels: ['Spesa'], values: [40] },
           { type: 'bar', labels: ['gen 2026'], values: [100, 40] },
+          { type: 'bar', labels: ['gen 2026'], values: [40] },
           { type: 'line', labels: ['gen 2026'], values: [60] },
         ])
       })
@@ -186,6 +221,31 @@ describe('StatsPanel', () => {
 
         expect(wrapper.text()).toMatch(/2,00\s€/)
         expect(wrapper.text()).not.toMatch(/\b1,00\s€/)
+      })
+    })
+  })
+
+  describe('given the expenses by category over time (FE-27)', () => {
+    describe('when the panel is first shown', () => {
+      it('then the category trend of the period is loaded and 5 categories are shown', async () => {
+        const wrapper = mount()
+        await flushPromises()
+
+        expect(statsApi.categoryTrend).toHaveBeenCalledWith(1, '2026-11-01', '2026-11-30', 'DAY')
+        expect(wrapper.vm.topCategories).toBe(5)
+      })
+    })
+
+    describe('when another number of categories is chosen', () => {
+      it('then the choice is kept for the next visit', async () => {
+        const first = mount()
+        await flushPromises()
+
+        first.vm.setTopCategories(0)
+        const second = mount()
+        await flushPromises()
+
+        expect(second.vm.topCategories).toBe(0)
       })
     })
   })

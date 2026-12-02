@@ -34,6 +34,7 @@ declare module 'vue' {
     LineChart: typeof import('./src/components/stats/LineChart.vue')['default']
     MembersPanel: typeof import('./src/components/board/MembersPanel.vue')['default']
     PeriodPicker: typeof import('./src/components/PeriodPicker.vue')['default']
+    PieChart: typeof import('./src/components/stats/PieChart.vue')['default']
     RecurrenceFormDialog: typeof import('./src/components/recurrence/RecurrenceFormDialog.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

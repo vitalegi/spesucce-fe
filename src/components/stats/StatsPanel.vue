@@ -3,6 +3,7 @@ import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import BarChart from './BarChart.vue'
 import LineChart from './LineChart.vue'
+import PieChart from './PieChart.vue'
 import { statsApi } from '@/api/stats'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -19,10 +20,17 @@ import {
 import {
   accountsWithMovements,
   balanceLines,
-  expenseByCategory,
+  categoryTrend,
+  expenseShare,
   incomeExpenseTrend,
 } from './chartData'
-import type { AccountBalance, Granularity, Summary, TrendPoint } from '@/types/api'
+import type {
+  AccountBalance,
+  CategoryTrendPoint,
+  Granularity,
+  Summary,
+  TrendPoint,
+} from '@/types/api'
 
 const boards = useBoardsStore()
 const registry = useRegistryStore()
@@ -37,6 +45,7 @@ interface Loaded {
   summary: Summary | null
   balances: AccountBalance[]
   trend: TrendPoint[]
+  categoryTrend: CategoryTrendPoint[]
   balanceTrend: AccountBalance[]
   granularity: Granularity
 }
@@ -44,6 +53,7 @@ const loaded = shallowRef<Loaded>({
   summary: null,
   balances: [],
   trend: [],
+  categoryTrend: [],
   balanceTrend: [],
   granularity: granularityOf(period.value),
 })
@@ -67,15 +77,23 @@ async function load() {
     const range = periodRange(period.value)
     const chartRange = range ?? { from: (await statsApi.firstDate(boardId)) ?? today, to: today }
     const g = granularityOf(period.value)
-    const [s, b, t, bt] = await Promise.all([
+    const [s, b, t, ct, bt] = await Promise.all([
       statsApi.summary(boardId, range?.from, range?.to),
       statsApi.balances(boardId, chartRange.to),
       statsApi.trend(boardId, chartRange.from, chartRange.to, g),
+      statsApi.categoryTrend(boardId, chartRange.from, chartRange.to, g),
       statsApi.balanceTrend(boardId, chartRange.from, chartRange.to, g),
     ])
     // una risposta arrivata dopo quella di un periodo scelto piu' tardi non deve sovrascriverla
     if (request !== lastRequest) return
-    loaded.value = { summary: s, balances: b, trend: t, balanceTrend: bt, granularity: g }
+    loaded.value = {
+      summary: s,
+      balances: b,
+      trend: t,
+      categoryTrend: ct,
+      balanceTrend: bt,
+      granularity: g,
+    }
   } catch (e) {
     if (request === lastRequest) error.value = errorMessage(e)
   } finally {
@@ -93,8 +111,50 @@ const setKind = (kind: PeriodKind) => setPeriod({ kind, anchor: new Date() })
 
 onMounted(load)
 
-const categoryChart = computed(() =>
-  expenseByCategory(summary.value?.byCategory ?? [], registry.categoryName),
+/** Torta delle uscite per categoria (FE-26): sotto il 5% del totale in "Altro". */
+const pieChart = computed(() =>
+  expenseShare(summary.value?.byCategory ?? [], registry.categoryName),
+)
+
+/** Quante categorie mostrare nell'andamento per categoria (FE-27); 0 = tutte. Preferenza del solo browser. */
+const TOP_CATEGORIES_KEY = 'spesucce.stats.topCategories'
+const TOP_CATEGORY_OPTIONS = [
+  { label: '3 categorie', value: 3 },
+  { label: '5 categorie', value: 5 },
+  { label: '10 categorie', value: 10 },
+  { label: 'Tutte', value: 0 },
+]
+const DEFAULT_TOP_CATEGORIES = 5
+function readTopCategories(): number {
+  try {
+    const saved = localStorage.getItem(TOP_CATEGORIES_KEY)
+    const value = Number(saved)
+    return saved !== null && TOP_CATEGORY_OPTIONS.some((o) => o.value === value)
+      ? value
+      : DEFAULT_TOP_CATEGORIES
+  } catch {
+    return DEFAULT_TOP_CATEGORIES
+  }
+}
+const topCategories = ref(readTopCategories())
+function setTopCategories(value: number) {
+  topCategories.value = value
+  try {
+    localStorage.setItem(TOP_CATEGORIES_KEY, String(value))
+  } catch {
+    // storage non disponibile (navigazione privata): la scelta vale solo per questa pagina
+  }
+}
+
+const categoryTrendChart = computed(() =>
+  categoryTrend(
+    loaded.value.categoryTrend,
+    // tutti i periodi del grafico: il trend per categoria contiene solo quelli con movimenti
+    loaded.value.trend.map((p) => p.periodStart),
+    loaded.value.granularity,
+    registry.categoryName,
+    topCategories.value === 0 ? null : topCategories.value,
+  ),
 )
 const trendChart = computed(() => incomeExpenseTrend(loaded.value.trend, loaded.value.granularity))
 const balanceChart = computed(() =>
@@ -146,7 +206,30 @@ function buildOptions(valueAxis: 'x' | 'y', legend: boolean) {
   }
 }
 
-const categoryOptions = computed(() => buildOptions('x', false))
+/** Ciambella: legenda in basso, tooltip con importo e percentuale sul totale delle uscite. */
+const pieOptions = computed(() => ({
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { position: 'bottom' as const },
+    tooltip: {
+      callbacks: {
+        label: (ctx: { label: string; dataIndex: number; parsed: number }) =>
+          `${ctx.label}: ${money(ctx.parsed)} (${pieChart.value.percentages[ctx.dataIndex]?.toLocaleString('it-IT')}%)`,
+      },
+    },
+  },
+}))
+/** Andamento per categoria: barre impilate (il totale della colonna e' l'uscita del periodo). */
+const categoryTrendOptions = computed(() => {
+  const base = buildOptions('y', true)
+  return {
+    ...base,
+    scales: {
+      x: { ...base.scales.x, stacked: true },
+      y: { ...base.scales.y, stacked: true },
+    },
+  }
+})
 const trendOptions = computed(() => buildOptions('y', true))
 // legenda solo con piu' linee: il booleano cambia di rado, cosi' le opzioni non cambiano a ogni nuovo dato
 const balanceLegend = computed(() => balanceChart.value.datasets.length > 1)
@@ -168,7 +251,7 @@ const accountRows = computed(() =>
   }),
 )
 
-defineExpose({ shift, setKind, period })
+defineExpose({ shift, setKind, period, topCategories, setTopCategories })
 </script>
 
 <template>
@@ -194,14 +277,38 @@ defineExpose({ shift, setKind, period })
   <div class="charts">
     <figure class="chart-card">
       <figcaption>Uscite per categoria</figcaption>
-      <p v-if="categoryChart.labels.length === 0" class="empty">Nessuna uscita nel periodo.</p>
-      <div v-else :style="{ height: `${Math.max(160, categoryChart.labels.length * 32)}px` }">
-        <BarChart :data="categoryChart" :options="categoryOptions" />
+      <p v-if="pieChart.labels.length === 0" class="empty">Nessuna uscita nel periodo.</p>
+      <div v-else class="chart pie">
+        <PieChart :data="pieChart" :options="pieOptions" />
       </div>
     </figure>
     <figure class="chart-card">
       <figcaption>Entrate e uscite</figcaption>
       <div class="chart"><BarChart :data="trendChart" :options="trendOptions" /></div>
+    </figure>
+    <figure class="chart-card wide" data-testid="category-trend">
+      <figcaption class="with-menu">
+        <span>Uscite per categoria nel tempo</span>
+        <USelect
+          :model-value="topCategories"
+          :items="TOP_CATEGORY_OPTIONS"
+          size="sm"
+          aria-label="Categorie da mostrare"
+          class="w-36"
+          @update:model-value="(v: number) => setTopCategories(v)"
+        />
+      </figcaption>
+      <p v-if="categoryTrendChart.datasets.length === 0" class="empty">
+        Nessuna uscita nel periodo.
+      </p>
+      <!-- con molte categorie la legenda va a capo: il grafico cresce per non schiacciare le barre -->
+      <div
+        v-else
+        class="chart"
+        :style="{ height: `${260 + Math.max(0, categoryTrendChart.datasets.length - 4) * 16}px` }"
+      >
+        <BarChart :data="categoryTrendChart" :options="categoryTrendOptions" />
+      </div>
     </figure>
     <figure class="chart-card wide">
       <figcaption>Saldo per account</figcaption>
@@ -313,6 +420,17 @@ defineExpose({ shift, setKind, period })
 
 .chart {
   height: 260px;
+}
+
+.chart.pie {
+  height: 300px;
+}
+
+.chart-card figcaption.with-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .table-scroll {

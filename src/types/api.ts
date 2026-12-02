@@ -200,6 +200,12 @@ export interface TrendPoint {
   expense: number
 }
 
+/** Punto dell'andamento per categoria (`stats/trend?groupBy=CATEGORY`): solo i periodi con movimenti. */
+export interface CategoryTrendPoint extends TrendPoint {
+  categoryId: number
+  categoryType: CategoryType
+}
+
 export interface AccountBalance {
   date: string
   accountId: number
