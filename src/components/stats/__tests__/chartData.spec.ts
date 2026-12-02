@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { balanceLines, expenseByCategory, incomeExpenseTrend, SERIES } from '../chartData'
+import {
+  accountsWithMovements,
+  balanceLines,
+  expenseByCategory,
+  incomeExpenseTrend,
+  SERIES,
+} from '../chartData'
 
 describe('chart data', () => {
   describe('given totals by category', () => {
@@ -62,6 +68,28 @@ describe('chart data', () => {
         expect(data.datasets.map((d) => d.label)).toEqual(['Intesa', 'Contanti'])
         expect(data.datasets[0]!.data).toEqual([1000, 900])
         expect(data.datasets[1]!.borderColor).toBe(SERIES[1])
+      })
+    })
+  })
+
+  describe('given accounts with and without movements in the period', () => {
+    describe('when the accounts to chart are chosen', () => {
+      it('then only those with income, expenses or transfers are kept, in their order', () => {
+        const accounts = [
+          { id: 1, name: 'Intesa' },
+          { id: 2, name: 'Chiuso' },
+          { id: 3, name: 'Contanti' },
+          { id: 4, name: 'Mai usato' },
+        ]
+        const totals = [
+          { accountId: 1, income: 0, expense: 10, transfersIn: 0, transfersOut: 0, netExpense: 10 },
+          { accountId: 2, income: 0, expense: 0, transfersIn: 0, transfersOut: 0, netExpense: 0 },
+          { accountId: 3, income: 0, expense: 0, transfersIn: 5, transfersOut: 0, netExpense: 0 },
+        ]
+
+        const charted = accountsWithMovements(accounts, totals)
+
+        expect(charted.map((a) => a.id)).toEqual([1, 3])
       })
     })
   })

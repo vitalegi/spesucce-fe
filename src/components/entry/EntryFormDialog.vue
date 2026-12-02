@@ -53,7 +53,11 @@ watch(
   },
 )
 
-const categories = computed(() => registry.categoriesByType(form.value.type))
+// account chiusi e categorie archiviate restano proponibili solo se sono quelli del movimento in modifica
+const accountOptions = computed(() => registry.usableAccounts(props.entry?.accountId ?? null))
+const categories = computed(() =>
+  registry.usableCategoriesByType(form.value.type, props.entry?.categoryId ?? null),
+)
 const complete = computed(() => isComplete(form.value))
 const title = computed(() => (props.entry ? 'Modifica movimento' : 'Nuovo movimento'))
 
@@ -80,7 +84,7 @@ async function save() {
   }
 }
 
-defineExpose({ form, save })
+defineExpose({ form, save, accountOptions, categories })
 </script>
 
 <template>
@@ -111,7 +115,7 @@ defineExpose({ form, save })
         Account
         <Select
           v-model="form.accountId"
-          :options="registry.accounts"
+          :options="accountOptions"
           option-label="name"
           option-value="id"
           placeholder="Account"

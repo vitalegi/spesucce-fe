@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import DataTable, { type DataTablePageEvent, type DataTableSortEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -181,6 +181,8 @@ const details = (entry: Entry) =>
 
 const money = (entry: Entry) => formatMoney(signedAmount(entry), boards.currentBoard?.currency)
 
+const bulkCategories = computed(() => registry.categories.filter((c) => !c.archived))
+
 defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowClick })
 </script>
 
@@ -233,7 +235,7 @@ defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowC
     <span class="bulk-count">{{ selected.length }} selezionati</span>
     <Select
       v-model="bulkAccountId"
-      :options="registry.accounts"
+      :options="registry.usableAccounts()"
       option-label="name"
       option-value="id"
       placeholder="Sposta su account"
@@ -249,7 +251,7 @@ defineExpose({ filters, reload, remove, selected, bulkDelete, bulkUpdate, onRowC
     />
     <Select
       v-model="bulkCategoryId"
-      :options="registry.categories"
+      :options="bulkCategories"
       option-label="name"
       option-value="id"
       placeholder="Cambia categoria"

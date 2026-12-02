@@ -59,7 +59,7 @@ corrente (`App.vue`).
 |---|---|---|
 | `auth` | access/id token, utente (`/users/me`) | login PKCE, callback, refresh con coalescing e refresh proattivo ogni 5 minuti, logout, sessione scaduta, header di autenticazione (anche sandbox) |
 | `boards` | elenco board, board corrente | caricamento dopo il login, board corrente ricordata in `localStorage` (fallback sulla prima), aggiornamenti locali dopo create/update/delete/accept; `isOwner` |
-| `registry` | account, categorie, tag, account preferito della board corrente | caricamento per board (`ensureLoaded`), CRUD con ordinamento per nome, nomi da id per la tabella |
+| `registry` | account, categorie, tag, account preferito della board corrente | caricamento per board (`ensureLoaded`), CRUD con ordinamento per nome, nomi da id per la tabella, chiusura/riapertura account e archiviazione categorie, opzioni per i form (`usableAccounts`, `usableCategoriesByType`) |
 
 I movimenti non stanno in uno store: la tabella li chiede al server pagina per pagina.
 
@@ -73,8 +73,8 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
 | `board/BoardGeneralPanel` | nome, valuta, cancellazione board (owner) |
 | `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
-| `board/AccountsPanel` | account con saldo iniziale, stella per il preferito personale |
-| `board/CategoriesPanel` | categorie divise in Uscite / Entrate |
+| `board/AccountsPanel` | account con saldo iniziale, stella per il preferito personale (non sui chiusi), "chiuso dal …", chiusura con data (default oggi) e riapertura per l'owner |
+| `board/CategoriesPanel` | categorie divise in Uscite / Entrate, archiviazione e ripristino per l'owner |
 | `board/TagsPanel` | tag della board |
 | `board/EditableNameRow` | riga con rinomina inline ed eliminazione (usata dai pannelli anagrafiche) |
 | `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag, "spalma nel cashflow su N mesi" (facoltativo, 2–120) |
@@ -113,6 +113,14 @@ messaggi italiani.
 `EntriesView` apre `EntryFormDialog`; il form parte come uscita di oggi sull'account preferito
 (`entryForm.emptyForm`). Al salvataggio si crea o modifica l'entry e la tabella si ricarica dalla prima pagina.
 
+### Account chiusi e categorie archiviate
+Un account chiuso (`closedAt`) o una categoria archiviata (`archived`) non si propongono nei form di movimenti,
+trasferimenti, ricorrenze e obiettivi né nella barra delle operazioni in blocco: `registry.usableAccounts(currentId)` e
+`usableCategoriesByType(type, currentId)` li escludono, tranne il valore già usato dall'elemento in modifica, che si può
+salvare senza cambiarlo (il backend accetta lo stesso account/categoria). Filtri, tabelle e tabella per account delle
+statistiche li mostrano sempre. La chiusura toglie l'account dai preferiti. Nel grafico dei saldi la linea si ferma
+alla chiusura (dato del backend).
+
 ### Trasferimenti
 `TransfersView` apre `TransferFormDialog`; il form (`transfer/transferForm.ts`) parte da oggi con l'account preferito
 come origine ed è completo solo con due account diversi e un importo positivo. Al salvataggio la tabella si ricarica
@@ -128,7 +136,8 @@ e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici parton
 I grafici usano Chart.js tramite il componente `Chart` di PrimeVue; i dati si preparano in funzioni pure
 (`stats/chartData.ts`). Colori dalla palette categorica di riferimento (`SERIES`, validata per il daltonismo), assegnati
 in ordine fisso: entrate = serie 1, uscite = serie 2, saldi = un colore per account nell'ordine delle anagrafiche (al
-massimo 8 linee, gli altri account restano nella tabella). Le uscite per categoria sono barre orizzontali di un solo
+massimo 8 linee, gli altri account restano nella tabella). Nei grafici compaiono solo gli account con movimenti nel
+periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zero); la tabella li mostra tutti. Le uscite per categoria sono barre orizzontali di un solo
 colore, ordinate dalla maggiore; legenda solo con più serie, importi in valuta su assi e tooltip.
 
 ### Obiettivi

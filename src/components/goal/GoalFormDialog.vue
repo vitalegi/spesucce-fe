@@ -46,7 +46,9 @@ const totalOk = computed(() => Math.abs(total.value - 100) <= TOLERANCE)
 const complete = computed(() => isComplete(form.value))
 const scopes = computed(() => [
   { label: 'Tutte le uscite', value: null },
-  ...registry.categoriesByType('EXPENSE').map((c) => ({ label: c.name, value: c.id })),
+  ...registry
+    .usableCategoriesByType('EXPENSE', props.goal?.categoryId ?? null)
+    .map((c) => ({ label: c.name, value: c.id })),
 ])
 
 function submit() {
