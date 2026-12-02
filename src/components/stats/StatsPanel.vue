@@ -17,7 +17,12 @@ import {
   type Period,
   type PeriodKind,
 } from '@/composables/period'
-import { balanceLines, expenseByCategory, incomeExpenseTrend } from './chartData'
+import {
+  accountsWithMovements,
+  balanceLines,
+  expenseByCategory,
+  incomeExpenseTrend,
+} from './chartData'
 import type { AccountBalance, Summary, TrendPoint } from '@/types/api'
 
 const boards = useBoardsStore()
@@ -77,7 +82,12 @@ const categoryChart = computed(() =>
 )
 const trendChart = computed(() => incomeExpenseTrend(trend.value, granularity.value))
 const balanceChart = computed(() =>
-  balanceLines(balanceTrend.value, registry.accounts, granularity.value),
+  balanceLines(
+    balanceTrend.value,
+    // nei grafici solo gli account movimentati nel periodo; la tabella sotto li mostra tutti
+    accountsWithMovements(registry.accounts, summary.value?.byAccount ?? []),
+    granularity.value,
+  ),
 )
 
 /** Opzioni comuni: griglia discreta, valori in valuta nei tooltip e sugli assi del valore. */

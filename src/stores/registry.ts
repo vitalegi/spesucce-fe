@@ -18,6 +18,16 @@ export const useRegistryStore = defineStore('registry', {
   getters: {
     categoriesByType: (state) => (type: CategoryType) =>
       state.categories.filter((c) => c.type === type),
+    /** Account per un'operazione nuova: esclusi i chiusi, tranne {@code currentId} (valore gia' in uso). */
+    usableAccounts:
+      (state) =>
+      (currentId: number | null = null): Account[] =>
+        state.accounts.filter((a) => !a.closedAt || a.id === currentId),
+    /** Categorie del tipo per un'operazione nuova: escluse le archiviate, tranne {@code currentId}. */
+    usableCategoriesByType:
+      (state) =>
+      (type: CategoryType, currentId: number | null = null): Category[] =>
+        state.categories.filter((c) => c.type === type && (!c.archived || c.id === currentId)),
     accountName: (state) => (id: number) => state.accounts.find((a) => a.id === id)?.name ?? '?',
     categoryName: (state) => (id: number) => state.categories.find((c) => c.id === id)?.name ?? '?',
     tagName: (state) => (id: number) => state.tags.find((t) => t.id === id)?.name ?? '?',
@@ -63,6 +73,16 @@ export const useRegistryStore = defineStore('registry', {
       this.accounts = this.accounts.filter((a) => a.id !== accountId)
       if (this.favouriteAccountId === accountId) this.favouriteAccountId = null
     },
+    async closeAccount(accountId: number, closedAt: string | null) {
+      const updated = await registryApi.closeAccount(this.requireBoard(), accountId, closedAt)
+      this.accounts = this.accounts.map((a) => (a.id === accountId ? updated : a))
+      // il backend toglie l'account chiuso dai preferiti
+      if (this.favouriteAccountId === accountId) this.favouriteAccountId = null
+    },
+    async reopenAccount(accountId: number) {
+      const updated = await registryApi.reopenAccount(this.requireBoard(), accountId)
+      this.accounts = this.accounts.map((a) => (a.id === accountId ? updated : a))
+    },
     async setFavourite(accountId: number | null) {
       this.favouriteAccountId = (
         await registryApi.setFavourite(this.requireBoard(), accountId)
@@ -76,6 +96,10 @@ export const useRegistryStore = defineStore('registry', {
     async renameCategory(categoryId: number, name: string) {
       const updated = await registryApi.renameCategory(this.requireBoard(), categoryId, name)
       this.categories = this.categories.map((c) => (c.id === categoryId ? updated : c)).sort(byName)
+    },
+    async archiveCategory(categoryId: number, archived: boolean) {
+      const updated = await registryApi.archiveCategory(this.requireBoard(), categoryId, archived)
+      this.categories = this.categories.map((c) => (c.id === categoryId ? updated : c))
     },
     async deleteCategory(categoryId: number) {
       await registryApi.deleteCategory(this.requireBoard(), categoryId)
