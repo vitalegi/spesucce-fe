@@ -222,8 +222,9 @@ Il modello di riferimento (immagini in GitHub Actions su GHCR, convenzioni degli
   (`mvnw verify`, `pnpm build` con `.env.production.local`) e il Dockerfile copia l'artefatto (backend
   `eclipse-temurin:21-jre-alpine`, frontend `nginx/nginx-unprivileged:1.31-alpine`). Dettagli in `docs/release.md`.
 - **[superato]** Copia dell'artefatto sul Raspberry con WinSCP e build dell'immagine sul Raspberry.
-- Sul Raspberry: compose di produzione con i tag da env, `docker compose pull && docker compose up -d` (da definire,
-  BE-19). Postgres 18 già presente sul Raspberry.
+- Sul Raspberry: stack in `/opt/stacks/spesucce` (compose con i tag da `.env`, `update.sh`, `release.sh X.Y.Z`),
+  versionato in `vitalegi/platform-3` [`stacks/spesucce`](https://github.com/vitalegi/platform-3/tree/main/stacks/spesucce) insieme a reverse proxy (`:8082`), tunnel e
+  Postgres 18. Immagini ancora da Docker Hub (`vitalegi/spesucce-*`) fino a BE-25/FE-28.
 - Variabili backend: `QUARKUS_DATASOURCE_*`, `QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`,
   `QUARKUS_OIDC_TOKEN_ISSUER`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`,
   `CORS_ORIGINS`. Frontend (al momento della build): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
