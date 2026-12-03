@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import ui from '@nuxt/ui/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { serviceWorker } from './build/serviceWorker'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -29,6 +30,8 @@ export default defineConfig({
       },
     }),
     vueDevTools(),
+    // service worker con la cache dell'app per l'uso offline (FE-19), solo in build
+    serviceWorker(fileURLToPath(new URL('./build/service-worker.js', import.meta.url))),
   ],
   resolve: {
     alias: {
