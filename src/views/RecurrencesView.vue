@@ -12,6 +12,8 @@ import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
 import { formatMoney } from '@/composables/format'
+import OfflineQueuePanel from '@/components/offline/OfflineQueuePanel.vue'
+import { useOfflineQueue, type QueuedOperation } from '@/stores/offlineQueue'
 import type { Recurrence } from '@/types/api'
 
 const route = useRoute()
@@ -24,6 +26,9 @@ const recurrences = ref<Recurrence[]>([])
 const error = ref<string | null>(null)
 const dialogVisible = ref(false)
 const editing = ref<Recurrence | null>(null)
+/** ricorrenza in coda offline da correggere (FE-19) */
+const correcting = ref<QueuedOperation<'recurrence'> | null>(null)
+const queue = useOfflineQueue()
 
 async function load() {
   error.value = null
@@ -44,8 +49,30 @@ watch(
 )
 
 function open(recurrence: Recurrence | null) {
+  correcting.value = null
   editing.value = recurrence
   dialogVisible.value = true
+}
+
+function openCorrection(item: QueuedOperation) {
+  editing.value = null
+  correcting.value = item as QueuedOperation<'recurrence'>
+  dialogVisible.value = true
+}
+
+// dopo un invio della coda l'elenco si aggiorna con le ricorrenze arrivate al backend
+watch(
+  () => queue.lastSyncAt,
+  () => void load(),
+)
+
+function onQueued() {
+  toast.add({
+    color: 'warning',
+    title: 'Salvata sul dispositivo',
+    description: "Senza rete: verra' inviata appena torna la connessione.",
+    duration: 3000,
+  })
 }
 
 function onSaved() {
@@ -72,6 +99,7 @@ function onSaved() {
       obiettivi fino a oggi (o fino alla data di fine del filtro).
     </p>
     <AppMessage v-if="error" severity="error">{{ error }}</AppMessage>
+    <OfflineQueuePanel kind="recurrence" @correct="openCorrection" />
     <UTable
       :data="recurrences"
       :on-select="(_e: Event, row: TableRow<Recurrence>) => open(row.original)"
@@ -124,7 +152,9 @@ function onSaved() {
       v-model:visible="dialogVisible"
       :recurrence="editing"
       :occurrence-date="null"
+      :queued="correcting"
       @saved="onSaved"
+      @queued="onQueued"
     />
   </section>
 </template>

@@ -29,6 +29,9 @@ export const useRegistryStore = defineStore('registry', {
       (type: CategoryType, currentId: number | null = null): Category[] =>
         state.categories.filter((c) => c.type === type && (!c.archived || c.id === currentId)),
     accountName: (state) => (id: number) => state.accounts.find((a) => a.id === id)?.name ?? '?',
+    /** Tipo della categoria (per i form aperti da una richiesta in coda); uscita se sconosciuta. */
+    categoryType: (state) => (id: number) =>
+      state.categories.find((c) => c.id === id)?.type ?? ('EXPENSE' as const),
     categoryName: (state) => (id: number) => state.categories.find((c) => c.id === id)?.name ?? '?',
     tagName: (state) => (id: number) => state.tags.find((t) => t.id === id)?.name ?? '?',
   },

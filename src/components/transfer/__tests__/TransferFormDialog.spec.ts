@@ -6,6 +6,9 @@ import { transfersApi } from '@/api/transfers'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { mountWithApp } from '@/test/mount'
+import { setOnline } from '@/offline/network'
+import { rememberUser } from '@/offline/storage'
+import { useOfflineQueue } from '@/stores/offlineQueue'
 import type { Transfer, TransferRequest } from '@/types/api'
 
 vi.mock('@/api/transfers', () => ({
@@ -91,6 +94,31 @@ describe('TransferFormDialog', () => {
           8,
           expect.objectContaining({ amount: 40, fromAccountId: 2, toAccountId: 1 }),
         )
+      })
+    })
+  })
+
+  describe('given the network drops while saving a new transfer (FE-19)', () => {
+    describe('when it is saved', () => {
+      it('then it is queued and the dialog reports it', async () => {
+        localStorage.clear()
+        rememberUser({ id: 1, sub: 'giorgio', username: 'giorgio' })
+        vi.mocked(transfersApi.create).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        const wrapper = mountWithApp(TransferFormDialog, {
+          pinia,
+          props: { visible: true, transfer: null },
+        })
+        wrapper.vm.form.fromAccountId = 1
+        wrapper.vm.form.toAccountId = 2
+        wrapper.vm.form.amount = 100
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(useOfflineQueue().forBoard(1, 'transfer')).toHaveLength(1)
+        expect(wrapper.emitted('queued')).toHaveLength(1)
+        expect(wrapper.emitted('saved')).toBeUndefined()
+        setOnline(true)
       })
     })
   })

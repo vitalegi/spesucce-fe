@@ -7,6 +7,9 @@ import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
 import { useConfirm } from '@/composables/confirm'
 import { recurrencesApi } from '@/api/recurrences'
+import { createOrQueue } from '@/offline/createOrQueue'
+import { online } from '@/offline/network'
+import { useOfflineQueue, type QueuedOperation } from '@/stores/offlineQueue'
 import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -39,8 +42,15 @@ const props = defineProps<{
   visible: boolean
   recurrence: Recurrence | null
   occurrenceDate: string | null
+  /** ricorrenza in coda offline da correggere (FE-19) */
+  queued?: QueuedOperation<'recurrence'> | null
 }>()
-const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [] }>()
+const emit = defineEmits<{
+  'update:visible': [value: boolean]
+  saved: []
+  /** salvata nella coda offline: si invia al ritorno della rete */
+  queued: []
+}>()
 
 const boards = useBoardsStore()
 const registry = useRegistryStore()
@@ -65,13 +75,19 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 
 function initialForm(): RecurrenceForm {
-  return props.recurrence
-    ? formFromRecurrence(props.recurrence)
-    : emptyRecurrenceForm(registry.favouriteAccountId)
+  if (props.recurrence) return formFromRecurrence(props.recurrence)
+  if (props.queued) {
+    const request = props.queued.request
+    return formFromRecurrence({
+      ...request,
+      categoryType: registry.categoryType(request.categoryId),
+    })
+  }
+  return emptyRecurrenceForm(registry.favouriteAccountId)
 }
 
 watch(
-  () => [props.visible, props.recurrence] as const,
+  () => [props.visible, props.recurrence, props.queued] as const,
   ([visible]) => {
     if (visible) {
       form.value = initialForm()
@@ -118,8 +134,9 @@ async function run(action: (boardId: number) => Promise<unknown>) {
   saving.value = true
   error.value = null
   try {
-    await action(boards.currentBoardId)
-    emit('saved')
+    const outcome = await action(boards.currentBoardId)
+    if (outcome === 'queued') emit('queued')
+    else emit('saved')
     emit('update:visible', false)
   } catch (e) {
     error.value = errorMessage(e)
@@ -142,17 +159,35 @@ async function createInstallments(boardId: number) {
   }
 }
 
+/** Senza rete le rate vanno in coda come movimenti singoli (FE-19). */
+async function createOrQueueInstallments(boardId: number) {
+  if (online.value) return createInstallments(boardId)
+  const queue = useOfflineQueue()
+  for (const request of installmentRequests(form.value, installments.value!)) {
+    queue.enqueue('entry', boardId, request)
+  }
+  return 'queued' as const
+}
+
 async function save() {
   if (isPlan.value) {
-    if (complete.value) await run(createInstallments)
+    if (complete.value) await run(createOrQueueInstallments)
     return
   }
   if (!isComplete(form.value)) return
   const request = toRequest(form.value)
+  const recurrence = props.recurrence
   await run((boardId) =>
-    props.recurrence
-      ? recurrencesApi.update(boardId, props.recurrence.id, request, ...scopeArgs())
-      : recurrencesApi.create(boardId, request),
+    recurrence
+      ? recurrencesApi.update(boardId, recurrence.id, request, ...scopeArgs())
+      : // nuova ricorrenza: senza rete va nella coda offline (FE-19)
+        createOrQueue(
+          'recurrence',
+          boardId,
+          request,
+          () => recurrencesApi.create(boardId, request),
+          props.queued?.id,
+        ),
   )
 }
 

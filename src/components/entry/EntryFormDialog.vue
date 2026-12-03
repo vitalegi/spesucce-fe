@@ -6,6 +6,8 @@ import DecimalInput from '@/components/common/DecimalInput.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
 import { entriesApi } from '@/api/entries'
+import { createOrQueue } from '@/offline/createOrQueue'
+import type { QueuedOperation } from '@/stores/offlineQueue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
@@ -19,8 +21,18 @@ import {
 } from './entryForm'
 import type { CategoryType, Entry } from '@/types/api'
 
-const props = defineProps<{ visible: boolean; entry: Entry | null }>()
-const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [entry: Entry] }>()
+const props = defineProps<{
+  visible: boolean
+  entry: Entry | null
+  /** movimento in coda offline da correggere (FE-19) */
+  queued?: QueuedOperation<'entry'> | null
+}>()
+const emit = defineEmits<{
+  'update:visible': [value: boolean]
+  saved: [entry: Entry]
+  /** salvato nella coda offline: si invia al ritorno della rete */
+  queued: []
+}>()
 
 const boards = useBoardsStore()
 const registry = useRegistryStore()
@@ -35,12 +47,17 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 
 function initialForm(): EntryForm {
-  return props.entry ? formFromEntry(props.entry) : emptyForm(registry.favouriteAccountId)
+  if (props.entry) return formFromEntry(props.entry)
+  if (props.queued) {
+    const request = props.queued.request
+    return formFromEntry({ ...request, categoryType: registry.categoryType(request.categoryId) })
+  }
+  return emptyForm(registry.favouriteAccountId)
 }
 
 // Ogni apertura riparte dal movimento indicato o da un form nuovo
 watch(
-  () => [props.visible, props.entry] as const,
+  () => [props.visible, props.entry, props.queued] as const,
   ([visible]) => {
     if (visible) {
       form.value = initialForm()
@@ -66,12 +83,23 @@ async function save() {
   saving.value = true
   error.value = null
   try {
+    const boardId = boards.currentBoardId
     const request = toRequest(form.value)
-    const saved =
-      props.entry?.id != null
-        ? await entriesApi.update(boards.currentBoardId, props.entry.id, request)
-        : await entriesApi.create(boards.currentBoardId, request)
-    emit('saved', saved)
+    if (props.entry?.id != null) {
+      emit('saved', await entriesApi.update(boardId, props.entry.id, request))
+    } else {
+      // nuovo movimento: senza rete va nella coda offline (FE-19)
+      let saved: Entry | null = null
+      const outcome = await createOrQueue(
+        'entry',
+        boardId,
+        request,
+        async () => (saved = await entriesApi.create(boardId, request)),
+        props.queued?.id,
+      )
+      if (outcome === 'queued') emit('queued')
+      else if (saved) emit('saved', saved)
+    }
     emit('update:visible', false)
   } catch (e) {
     error.value = errorMessage(e)

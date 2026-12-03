@@ -27,7 +27,20 @@ export function emptyForm(favouriteAccountId: number | null, today = new Date())
   }
 }
 
-export function formFromEntry(entry: Entry): EntryForm {
+/** Form da un movimento salvato o da una richiesta in coda offline (FE-19), con il tipo della sua categoria. */
+export function formFromEntry(
+  entry: Pick<
+    Entry,
+    | 'categoryType'
+    | 'date'
+    | 'accountId'
+    | 'categoryId'
+    | 'amount'
+    | 'description'
+    | 'tagIds'
+    | 'cashflowMonths'
+  >,
+): EntryForm {
   const [y, m, d] = entry.date.split('-').map(Number)
   return {
     type: entry.categoryType,

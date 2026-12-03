@@ -38,7 +38,7 @@ describe('cachedGet', () => {
     })
   })
 
-  describe('given a response already downloaded once', () => {
+  describe('given a cached response and a working network', () => {
     describe('when the backend answers with an error', () => {
       it('then the error is propagated and the cached copy is not used', async () => {
         await cachedGet('/api/boards', async () => [{ id: 1 }])
