@@ -2,7 +2,8 @@
 
 PWA Vue 3 + TypeScript + **Nuxt UI v4** (modalità Vue, plugin Vite, senza Nuxt) + **Tailwind v4**, icone Lucide,
 stato con Pinia, navigazione con Vue Router. Login e chiamate API con i pacchetti condivisi `@vitalegi/auth-cognito` e
-`@vitalegi/api-client` (repository `vitalegi/vue-kit`, stack comune in `docs/frontend-stack.md` di vue-kit). Tutte le
+`@vitalegi/api-client` (repository `vitalegi/vue-kit`). Stack comune, assunzioni e accorgimenti generali di Nuxt UI e Tailwind sono in
+[`platform-3/docs/frontend-stack.md`](https://github.com/vitalegi/platform-3/blob/main/docs/frontend-stack.md): qui solo come li applica spesucce. Tutte le
 chiamate al backend passano da `/api/...` (in sviluppo il proxy di Vite toglie il prefisso e inoltra a `localhost:8080`).
 
 ### Nuxt UI e stili

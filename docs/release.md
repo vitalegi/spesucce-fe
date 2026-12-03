@@ -1,5 +1,8 @@
 # Rilascio: versione e immagine Docker
 
+> Processo attuale. Lo standard comune (immagini in GitHub Actions su GHCR) è in
+> [`platform-3/docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio): spesucce ci passa con FE-28.
+
 Procedura completa (versione unica di backend e frontend, tag, release, immagini su Docker Hub) in
 [spesucce-be/docs/release.md](https://github.com/vitalegi/spesucce-be/blob/main/docs/release.md).
 

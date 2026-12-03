@@ -25,18 +25,18 @@ In locale (PC Windows dell'utente) la cartella radice è `C:\a\projects\spesucce
 
 ## 2. Stack
 
-| Livello | Tecnologia |
-|---|---|
-| Frontend | Vue 3.5 + TypeScript + Vite (pnpm), **Nuxt UI v4** (modalità Vue) + Tailwind v4, icone Lucide incluse nella build, Pinia, Vue Router, Vitest; grafici con **Chart.js** tramite vue-chartjs; login e API con `@vitalegi/auth-cognito` e `@vitalegi/api-client` (vue-kit) |
-| Auth | AWS Cognito: Hosted UI + PKCE; token validati dal backend via OIDC |
-| Backend | Quarkus 4.0.1 (Jackson 3), Java 21, **MyBatis: query statiche in annotazione, SQL dinamico in XML** (`quarkus-mybatis` 3.0.0), Flyway, Hibernate Validator, Lombok; test con JUnit, RestAssured, AssertJ |
-| DB | PostgreSQL 18 (sul Raspberry è già installato) |
-| Hosting | Raspberry Pi con Docker |
+Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazioni personali, descritti in
+`vitalegi/platform-3` (privato): [`stack.md`](https://github.com/vitalegi/platform-3/blob/main/docs/stack.md), [`frontend-stack.md`](https://github.com/vitalegi/platform-3/blob/main/docs/frontend-stack.md),
+[`architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md). Qui solo le specificità:
 
-Il frontend segue lo **stack comune** di `vitalegi/vue-kit` (`docs/frontend-stack.md`, fase 3 del piano: migrazione
-fatta il 02/12/2026, dopo il pilota su pathfinder-fe). [superato] PrimeVue 5 con licenza PrimeUI Community
-(`VITE_PRIMEUI_LICENSE`): non serve più. I pacchetti `@vitalegi/*` arrivano da GitHub Packages (token classic
-`read:packages` nella configurazione utente; nella sessione cloud è il network secret `GITHUB_PACKAGES_TOKEN`).
+- backend Quarkus 4.0.1, `quarkus-mybatis` 3.0.0, MyBatis con il criterio annotazioni/XML di platform (§4);
+- frontend con `@vitalegi/auth-cognito` e `@vitalegi/api-client` (vue-kit) da GitHub Packages (nella sessione cloud
+  il token è il network secret `GITHUB_PACKAGES_TOKEN`); migrazione a Nuxt UI fatta il 02/12/2026 [superato PrimeVue 5
+  con licenza PrimeUI Community];
+- **eccezione allo standard**: modalità offline del frontend (FE-19, service worker con cache dell'app, cache delle
+  GET, coda delle operazioni), elencata nelle eccezioni di platform;
+- login ancora con endpoint `/auth/*` propri del backend: il passaggio al servizio condiviso `auth` è da fare;
+- PostgreSQL 18 già presente sul Raspberry.
 
 ## 3. Regole di lavoro (obbligatorie)
 
@@ -63,14 +63,10 @@ fatta il 02/12/2026, dopo il pilota su pathfinder-fe). [superato] PrimeVue 5 con
 ### Backend
 - **Organizzazione per dominio** (approvata): `account`, `auth`, `board`, `category`, `common`, `entry`, `stats`, `tag`,
   `transfer`, `user`; in ogni pacchetto resource, service, mapper, DTO e righe.
-- **Mapper MyBatis** (decisione del 02/12/2026, stesso criterio di pathfinder; sostituisce "SQL solo in XML"): query
-  statiche in annotazione (`@Select`/`@Insert`/`@Update`/`@Delete`, text block anche se lunghe) su
-  `src/main/java/it/vitalegi/spesucce/<dominio>/XMapper.java`; solo l'SQL dinamico (`<if>`, `<foreach>`, `<choose>`,
-  `<where>`, `<bind>`) e gli statement che usano frammenti `<sql>`/`<include>` condivisi nel file
-  `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml` (MyBatis lo carica per convenzione di percorso).
-  Niente provider Java. Frammenti riusati con `<sql>` / `<include>` e proprietà con nome.
-- Parametri sempre `#{...}`; `${...}` solo per testo SQL interno (proprietà di `<include>`) o valori da whitelist
-  (es. `EntrySort` per l'ORDER BY), mai input dell'utente.
+- **Mapper MyBatis**: criterio dello stack standard (query statiche in annotazione su
+  `it/vitalegi/spesucce/<dominio>/XMapper.java`, SQL dinamico e frammenti `<sql>`/`<include>` in
+  `src/main/resources/it/vitalegi/spesucce/<dominio>/XMapper.xml`, parametri `#{...}`). `${...}` solo per proprietà di
+  `<include>` o valori da whitelist (es. `EntrySort` per l'ORDER BY), mai input dell'utente.
 - Righe DB: classi Lombok `@Data`; richieste: `record` validati con Bean Validation.
 - Migrazioni Flyway `V0.0.<n>__descrizione.sql`; l'ultima è `V0.0.14__audit_log.sql`. Non modificare migrazioni già
   scritte: aggiungerne di nuove.
@@ -214,6 +210,9 @@ cumulato per account, stato del periodo, definizione).
 - Le issue si chiudono da sole con `Closes #n` nel messaggio di commit.
 
 ## 9. Deploy (BE-19 in corso)
+
+Il modello di riferimento (immagini in GitHub Actions su GHCR, convenzioni degli stack Docker, deploy manuale) è in
+[`platform-3/docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio): spesucce ci passa con BE-25/FE-28. Stato attuale:
 
 - **Versione unica** per backend e frontend, con tag `vX.Y.Z` e release GitHub in entrambi i repository:
   `spesucce-be/deploy/script/bump-version.ps1` (sul modello di `pathfinder/deploy/script`).
