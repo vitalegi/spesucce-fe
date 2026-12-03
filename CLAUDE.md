@@ -10,7 +10,10 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 ## Stack
 - Vue 3 + TypeScript + Vite, pnpm
 - **Nuxt UI v4** (modalita' Vue, senza Nuxt) + **Tailwind v4**, icone Lucide incluse nella build, Pinia, Vue Router.
-  Stack comune dei frontend: `vitalegi/vue-kit` (`docs/frontend-stack.md`). [superato] PrimeVue 5 + primeicons.
+  [superato] PrimeVue 5 + primeicons.
+- Stack standard, architettura e convenzioni comuni: `vitalegi/platform-3`
+  ([`docs/frontend-stack.md`](https://github.com/vitalegi/platform-3/blob/main/docs/frontend-stack.md), [`docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md));
+  qui la sintesi operativa. Codice condiviso in `vitalegi/vue-kit`.
 - Login e API da `@vitalegi/auth-cognito` e `@vitalegi/api-client` (GitHub Packages, `.npmrc` con il solo registry;
   token nella config utente / CI). Componenti comuni in `src/components/common/` (conferme, date, importi, paginazione).
 - Vitest + @vue/test-utils + jsdom; ESLint + oxlint + Prettier
@@ -48,6 +51,7 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
   `node --test scripts/__tests__/*.test.mjs`
 
 ## Deploy
+- Processo attuale, da portare allo standard di platform-3 (GitHub Actions + GHCR) con FE-28:
 - Versione impostata da `spesucce-be/deploy/script/bump-version.ps1` (unica per BE e FE, tag `vX.Y.Z` in entrambi).
 - Immagine: `deploy/script/build-and-push-frontend.ps1 -baseDir <cartella dei due repo> -version X.Y.Z` compila sul PC
   con `.env.production.local` (variabili di produzione, non versionato) e pubblica `vitalegi/spesucce-fe:X.Y.Z`
