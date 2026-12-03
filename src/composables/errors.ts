@@ -1,4 +1,5 @@
 import { ApiError } from '@vitalegi/api-client'
+import { isNetworkError } from '@/offline/network'
 
 /** Messaggio leggibile per un errore delle API. */
 export function errorMessage(error: unknown): string {
@@ -18,6 +19,8 @@ export function errorMessage(error: unknown): string {
         return `Errore del server (${error.status})`
     }
   }
+  // fetch rifiuta con TypeError quando la rete manca: offline si possono solo aggiungere operazioni (FE-19)
+  if (isNetworkError(error)) return "Sei offline: quest'operazione richiede la rete"
   return 'Errore di rete, riprova'
 }
 

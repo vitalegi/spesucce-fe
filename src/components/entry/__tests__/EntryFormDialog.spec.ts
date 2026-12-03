@@ -6,6 +6,9 @@ import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { mountWithApp } from '@/test/mount'
+import { setOnline } from '@/offline/network'
+import { rememberUser } from '@/offline/storage'
+import { useOfflineQueue } from '@/stores/offlineQueue'
 import type { Entry, EntryRequest } from '@/types/api'
 
 vi.mock('@/api/entries', () => ({
@@ -144,6 +147,76 @@ describe('EntryFormDialog', () => {
 
         expect(wrapper.vm.accountOptions.map((a) => a.id)).toEqual([1, 2])
         expect(wrapper.vm.categories.map((c) => c.id)).toEqual([5, 6])
+      })
+    })
+  })
+
+  describe('given no network (FE-19)', () => {
+    beforeEach(() => {
+      localStorage.clear()
+      rememberUser({ id: 1, sub: 'giorgio', username: 'giorgio' })
+      setOnline(false)
+      return () => setOnline(true)
+    })
+
+    describe('when a new entry is saved', () => {
+      it('then it is queued for when the network is back and the dialog closes', async () => {
+        const wrapper = mountWithApp(EntryFormDialog, {
+          pinia,
+          props: { visible: true, entry: null },
+        })
+        wrapper.vm.form.categoryId = 5
+        wrapper.vm.form.amount = 8.5
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(entriesApi.create).not.toHaveBeenCalled()
+        expect(useOfflineQueue().forBoard(1, 'entry')[0]!.request).toMatchObject({
+          accountId: 2,
+          categoryId: 5,
+          amount: 8.5,
+        })
+        expect(wrapper.emitted('queued')).toHaveLength(1)
+        expect(wrapper.emitted('update:visible')?.[0]).toEqual([false])
+      })
+    })
+  })
+
+  describe('given an entry rejected at synchronization (FE-19)', () => {
+    describe('when it is corrected and saved online', () => {
+      it('then the form starts from the queued data, the entry is created and leaves the queue', async () => {
+        localStorage.clear()
+        rememberUser({ id: 1, sub: 'giorgio', username: 'giorgio' })
+        const queued = useOfflineQueue().enqueue('entry', 1, {
+          date: '2026-12-01',
+          accountId: 1,
+          categoryId: 5,
+          amount: 12.3,
+          description: 'pizza',
+          tagIds: [],
+          cashflowMonths: null,
+        })
+        const wrapper = mountWithApp(EntryFormDialog, {
+          pinia,
+          props: { visible: false, entry: null, queued: null },
+        })
+        await wrapper.setProps({ visible: true, queued })
+
+        expect(wrapper.vm.form).toMatchObject({
+          type: 'EXPENSE',
+          amount: 12.3,
+          description: 'pizza',
+        })
+        wrapper.vm.form.accountId = 2
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(entriesApi.create).toHaveBeenCalledWith(
+          1,
+          expect.objectContaining({ accountId: 2, amount: 12.3 }),
+        )
+        expect(useOfflineQueue().items).toEqual([])
       })
     })
   })

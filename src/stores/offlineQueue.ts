@@ -59,7 +59,10 @@ export const useOfflineQueue = defineStore('offlineQueue', () => {
   /** cambia a ogni invio riuscito: le viste lo osservano per ricaricare gli elenchi */
   const lastSyncAt = ref<number | null>(null)
 
+  /** operazioni in coda (da inviare o rifiutate) */
   const pendingCount = computed(() => items.value.length)
+  /** operazioni che il prossimo invio prova a mandare */
+  const toSendCount = computed(() => items.value.filter((i) => i.status === 'pending').length)
 
   function load(): QueuedOperation[] {
     const key = userKey(STORAGE_NAME)
@@ -148,6 +151,7 @@ export const useOfflineQueue = defineStore('offlineQueue', () => {
     syncing,
     lastSyncAt,
     pendingCount,
+    toSendCount,
     reload,
     enqueue,
     update,

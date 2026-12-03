@@ -9,6 +9,8 @@ import { recurrencesApi } from '@/api/recurrences'
 import { errorMessage } from '@/composables/errors'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
+import OfflineQueuePanel from '@/components/offline/OfflineQueuePanel.vue'
+import { useOfflineQueue, type QueuedOperation } from '@/stores/offlineQueue'
 import type { Entry, Recurrence } from '@/types/api'
 
 const route = useRoute()
@@ -20,15 +22,32 @@ const boardId = computed(() => Number(route.params.boardId))
 const dialogVisible = ref(false)
 const editing = ref<Entry | null>(null)
 const table = ref<InstanceType<typeof EntriesTable> | null>(null)
+/** movimento in coda offline da correggere (FE-19) */
+const correcting = ref<QueuedOperation<'entry'> | null>(null)
+const queue = useOfflineQueue()
 
 watch(boardId, (id) => void registry.ensureLoaded(id), { immediate: true })
 
 function openNew() {
   editing.value = null
+  correcting.value = null
   dialogVisible.value = true
 }
 
+function openCorrection(item: QueuedOperation) {
+  editing.value = null
+  correcting.value = item as QueuedOperation<'entry'>
+  dialogVisible.value = true
+}
+
+// dopo un invio della coda l'elenco si aggiorna con i movimenti arrivati al backend
+watch(
+  () => queue.lastSyncAt,
+  () => void table.value?.reload(),
+)
+
 function openEdit(entry: Entry) {
+  correcting.value = null
   editing.value = entry
   dialogVisible.value = true
 }
@@ -53,6 +72,15 @@ function onRecurrenceSaved() {
   void table.value?.reload()
 }
 
+function onQueued() {
+  toast.add({
+    color: 'warning',
+    title: 'Salvato sul dispositivo',
+    description: "Senza rete: verra' inviato appena torna la connessione.",
+    duration: 3000,
+  })
+}
+
 function onSaved() {
   toast.add({ color: 'success', title: 'Movimento salvato', duration: 2000 })
   void table.value?.reload()
@@ -73,6 +101,7 @@ function onSaved() {
         />
       </div>
     </div>
+    <OfflineQueuePanel kind="entry" @correct="openCorrection" />
     <EntriesTable
       v-if="registry.boardId === boardId"
       ref="table"
@@ -80,12 +109,19 @@ function onSaved() {
       @edit="openEdit"
       @edit-occurrence="openOccurrence"
     />
-    <EntryFormDialog v-model:visible="dialogVisible" :entry="editing" @saved="onSaved" />
+    <EntryFormDialog
+      v-model:visible="dialogVisible"
+      :entry="editing"
+      :queued="correcting"
+      @saved="onSaved"
+      @queued="onQueued"
+    />
     <RecurrenceFormDialog
       v-model:visible="recurrenceVisible"
       :recurrence="recurrence"
       :occurrence-date="occurrenceDate"
       @saved="onRecurrenceSaved"
+      @queued="onQueued"
     />
   </section>
 </template>
