@@ -226,6 +226,44 @@ errate (`errors`) e conserva il testo per correggerlo; se va a buon fine mostra 
 (`skipped`, es. importi negativi di cosucce) e ricarica le anagrafiche, perché account, categorie e tag mancanti sono
 stati creati.
 
+### Uso offline (FE-19)
+Senza rete l'app si apre, mostra i dati dell'ultimo aggiornamento in sola lettura e accetta **nuovi movimenti,
+trasferimenti e ricorrenze**, che si inviano al ritorno della rete. Il resto (modifiche, eliminazioni, impostazioni,
+statistiche non ancora viste) risponde "Sei offline: quest'operazione richiede la rete".
+
+- **Cache dell'app** (eccezione di spesucce allo stack comune, che non prevede cache nel service worker): `sw.js` è
+  generato in build da `build/service-worker.js` con il plugin `build/serviceWorker.ts` (nessuna libreria). Contiene
+  l'elenco esatto dei file della build (precache all'installazione) e una versione che cambia a ogni build: il browser
+  installa la nuova cache e cancella le vecchie. Navigazione prima dalla rete (si vede sempre l'ultima versione),
+  senza rete l'`index.html` salvato; file con hash prima dalla cache; `/api` mai in cache. In sviluppo non c'è service
+  worker (`main.ts` lo registra solo in produzione).
+- **Dati in sola lettura**: `api.json` passa le GET da `offline/cache.ts` (`cachedGet`), che salva l'ultima risposta di
+  ogni URL in localStorage (al massimo 60, le più recenti) e senza rete la restituisce. Gli errori del backend non
+  usano la copia.
+- **Stato della rete** (`offline/network.ts`): `navigator.onLine`, gli eventi online/offline e l'esito delle chiamate
+  (un `TypeError` di `fetch` vale offline, una risposta online).
+- **Coda** (`stores/offlineQueue.ts`): operazioni salvate offline, in ordine, persistite in localStorage. I form nuovi
+  passano da `offline/createOrQueue.ts`: senza rete accodano senza tentare il backend, se la rete cade durante l'invio
+  accodano lo stesso, un rifiuto del backend arriva al form come sempre. Le rate del "Totale a rate" offline vanno in
+  coda come movimenti singoli.
+- **Invio** (`offline/useOfflineSync.ts`, in `App`): con rete e sessione la coda si invia in ordine (all'avvio, al
+  ritorno della rete, dopo il login). Un'operazione **rifiutata** (es. account chiuso nel frattempo) resta in coda con il
+  motivo; un nuovo errore di rete ferma l'invio lasciando tutto com'era. Avvisi con il numero di operazioni inviate e
+  rifiutate; gli elenchi si ricaricano (`lastSyncAt`).
+- **Pannello della coda** (`components/offline/OfflineQueuePanel.vue`) in Movimenti, Trasferimenti e Ricorrenze:
+  operazioni della board corrente da inviare o rifiutate, con **Correggi** (riapre il form sull'operazione: con rete
+  la crea e la toglie dalla coda, senza rete la aggiorna) e **Scarta** (con conferma). "Invia ora" con rete e sessione.
+- **Banner** (`components/offline/OfflineBanner.vue`): "Sei offline" con il numero di operazioni da inviare; con la rete
+  ma senza sessione chiede di accedere per inviarle.
+- **Sessione offline** (`stores/session.ts`): i token stanno solo in memoria, quindi riaprendo l'app senza rete la
+  sessione non si rinnova. Se sul dispositivo c'è stato un accesso (utente ricordato in `spesucce.offline.user`), senza
+  rete l'app entra in **modalità offline** di quell'utente: la guard del router (`installAuthGuard`) riceve
+  `session.canUse` come `isAuthenticated`. Al ritorno della rete si rinnova la sessione dal cookie di refresh; se non
+  si può, il banner chiede il login e la coda resta.
+- **Dati per utente e logout**: cache e coda stanno sotto `spesucce.offline.<sub>.*`; un altro utente sullo stesso
+  dispositivo non vede i dati del precedente. Il logout cancella tutto, chiedendo conferma se ci sono operazioni non
+  inviate (andrebbero perse).
+
 ### Mobile (Safari e Chrome su iOS)
 L'app è pensata anche per l'uso da telefono e come PWA installata (`viewport-fit=cover`, `apple-mobile-web-app-*`).
 Le regole globali sono in `assets/main.css`, la soglia è 768px:
