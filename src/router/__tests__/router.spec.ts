@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createAppRouter } from '../index'
 import { createMemoryHistory, type Router } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { setOnline } from '@/offline/network'
+import { clearOfflineData, rememberUser } from '@/offline/storage'
 
 describe('router', () => {
   describe('given the application router', () => {
@@ -87,6 +89,44 @@ describe('router', () => {
 
       it('then the route is reached', () => {
         expect(router.currentRoute.value.name).toBe('protetta')
+      })
+    })
+  })
+
+  describe('given a user who signed in on this device and the app reopened without network (FE-19)', () => {
+    let router: Router
+
+    beforeEach(() => {
+      localStorage.clear()
+      rememberUser({ id: 1, sub: 'giorgio', username: 'giorgio' })
+      setOnline(false)
+      setActivePinia(createPinia())
+      vi.spyOn(useAuthStore(), 'refresh').mockRejectedValue(new TypeError('Failed to fetch'))
+      router = createAppRouter(createMemoryHistory())
+      router.addRoute({
+        path: '/protetta',
+        name: 'protetta',
+        component: { template: '<div />' },
+        meta: { requiresAuth: true },
+      })
+    })
+
+    describe('when a protected page is opened', () => {
+      it('then it opens in offline mode instead of going back to home', async () => {
+        await router.push('/protetta')
+
+        expect(router.currentRoute.value.name).toBe('protetta')
+      })
+    })
+
+    describe('when the user had signed out (offline data cleared)', () => {
+      it('then the protected page is not reachable', async () => {
+        clearOfflineData()
+
+        await router.push('/protetta')
+
+        expect(router.currentRoute.value.name).toBe('home')
+        setOnline(true)
       })
     })
   })
