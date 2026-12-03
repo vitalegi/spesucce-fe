@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { installAuthGuard } from '@vitalegi/auth-cognito'
 import { useAuthStore } from '@/stores/auth'
+import { useSessionStore } from '@/stores/session'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -79,8 +80,17 @@ export function createAppRouter(
   })
 
   // Al primo ingresso ripristina la sessione dal cookie di refresh, poi protegge le rotte con
-  // meta.requiresAuth (senza sessione -> home).
-  installAuthGuard(router, useAuthStore)
+  // meta.requiresAuth (senza sessione -> home). Senza rete vale anche la modalita' offline dell'ultimo utente.
+  installAuthGuard(router, () => {
+    const auth = useAuthStore()
+    const session = useSessionStore()
+    return {
+      get isAuthenticated() {
+        return session.canUse
+      },
+      refresh: () => auth.refresh(),
+    }
+  })
 
   return router
 }
