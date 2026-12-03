@@ -23,7 +23,10 @@ export function emptyTransferForm(
   }
 }
 
-export function formFromTransfer(transfer: Transfer): TransferForm {
+/** Form da un trasferimento salvato o da una richiesta in coda offline (FE-19). */
+export function formFromTransfer(
+  transfer: Pick<Transfer, 'date' | 'fromAccountId' | 'toAccountId' | 'amount' | 'description'>,
+): TransferForm {
   const [y, m, d] = transfer.date.split('-').map(Number)
   return {
     date: new Date(y!, m! - 1, d),

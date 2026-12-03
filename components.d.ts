@@ -33,6 +33,8 @@ declare module 'vue' {
     GoalStatusPanel: typeof import('./src/components/goal/GoalStatusPanel.vue')['default']
     LineChart: typeof import('./src/components/stats/LineChart.vue')['default']
     MembersPanel: typeof import('./src/components/board/MembersPanel.vue')['default']
+    OfflineBanner: typeof import('./src/components/offline/OfflineBanner.vue')['default']
+    OfflineQueuePanel: typeof import('./src/components/offline/OfflineQueuePanel.vue')['default']
     PeriodPicker: typeof import('./src/components/PeriodPicker.vue')['default']
     PieChart: typeof import('./src/components/stats/PieChart.vue')['default']
     RecurrenceFormDialog: typeof import('./src/components/recurrence/RecurrenceFormDialog.vue')['default']

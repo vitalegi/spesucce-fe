@@ -5,6 +5,8 @@ import DecimalInput from '@/components/common/DecimalInput.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { computed, ref, watch } from 'vue'
 import { transfersApi } from '@/api/transfers'
+import { createOrQueue } from '@/offline/createOrQueue'
+import type { QueuedOperation } from '@/stores/offlineQueue'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
@@ -17,8 +19,18 @@ import {
 } from './transferForm'
 import type { Transfer } from '@/types/api'
 
-const props = defineProps<{ visible: boolean; transfer: Transfer | null }>()
-const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [transfer: Transfer] }>()
+const props = defineProps<{
+  visible: boolean
+  transfer: Transfer | null
+  /** trasferimento in coda offline da correggere (FE-19) */
+  queued?: QueuedOperation<'transfer'> | null
+}>()
+const emit = defineEmits<{
+  'update:visible': [value: boolean]
+  saved: [transfer: Transfer]
+  /** salvato nella coda offline: si invia al ritorno della rete */
+  queued: []
+}>()
 
 const boards = useBoardsStore()
 const registry = useRegistryStore()
@@ -28,13 +40,13 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 
 function initialForm(): TransferForm {
-  return props.transfer
-    ? formFromTransfer(props.transfer)
-    : emptyTransferForm(registry.favouriteAccountId)
+  if (props.transfer) return formFromTransfer(props.transfer)
+  if (props.queued) return formFromTransfer(props.queued.request)
+  return emptyTransferForm(registry.favouriteAccountId)
 }
 
 watch(
-  () => [props.visible, props.transfer] as const,
+  () => [props.visible, props.transfer, props.queued] as const,
   ([visible]) => {
     if (visible) {
       form.value = initialForm()
@@ -57,11 +69,23 @@ async function save() {
   saving.value = true
   error.value = null
   try {
+    const boardId = boards.currentBoardId
     const request = toRequest(form.value)
-    const saved = props.transfer
-      ? await transfersApi.update(boards.currentBoardId, props.transfer.id, request)
-      : await transfersApi.create(boards.currentBoardId, request)
-    emit('saved', saved)
+    if (props.transfer) {
+      emit('saved', await transfersApi.update(boardId, props.transfer.id, request))
+    } else {
+      // nuovo trasferimento: senza rete va nella coda offline (FE-19)
+      let saved: Transfer | null = null
+      const outcome = await createOrQueue(
+        'transfer',
+        boardId,
+        request,
+        async () => (saved = await transfersApi.create(boardId, request)),
+        props.queued?.id,
+      )
+      if (outcome === 'queued') emit('queued')
+      else if (saved) emit('saved', saved)
+    }
     emit('update:visible', false)
   } catch (e) {
     error.value = errorMessage(e)

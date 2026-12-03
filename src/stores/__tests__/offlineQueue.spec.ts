@@ -49,9 +49,15 @@ describe('offline queue', () => {
     setActivePinia(createPinia())
     setOnline(true)
     rememberUser({ id: 1, sub: 'giorgio', username: 'giorgio' })
-    vi.mocked(entriesApi.create).mockReset().mockResolvedValue({} as Entry)
-    vi.mocked(transfersApi.create).mockReset().mockResolvedValue({} as Transfer)
-    vi.mocked(recurrencesApi.create).mockReset().mockResolvedValue({} as Recurrence)
+    vi.mocked(entriesApi.create)
+      .mockReset()
+      .mockResolvedValue({} as Entry)
+    vi.mocked(transfersApi.create)
+      .mockReset()
+      .mockResolvedValue({} as Transfer)
+    vi.mocked(recurrencesApi.create)
+      .mockReset()
+      .mockResolvedValue({} as Recurrence)
   })
 
   describe('given operations added offline', () => {
@@ -76,7 +82,10 @@ describe('offline queue', () => {
 
         const result = await queue.sync()
 
-        expect(entriesApi.create).toHaveBeenCalledWith(1, expect.objectContaining({ description: 'caffè' }))
+        expect(entriesApi.create).toHaveBeenCalledWith(
+          1,
+          expect.objectContaining({ description: 'caffè' }),
+        )
         expect(transfersApi.create).toHaveBeenCalledWith(2, transfer)
         expect(result).toEqual({ sent: 2, failed: 0 })
         expect(queue.items).toEqual([])
@@ -104,7 +113,9 @@ describe('offline queue', () => {
 
     describe('when it is corrected', () => {
       it('then it is sent again with the new data at the next sync', async () => {
-        vi.mocked(entriesApi.create).mockRejectedValueOnce(new ApiError(409, { error: 'Account chiuso' }))
+        vi.mocked(entriesApi.create).mockRejectedValueOnce(
+          new ApiError(409, { error: 'Account chiuso' }),
+        )
         const queue = useOfflineQueue()
         queue.enqueue('entry', 1, entry('rifiutato'))
         await queue.sync()
@@ -112,7 +123,10 @@ describe('offline queue', () => {
         queue.update(queue.items[0]!.id, { ...entry('corretto'), accountId: 2 })
         await queue.sync()
 
-        expect(entriesApi.create).toHaveBeenLastCalledWith(1, expect.objectContaining({ accountId: 2 }))
+        expect(entriesApi.create).toHaveBeenLastCalledWith(
+          1,
+          expect.objectContaining({ accountId: 2 }),
+        )
         expect(queue.items).toEqual([])
       })
     })

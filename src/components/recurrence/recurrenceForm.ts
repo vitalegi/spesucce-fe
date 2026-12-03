@@ -41,7 +41,21 @@ export function emptyRecurrenceForm(
   }
 }
 
-export function formFromRecurrence(recurrence: Recurrence): RecurrenceForm {
+/** Form da una ricorrenza salvata o da una richiesta in coda offline (FE-19), con il tipo della sua categoria. */
+export function formFromRecurrence(
+  recurrence: Pick<
+    Recurrence,
+    | 'categoryType'
+    | 'frequency'
+    | 'startDate'
+    | 'endDate'
+    | 'accountId'
+    | 'categoryId'
+    | 'amount'
+    | 'description'
+    | 'tagIds'
+  >,
+): RecurrenceForm {
   return {
     type: recurrence.categoryType,
     frequency: recurrence.frequency,

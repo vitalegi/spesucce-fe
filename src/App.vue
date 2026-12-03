@@ -6,16 +6,26 @@ import { useBoardsStore } from '@/stores/boards'
 import BoardSwitcher from '@/components/BoardSwitcher.vue'
 import BottomNav from '@/components/BottomNav.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import OfflineBanner from '@/components/offline/OfflineBanner.vue'
+import { useToast } from '@nuxt/ui/composables'
+import { useConfirm } from '@/composables/confirm'
+import { useOfflineSync } from '@/offline/useOfflineSync'
+import { useOfflineQueue } from '@/stores/offlineQueue'
+import { useSessionStore } from '@/stores/session'
 import { activeSection, boardSections } from '@/navigation'
 
 const auth = useAuthStore()
+const session = useSessionStore()
+const queue = useOfflineQueue()
 const boards = useBoardsStore()
+const toast = useToast()
+const confirm = useConfirm()
 const route = useRoute()
 const router = useRouter()
 
-// Le board si caricano appena l'utente risulta autenticato
+// Le board si caricano appena l'app e' utilizzabile: con la sessione o, senza rete, in modalita' offline (FE-19)
 watch(
-  () => auth.isAuthenticated,
+  () => session.canUse,
   (authenticated) => {
     if (authenticated && !boards.loaded) void boards.load()
   },
@@ -34,10 +44,52 @@ watch(
 /** Sezioni della board corrente nel menu desktop (su mobile stanno nella barra in basso). */
 const sections = computed(() => {
   const boardId = boards.currentBoardId
-  if (!auth.isAuthenticated || boardId === null) return []
+  if (!session.canUse || boardId === null) return []
   return boardSections(boardId, boards.currentBoard?.features)
 })
 const active = computed(() => activeSection(route.name))
+
+// Coda offline (FE-19): si invia al ritorno della rete; un altro utente sul dispositivo ha la sua coda
+useOfflineSync(({ sent, failed }) => {
+  if (sent > 0)
+    toast.add({
+      color: 'success',
+      title:
+        sent === 1
+          ? 'Inviata 1 operazione salvata offline'
+          : `Inviate ${sent} operazioni salvate offline`,
+      duration: 3000,
+    })
+  if (failed > 0)
+    toast.add({
+      color: 'error',
+      title:
+        failed === 1
+          ? "1 operazione salvata offline e' stata rifiutata: correggila o scartala"
+          : `${failed} operazioni salvate offline sono state rifiutate: correggile o scartale`,
+      duration: 6000,
+    })
+})
+watch(
+  () => session.remembered?.sub,
+  () => queue.reload(),
+)
+
+/** Logout: il dispositivo dimentica utente, dati offline e coda; con operazioni non inviate chiede conferma. */
+function logout() {
+  const exit = () => {
+    session.forget()
+    auth.logout()
+  }
+  if (queue.pendingCount === 0) return exit()
+  confirm.require({
+    header: 'Uscire senza inviare?',
+    message: `${queue.pendingCount} operazioni salvate offline non sono ancora state inviate: uscendo vengono perse.`,
+    acceptLabel: 'Esci e perdi le operazioni',
+    danger: true,
+    accept: exit,
+  })
+}
 </script>
 
 <template>
@@ -64,9 +116,9 @@ const active = computed(() => activeSection(route.name))
         />
       </nav>
       <div class="end">
-        <BoardSwitcher v-if="auth.isAuthenticated && boards.boards.length > 0" />
+        <BoardSwitcher v-if="session.canUse && boards.boards.length > 0" />
         <UButton
-          v-if="auth.isAuthenticated"
+          v-if="session.canUse"
           icon="i-lucide-layout-grid"
           aria-label="Board"
           color="neutral"
@@ -75,28 +127,29 @@ const active = computed(() => activeSection(route.name))
           @click="router.push({ name: 'boards' })"
         />
         <UButton
-          v-if="auth.isAuthenticated"
+          v-if="session.canUse"
           icon="i-lucide-log-out"
           aria-label="Esci"
           color="neutral"
           variant="ghost"
           class="icon-btn"
           data-testid="logout"
-          @click="auth.logout()"
+          @click="logout"
         />
       </div>
     </header>
+    <OfflineBanner />
 
     <main
       :class="[
         'container',
-        { 'with-bottom-nav': auth.isAuthenticated && boards.currentBoardId !== null },
+        { 'with-bottom-nav': session.canUse && boards.currentBoardId !== null },
       ]"
     >
       <RouterView />
     </main>
 
-    <BottomNav v-if="auth.isAuthenticated" />
+    <BottomNav v-if="session.canUse" />
     <ConfirmDialog />
   </UApp>
 </template>

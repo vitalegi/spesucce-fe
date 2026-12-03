@@ -7,6 +7,9 @@ import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { inBody, mountWithApp } from '@/test/mount'
+import { setOnline } from '@/offline/network'
+import { rememberUser } from '@/offline/storage'
+import { useOfflineQueue } from '@/stores/offlineQueue'
 import type {
   Entry,
   EntryRequest,
@@ -221,6 +224,65 @@ describe('RecurrenceFormDialog', () => {
         expect(rows).toHaveLength(3)
         expect(rows[0]).toMatch(/31\/01\/2026.*33,34\s€/)
         expect(rows[2]).toMatch(/31\/03\/2026.*33,33\s€/)
+      })
+    })
+  })
+
+  describe('given no network (FE-19)', () => {
+    beforeEach(() => {
+      localStorage.clear()
+      rememberUser({ id: 1, sub: 'giorgio', username: 'giorgio' })
+      setOnline(false)
+      return () => setOnline(true)
+    })
+
+    describe('when a new recurrence is saved', () => {
+      it('then the recurrence is queued', async () => {
+        const wrapper = mountWithApp(RecurrenceFormDialog, {
+          pinia,
+          props: { visible: true, recurrence: null, occurrenceDate: null },
+        })
+        wrapper.vm.form.categoryId = 5
+        wrapper.vm.form.amount = 30
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(recurrencesApi.create).not.toHaveBeenCalled()
+        expect(useOfflineQueue().forBoard(1, 'recurrence')[0]!.request).toMatchObject({
+          frequency: 'MONTHLY',
+          amount: 30,
+        })
+        expect(wrapper.emitted('queued')).toHaveLength(1)
+      })
+    })
+
+    describe('when a plan of 3 installments is saved', () => {
+      it('then the three installments are queued as entries', async () => {
+        const wrapper = mountWithApp(RecurrenceFormDialog, {
+          pinia,
+          props: { visible: true, recurrence: null, occurrenceDate: null },
+        })
+        await flushPromises()
+        wrapper.vm.mode = 'INSTALLMENTS'
+        wrapper.vm.installments = 3
+        wrapper.vm.form.startDate = new Date(2026, 0, 31)
+        wrapper.vm.form.categoryId = 5
+        wrapper.vm.form.amount = 100
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(entriesApi.create).not.toHaveBeenCalled()
+        expect(
+          useOfflineQueue()
+            .forBoard(1, 'entry')
+            .map((i) => [i.request.date, i.request.amount]),
+        ).toEqual([
+          ['2026-01-31', 33.34],
+          ['2026-02-28', 33.33],
+          ['2026-03-31', 33.33],
+        ])
       })
     })
   })
