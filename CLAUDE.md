@@ -17,7 +17,9 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 - Login e API da `@vitalegi/auth-cognito` e `@vitalegi/api-client` (GitHub Packages, `.npmrc` con il solo registry;
   token nella config utente / CI). Componenti comuni in `src/components/common/` (conferme, date, importi, paginazione).
 - Vitest + @vue/test-utils + jsdom; ESLint + oxlint + Prettier
-- PWA: `public/manifest.webmanifest` e `public/sw.js` scritti a mano (nessun plugin)
+- PWA: `public/manifest.webmanifest` scritto a mano; `sw.js` generato in build (`build/serviceWorker.ts`, nessun
+  plugin) con la cache dell'app per l'uso offline (FE-19, eccezione allo stack comune). Offline: cache delle GET,
+  coda delle nuove operazioni e sessione offline dell'ultimo utente (`src/offline/`, `docs/architecture.md`)
 - Grafici: Chart.js con vue-chartjs (`stats/BarChart.vue`, `stats/LineChart.vue`)
 
 ## Regole di lavoro
