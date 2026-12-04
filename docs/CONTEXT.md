@@ -145,7 +145,7 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 - Dove/come mostrare lo stato degli obiettivi nelle board multi-utente (FE-11): ipotesi per account, visibile a tutti,
   evidenziando l'account preferito.
 - Valuta: sulla board (attuale) o EUR fisso.
-- Rimandati: trasferimenti ricorrenti, notifiche di sforamento obiettivo, allegati/scontrini, coda offline (FE-19).
+- Rimandati: trasferimenti ricorrenti, notifiche di sforamento obiettivo, allegati/scontrini.
 
 ## 6. Stato delle issue
 
@@ -160,7 +160,7 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
   FE-09 trasferimenti, FE-10 statistiche e grafici, FE-11 obiettivi, FE-12 ricorrenze, FE-13 cashflow,
   FE-14 storico (audit log), FE-15 import/export CSV, FE-16 account chiusi e categorie archiviate, FE-20 grafici
   senza sfarfallio, FE-21 bulk su tag e descrizione, FE-24 funzionalità per board, migrazione a Nuxt UI e vue-kit, FE-22 ordinamento su mobile, FE-25 Ricorrenze come sezione, FE-26 uscite per categoria a ciambella, FE-27 andamento
-  delle uscite per categoria. 188 test verdi
+  delle uscite per categoria, FE-19 uso offline (cache dell'app, coda delle nuove operazioni). 227 test verdi
   (i test di login e client API sono passati in vue-kit).
 - Documentazione `docs/` in entrambi i repository; CI GitHub Actions verde.
 
@@ -169,9 +169,8 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 |---|---|
 | #19 BE-19 Deploy | #17 FE-17 Colore e icona (dopo BE-21) |
 | #21 BE-21 Colore e icona | #18 FE-18 Nome visualizzato (dopo BE-22) |
-| #22 BE-22 Nome visualizzato | #19 FE-19 PWA: nuove operazioni offline con sincronizzazione |
-| #28 BE-25 Rilascio come pathfinder: immagini in GitHub Actions su GHCR | #23 FE-23 Vista movimenti: layout dei filtri |
-| | #33 FE-28 Rilascio come pathfinder: immagini in GitHub Actions su GHCR |
+| #22 BE-22 Nome visualizzato | #23 FE-23 Vista movimenti: layout dei filtri |
+| #28 BE-25 Rilascio come pathfinder: immagini in GitHub Actions su GHCR | #33 FE-28 Rilascio come pathfinder: immagini in GitHub Actions su GHCR |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.
 
