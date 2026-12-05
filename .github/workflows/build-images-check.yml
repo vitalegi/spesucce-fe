@@ -1,0 +1,33 @@
+name: Check image
+
+# Sulle PR che toccano il Dockerfile o la pipeline: costruisce l'immagine senza pubblicarla.
+# Cosi' un Dockerfile rotto lo si vede nella PR e non il giorno della release.
+
+on:
+  pull_request:
+    paths:
+      - 'docker/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/build-images-check.yml'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
+    with:
+      image: spesucce-fe
+      context: .
+      dockerfile: docker/Dockerfile
+      npm-packages: true
+      build-args: |
+        VITE_COGNITO_DOMAIN=${{ vars.VITE_COGNITO_DOMAIN }}
+        VITE_COGNITO_CLIENT_ID=${{ vars.VITE_COGNITO_CLIENT_ID }}
+        VITE_REDIRECT_URI=${{ vars.VITE_REDIRECT_URI }}

@@ -1,5 +1,12 @@
-# Contesto = radice del repository: entrano solo dist/ e la configurazione di nginx (vedi docker/Dockerfile)
-*
-!dist/
-!dist/**
-!docker/nginx.conf
+# Contesto = radice del repository (vedi docker/Dockerfile): fuori tutto cio' che non serve alla build.
+# I file .env.*.local (valori di sviluppo, login simulato) non devono mai entrare nell'immagine.
+.git
+.github
+.vscode
+node_modules
+dist
+docs
+scripts
+deploy
+.env*.local
+.env.local

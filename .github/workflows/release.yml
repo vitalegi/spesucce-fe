@@ -1,0 +1,53 @@
+name: Release
+
+# Si avvia con un tag vX.Y.Z (lo crea spesucce-be/deploy/script/bump-version.ps1, che tagga insieme spesucce-be e
+# spesucce-fe) oppure a mano da Actions -> Run workflow, scegliendo il tag come ref. CI verde, build arm64, scansione
+# Trivy, push su GHCR. Non serve il PC: a parita' di sorgenti (il tag) l'immagine e' la stessa.
+# Le variabili VITE_* (dominio e client Cognito, nel JavaScript) sono variabili del repository GitHub (Settings >
+# Secrets and variables > Actions > Variables), non segreti: transitorio fino alla fase 6 del piano di platform-3.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          if [[ "${GITHUB_REF}" != refs/tags/v* ]]; then
+            echo "La release si lancia su un tag vX.Y.Z (ref: ${GITHUB_REF})" >&2
+            exit 1
+          fi
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: [version, ci]
+    uses: vitalegi/platform-3-workflows/.github/workflows/build-image.yml@main
+    with:
+      image: spesucce-fe
+      context: .
+      dockerfile: docker/Dockerfile
+      version: ${{ needs.version.outputs.version }}
+      push: true
+      npm-packages: true
+      build-args: |
+        VITE_COGNITO_DOMAIN=${{ vars.VITE_COGNITO_DOMAIN }}
+        VITE_COGNITO_CLIENT_ID=${{ vars.VITE_COGNITO_CLIENT_ID }}
+        VITE_REDIRECT_URI=${{ vars.VITE_REDIRECT_URI }}

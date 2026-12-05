@@ -51,10 +51,9 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
   `node --test scripts/__tests__/*.test.mjs`
 
 ## Deploy
-- Processo attuale, da portare allo standard di platform-3 (GitHub Actions + GHCR) con FE-28:
 - Versione impostata da `spesucce-be/deploy/script/bump-version.ps1` (unica per BE e FE, tag `vX.Y.Z` in entrambi).
-- Immagine: `deploy/script/build-and-push-frontend.ps1 -baseDir <cartella dei due repo> -version X.Y.Z` compila sul PC
-  con `.env.production.local` (variabili di produzione, non versionato) e pubblica `vitalegi/spesucce-fe:X.Y.Z`
-  (+ `latest`) su Docker Hub per amd64 e arm64. Sul Raspberry `/opt/stacks/spesucce/release.sh X.Y.Z` (stack
-  versionato in platform-3 `stacks/spesucce`). Dettagli in
-  [`docs/release.md`](docs/release.md).
+- Immagine: il tag avvia `release.yml` (CI, build `linux/arm64`, Trivy, push su `ghcr.io/vitalegi/spesucce-fe:X.Y.Z`,
+  senza `latest`) con il workflow condiviso di `platform-3-workflows`. Transitorio: `VITE_COGNITO_DOMAIN`,
+  `VITE_COGNITO_CLIENT_ID` e `VITE_REDIRECT_URI` sono variabili del repository GitHub passate come `ARG` (nel bundle).
+- Sul Raspberry `/opt/stacks/spesucce/release.sh X.Y.Z` (stack versionato in platform-3 `stacks/spesucce`). Dettagli
+  in [`docs/release.md`](docs/release.md).
