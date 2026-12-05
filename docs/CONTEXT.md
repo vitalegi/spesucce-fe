@@ -214,7 +214,7 @@ Il modello di riferimento (immagini in GitHub Actions su GHCR, convenzioni degli
 [`platform-3/docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio): spesucce ci è passato con BE-25/FE-28. Stato attuale:
 
 - **Versione unica** per backend e frontend, con tag `vX.Y.Z` e release GitHub in entrambi i repository:
-  `spesucce-be/deploy/script/bump-version.ps1` (sul modello di `pathfinder/deploy/script`).
+  `spesucce-be/deploy/script/bump-version.ps1 X.Y.Z` (script standard di tutte le applicazioni, vedi platform-3).
 - **Immagini come pathfinder** (dal 2026-12-05, fase 1 del piano di platform-3): le costruisce GitHub Actions
   (`release.yml` di ciascun repository, sul tag `vX.Y.Z`) con il workflow condiviso di `platform-3-workflows`: CI,
   build `linux/arm64`, scansione Trivy, push su GHCR (`ghcr.io/vitalegi/spesucce-be`, `ghcr.io/vitalegi/spesucce-fe`,
