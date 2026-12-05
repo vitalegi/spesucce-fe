@@ -132,6 +132,30 @@
   }
 }
 
+/*
+ * Menu delle select su mobile: overlay centrale al posto della tendina sotto il campo, con la pagina velata
+ * dietro (si chiude toccando fuori). Con liste lunghe la tendina mostrava poche voci e finiva sotto la tastiera.
+ * Il wrapper di Reka ha posizione e transform inline: servono gli !important. Fuori dai layer, come sopra.
+ */
+@media (max-width: 768px) {
+  [data-reka-popper-content-wrapper]:has(> .select-content) {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    min-width: 0 !important;
+  }
+
+  .select-content {
+    width: calc(100vw - 2rem) !important;
+    max-width: 24rem !important;
+    min-width: 0 !important;
+    max-height: 70dvh !important;
+    border-radius: 12px !important;
+    box-shadow: 0 0 0 100vmax rgb(15 23 42 / 45%) !important;
+  }
+}
+
 /* celle delle tabelle con il colore del testo normale (Nuxt UI le rende attenuate) */
 td[data-slot='td'] {
   color: var(--ui-text);

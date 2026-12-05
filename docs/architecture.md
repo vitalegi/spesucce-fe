@@ -23,7 +23,9 @@ chiamate al backend passano da `/api/...` (in sviluppo il proxy di Vite toglie i
   (paginazione lato server con righe per pagina), `AppMessage` / `AppTag` (UAlert / UBadge con la severità).
 - **Menu delle select** (`select` e `selectMenu` in `vite.config.ts`): il menu aperto è largo quanto il contenuto,
   almeno quanto il campo e al massimo `min(20rem, 100vw - 1rem)`. Di default Nuxt UI lo farebbe largo esattamente
-  quanto il campo, e su mobile, con campi stretti, le voci venivano tagliate.
+  quanto il campo, e su mobile, con campi stretti, le voci venivano tagliate. Su mobile (≤ 768px) il menu è invece
+  un overlay centrale (largo `100vw - 2rem`, max `24rem`, alto al massimo il 70% dello schermo) con la pagina velata
+  dietro: la classe `select-content` aggiunta al contenuto è usata da `main.css`.
 - Le select ricevono le anagrafiche ridotte a `{ id, name }` (`composables/options.ts`): il campo `type` delle
   categorie ha un significato speciale per Nuxt UI.
 
