@@ -2,15 +2,21 @@ name: Bump version
 
 # Alza la versione, crea commit, tag e release e avvia il workflow Release: come deploy/script/bump-version.ps1, ma da
 # Actions -> Run workflow (anche dal telefono). La logica e' nel workflow condiviso di platform-3-workflows.
-# Backend e frontend hanno la stessa versione: lanciare il bump anche in spesucce-be con la stessa versione.
+# Backend e frontend hanno la stessa versione: lanciare il bump anche in spesucce-be (se i tag sono diversi si ferma:
+# indicare la versione a mano).
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Nuova versione (X.Y.Z)
-        required: true
+        description: Nuova versione X.Y.Z (vuota = calcolata dall'ultimo tag con "bump")
+        required: false
         type: string
+      bump:
+        description: Numero da alzare se la versione e' vuota
+        type: choice
+        options: [patch, minor, major]
+        default: patch
 
 permissions:
   contents: write
@@ -21,4 +27,6 @@ jobs:
     uses: vitalegi/platform-3-workflows/.github/workflows/bump-version.yml@main
     with:
       version: ${{ inputs.version }}
+      bump: ${{ inputs.bump }}
       npm-modules: .
+      sibling-repository: vitalegi/spesucce-be
