@@ -145,6 +145,23 @@ describe('EntriesTable', () => {
     })
   })
 
+  describe('given the filters (FE-23)', () => {
+    describe('when the table is shown', () => {
+      it('then the search has its own row and tag, account and category share the next one', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        const search = wrapper.get('[data-testid="filters-search"]')
+        const row = wrapper.get('[data-testid="filters-row"]')
+        expect(search.find('[data-testid="entries-search"]').exists()).toBe(true)
+        expect(search.find('[aria-label="Filtra per tag"]').exists()).toBe(false)
+        expect(
+          row.findAll('[aria-label^="Filtra per"]').map((el) => el.attributes('aria-label')),
+        ).toEqual(['Filtra per tag', 'Filtra per account', 'Filtra per categoria'])
+      })
+    })
+  })
+
   describe('given the mobile sort control (FE-22)', () => {
     describe('when the amount is chosen as sort field', () => {
       it('then the entries are reloaded from the first page sorted by amount, descending', async () => {

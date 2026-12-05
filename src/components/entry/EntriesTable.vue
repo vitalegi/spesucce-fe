@@ -305,45 +305,51 @@ defineExpose({
 </script>
 
 <template>
+  <!-- FE-23: ricerca su tutta la prima riga, tag / account / categoria insieme sulla seconda -->
   <div class="filters">
-    <UInput
-      v-model="filters.search"
-      icon="i-lucide-search"
-      placeholder="Cerca nella descrizione"
-      aria-label="Cerca"
-      data-testid="entries-search"
-    />
-    <USelectMenu
-      multiple
-      clear
-      v-model="filters.tagIds"
-      :items="registry.tags"
-      label-key="name"
-      value-key="id"
-      placeholder="Tag"
-      aria-label="Filtra per tag"
-    />
-    <USelectMenu
-      clear
-      :search-input="false"
-      :model-value="filters.accountId ?? undefined"
-      @update:model-value="(v: number | null | undefined) => (filters.accountId = v ?? null)"
-      :items="toOptions(registry.accounts)"
-      label-key="name"
-      value-key="id"
-      placeholder="Account"
-      aria-label="Filtra per account"
-    />
-    <USelectMenu
-      clear
-      :model-value="filters.categoryId ?? undefined"
-      @update:model-value="(v: number | null | undefined) => (filters.categoryId = v ?? null)"
-      :items="toOptions(registry.categories)"
-      label-key="name"
-      value-key="id"
-      placeholder="Categoria"
-      aria-label="Filtra per categoria"
-    />
+    <div class="filters-search" data-testid="filters-search">
+      <UInput
+        v-model="filters.search"
+        icon="i-lucide-search"
+        placeholder="Cerca nella descrizione"
+        aria-label="Cerca"
+        class="w-full"
+        data-testid="entries-search"
+      />
+    </div>
+    <div class="filters-row" data-testid="filters-row">
+      <USelectMenu
+        multiple
+        clear
+        v-model="filters.tagIds"
+        :items="registry.tags"
+        label-key="name"
+        value-key="id"
+        placeholder="Tag"
+        aria-label="Filtra per tag"
+      />
+      <USelectMenu
+        clear
+        :search-input="false"
+        :model-value="filters.accountId ?? undefined"
+        @update:model-value="(v: number | null | undefined) => (filters.accountId = v ?? null)"
+        :items="toOptions(registry.accounts)"
+        label-key="name"
+        value-key="id"
+        placeholder="Account"
+        aria-label="Filtra per account"
+      />
+      <USelectMenu
+        clear
+        :model-value="filters.categoryId ?? undefined"
+        @update:model-value="(v: number | null | undefined) => (filters.categoryId = v ?? null)"
+        :items="toOptions(registry.categories)"
+        label-key="name"
+        value-key="id"
+        placeholder="Categoria"
+        aria-label="Filtra per categoria"
+      />
+    </div>
   </div>
 
   <!-- mobile: le intestazioni delle colonne sono nascoste, l'ordinamento passa da qui (stesso stato della tabella) -->
@@ -593,9 +599,20 @@ defineExpose({
 
 .filters {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.5rem;
   margin: 1rem 0;
+}
+
+/* tre colonne uguali anche su mobile; min-width: 0 lascia stringere i campi invece di andare a capo */
+.filters-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.filters-row > * {
+  min-width: 0;
 }
 
 .bulk {

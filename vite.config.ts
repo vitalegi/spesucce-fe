@@ -14,6 +14,21 @@ export default defineConfig({
       ui: {
         // stessi toni del tema Aura di PrimeVue usato in precedenza, come pathfinder
         colors: { primary: 'emerald', neutral: 'slate' },
+        // Il menu aperto di una select e' largo quanto il suo contenuto: almeno quanto il campo, al massimo
+        // 20rem e mai oltre lo schermo. Di default sarebbe largo esattamente quanto il campo, e su mobile con
+        // campi stretti le voci risultavano tagliate ("Inter...").
+        select: {
+          slots: {
+            content:
+              'w-max min-w-(--reka-select-trigger-width) max-w-[min(20rem,calc(100vw-1rem))]',
+          },
+        },
+        selectMenu: {
+          slots: {
+            content:
+              'w-max min-w-(--reka-combobox-trigger-width) max-w-[min(20rem,calc(100vw-1rem))]',
+          },
+        },
       },
       // L'app e' sempre chiara: senza, Nuxt UI seguirebbe il tema scuro del sistema operativo.
       colorMode: false,
