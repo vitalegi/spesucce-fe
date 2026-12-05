@@ -21,6 +21,9 @@ chiamate al backend passano da `/api/...` (in sviluppo il proxy di Vite toglie i
   montato in `App`; sta sopra gli altri modali con `z-[60]`, perché può aprirsi da dentro uno di loro, es. Elimina nel dialog di una ricorrenza), `SegmentedControl` (scelta tra poche opzioni: Uscita/Entrata, periodo), `DateField` (data con il
   selettore nativo del sistema: ruota delle date su iPhone), `DecimalInput` (numeri it-IT: importi a due decimali, percentuali degli obiettivi fino a sei; `step-snapping` disattivato, altrimenti il NumberField arrotonda all'intero, e il punto della tastiera vale come virgola dei decimali), `TablePager`
   (paginazione lato server con righe per pagina), `AppMessage` / `AppTag` (UAlert / UBadge con la severità).
+- **Menu delle select** (`select` e `selectMenu` in `vite.config.ts`): il menu aperto è largo quanto il contenuto,
+  almeno quanto il campo e al massimo `min(20rem, 100vw - 1rem)`. Di default Nuxt UI lo farebbe largo esattamente
+  quanto il campo, e su mobile, con campi stretti, le voci venivano tagliate.
 - Le select ricevono le anagrafiche ridotte a `{ id, name }` (`composables/options.ts`): il campo `type` delle
   categorie ha un significato speciale per Nuxt UI.
 
@@ -101,7 +104,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `board/TagsPanel` | tag della board |
 | `board/EditableNameRow` | riga con rinomina inline ed eliminazione (usata dai pannelli anagrafiche) |
 | `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag, "spalma nel cashflow su N mesi" (facoltativo, 2–120) |
-| `entry/EntriesTable` | DataTable lazy: ricerca con debounce, filtri tag/account/categoria, ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione; selezione multipla con barra delle operazioni in blocco; occorrenze delle ricorrenze marcate con l'icona ⟳ |
+| `entry/EntriesTable` | DataTable lazy: ricerca con debounce su tutta la prima riga, filtri tag/account/categoria insieme sulla seconda in tre colonne uguali, da PC e da mobile (FE-23), ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione; selezione multipla con barra delle operazioni in blocco; occorrenze delle ricorrenze marcate con l'icona ⟳ |
 
 | `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione |
 | `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
