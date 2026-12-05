@@ -212,19 +212,20 @@ cumulato per account, stato del periodo, definizione).
 ## 9. Deploy (BE-19 in corso)
 
 Il modello di riferimento (immagini in GitHub Actions su GHCR, convenzioni degli stack Docker, deploy manuale) è in
-[`platform-3/docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio): spesucce ci passa con BE-25/FE-28. Stato attuale:
+[`platform-3/docs/architecture.md`](https://github.com/vitalegi/platform-3/blob/main/docs/architecture.md#rilascio): spesucce ci è passato con BE-25/FE-28. Stato attuale:
 
 - **Versione unica** per backend e frontend, con tag `vX.Y.Z` e release GitHub in entrambi i repository:
   `spesucce-be/deploy/script/bump-version.ps1` (sul modello di `pathfinder/deploy/script`).
-- **Immagini come pathfinder**: costruite sul PC Windows con `docker buildx` per `linux/amd64` e `linux/arm64` e
-  pubblicate su Docker Hub (`vitalegi/spesucce-be`, `vitalegi/spesucce-fe`, tag `X.Y.Z` e `latest`) dagli script
-  `deploy/script/build-and-push-*.ps1` di ciascun repository. Nessuna compilazione dentro l'immagine: il PC compila
-  (`mvnw verify`, `pnpm build` con `.env.production.local`) e il Dockerfile copia l'artefatto (backend
-  `eclipse-temurin:21-jre-alpine`, frontend `nginx/nginx-unprivileged:1.31-alpine`). Dettagli in `docs/release.md`.
+- **Immagini come pathfinder** (dal 2026-12-05, fase 1 del piano di platform-3): le costruisce GitHub Actions
+  (`release.yml` di ciascun repository, sul tag `vX.Y.Z`) con il workflow condiviso di `platform-3-workflows`: CI,
+  build `linux/arm64`, scansione Trivy, push su GHCR (`ghcr.io/vitalegi/spesucce-be`, `ghcr.io/vitalegi/spesucce-fe`,
+  tag `X.Y.Z`, mai `latest`). I Dockerfile compilano in due stage (Maven / pnpm, poi JRE / nginx non-root). Il frontend
+  riceve `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_REDIRECT_URI` dalle variabili del repository GitHub
+  (transitorio, fase 6). Dettagli in `docs/release.md`.
 - **[superato]** Copia dell'artefatto sul Raspberry con WinSCP e build dell'immagine sul Raspberry.
 - Sul Raspberry: stack in `/opt/stacks/spesucce` (compose con i tag da `.env`, `update.sh`, `release.sh X.Y.Z`),
   versionato in `vitalegi/platform-3` [`stacks/spesucce`](https://github.com/vitalegi/platform-3/tree/main/stacks/spesucce) insieme a reverse proxy (`:8082`), tunnel e
-  Postgres 18. Immagini ancora da Docker Hub (`vitalegi/spesucce-*`) fino a BE-25/FE-28.
+  Postgres 18. Immagini da GHCR.
 - Variabili backend: `QUARKUS_DATASOURCE_*`, `QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`,
   `QUARKUS_OIDC_TOKEN_ISSUER`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`,
   `CORS_ORIGINS`. Frontend (al momento della build): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,

@@ -32,8 +32,9 @@ pnpm build
 ## Immagine
 
 ```shell
-pnpm build
-docker build -f docker/Dockerfile .   # contesto = radice, usa docker/Dockerfile.dockerignore
+# compila nell'immagine; serve un token con read:packages e le tre variabili di produzione (docs/release.md)
+docker build -f docker/Dockerfile --secret id=github_packages_token,env=NODE_AUTH_TOKEN \
+  --build-arg VITE_COGNITO_DOMAIN=... --build-arg VITE_COGNITO_CLIENT_ID=... --build-arg VITE_REDIRECT_URI=... .
 ```
 
-Rilascio (versione, tag, release, immagine multi-arch su Docker Hub): [`docs/release.md`](docs/release.md).
+Rilascio (versione, tag, release, immagine `linux/arm64` su GHCR costruita da GitHub Actions): [`docs/release.md`](docs/release.md).

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # richiamato dalla release (release.yml)
+  workflow_call:
 
 # packages: read serve per installare i pacchetti @vitalegi da GitHub Packages
 permissions:
