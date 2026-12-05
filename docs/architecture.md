@@ -68,7 +68,7 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/boards/:boardId/recurrences` | `recurrences` | `RecurrencesView`: sezione Ricorrenze (FE-25): elenco delle ricorrenze, pulsante "Nuova" (stessa grafica di "Nuovo" in Movimenti), creazione e modifica dell'intera serie | sì |
 | `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
 | `/boards/:boardId/stats` | `stats` | `StatsView`: schede "Andamento" (periodo, totali, grafici, tabella per account) e "Cashflow" | sì |
-| `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account, stato del periodo, definizione degli obiettivi; con gli obiettivi disabilitati sulla board solo un avviso | sì |
+| `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account (le entrate contano come uscite negative), stato del periodo, definizione degli obiettivi; con gli obiettivi disabilitati sulla board solo un avviso | sì |
 | `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri, Import/Export, Storico | sì |
 | altro | `not-found` | `NotFoundView` | no |
 
