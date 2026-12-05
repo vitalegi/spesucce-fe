@@ -60,8 +60,9 @@ defineExpose({ load, setPeriod })
 
   <h2>Situazione dall'inizio</h2>
   <p class="hint">
-    Speso (uscite coperte da un obiettivo + trasferimenti fatti − ricevuti) rispetto alla quota
-    attesa, fino alla fine del periodo scelto.
+    Speso (uscite coperte da un obiettivo − entrate coperte + trasferimenti fatti − ricevuti)
+    rispetto alla quota attesa, fino alla fine del periodo scelto. Le entrate (rimborsi, regali)
+    riducono la spesa da dividere.
   </p>
   <div class="balances">
     <div
