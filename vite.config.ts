@@ -17,16 +17,17 @@ export default defineConfig({
         // Il menu aperto di una select e' largo quanto il suo contenuto: almeno quanto il campo, al massimo
         // 20rem e mai oltre lo schermo. Di default sarebbe largo esattamente quanto il campo, e su mobile con
         // campi stretti le voci risultavano tagliate ("Inter...").
+        // La classe select-content serve a main.css: su mobile il menu diventa un overlay centrale.
         select: {
           slots: {
             content:
-              'w-max min-w-(--reka-select-trigger-width) max-w-[min(20rem,calc(100vw-1rem))]',
+              'select-content w-max min-w-(--reka-select-trigger-width) max-w-[min(20rem,calc(100vw-1rem))]',
           },
         },
         selectMenu: {
           slots: {
             content:
-              'w-max min-w-(--reka-combobox-trigger-width) max-w-[min(20rem,calc(100vw-1rem))]',
+              'select-content w-max min-w-(--reka-combobox-trigger-width) max-w-[min(20rem,calc(100vw-1rem))]',
           },
         },
       },
