@@ -11,7 +11,9 @@ import { errorMessage } from '@/composables/errors'
 import { formatMoney, toIsoDate } from '@/composables/format'
 import PeriodPicker from '@/components/PeriodPicker.vue'
 import {
+  GRANULARITY_LABELS,
   granularityOf,
+  granularityOptions,
   periodRange,
   shiftPeriod,
   type Period,
@@ -37,71 +39,162 @@ const registry = useRegistryStore()
 
 const period = ref<Period>({ kind: 'month', anchor: new Date() })
 
+/** Grafici temporali, ognuno con il proprio span (giornaliero, settimanale, ...). */
+type ChartKey = 'trend' | 'category' | 'balance'
+type Spans = Record<ChartKey, Granularity>
+
+const spans = ref<Spans>(defaultSpans(period.value))
+function defaultSpans(p: Period): Spans {
+  const g = granularityOf(p)
+  return { trend: g, category: g, balance: g }
+}
+
 /**
- * Dati di un periodo, assegnati tutti insieme con la granularita' con cui sono stati chiesti: i grafici cambiano una
- * sola volta, quando arrivano i dati nuovi, e mai con la granularita' nuova applicata ai dati vecchi (FE-20).
+ * Dati di ogni grafico, assegnati con lo span con cui sono stati chiesti: un grafico cambia una sola volta, quando
+ * arrivano i dati nuovi, e mai con lo span nuovo applicato ai dati vecchi (FE-20). Al cambio di periodo tutto si
+ * assegna nello stesso momento.
  */
-interface Loaded {
-  summary: Summary | null
-  balances: AccountBalance[]
-  trend: TrendPoint[]
-  categoryTrend: CategoryTrendPoint[]
-  balanceTrend: AccountBalance[]
+interface TrendData {
+  points: TrendPoint[]
   granularity: Granularity
 }
-const loaded = shallowRef<Loaded>({
+interface CategoryData {
+  points: CategoryTrendPoint[]
+  /** tutti i periodi del grafico: il trend per categoria contiene solo quelli con movimenti */
+  periods: string[]
+  granularity: Granularity
+}
+interface BalanceData {
+  points: AccountBalance[]
+  granularity: Granularity
+}
+const totals = shallowRef<{ summary: Summary | null; balances: AccountBalance[] }>({
   summary: null,
   balances: [],
-  trend: [],
-  categoryTrend: [],
-  balanceTrend: [],
-  granularity: granularityOf(period.value),
 })
-const summary = computed(() => loaded.value.summary)
-const balances = computed(() => loaded.value.balances)
+const trendData = shallowRef<TrendData>({ points: [], granularity: spans.value.trend })
+const categoryData = shallowRef<CategoryData>({
+  points: [],
+  periods: [],
+  granularity: spans.value.category,
+})
+const balanceData = shallowRef<BalanceData>({ points: [], granularity: spans.value.balance })
+const summary = computed(() => totals.value.summary)
+const balances = computed(() => totals.value.balances)
 const loading = ref(false)
 const error = ref<string | null>(null)
 
 const currency = computed(() => boards.currentBoard?.currency ?? 'EUR')
 const money = (value: number | undefined) => formatMoney(value ?? 0, currency.value)
-let lastRequest = 0
+
+type Range = { from: string; to: string }
+const fetchTrend = async (boardId: number, r: Range, g: Granularity): Promise<TrendData> => ({
+  points: await statsApi.trend(boardId, r.from, r.to, g),
+  granularity: g,
+})
+async function fetchCategory(
+  boardId: number,
+  r: Range,
+  g: Granularity,
+  sameSpanTrend?: Promise<TrendData>,
+): Promise<CategoryData> {
+  const [points, trend] = await Promise.all([
+    statsApi.categoryTrend(boardId, r.from, r.to, g),
+    sameSpanTrend ?? fetchTrend(boardId, r, g),
+  ])
+  return { points, periods: trend.points.map((p) => p.periodStart), granularity: g }
+}
+const fetchBalance = async (boardId: number, r: Range, g: Granularity): Promise<BalanceData> => ({
+  points: await statsApi.balanceTrend(boardId, r.from, r.to, g),
+  granularity: g,
+})
+
+/**
+ * Ultima richiesta del periodo e di ogni grafico: una risposta arrivata dopo quella di una scelta piu' recente
+ * (periodo o span) non deve sovrascriverla.
+ */
+let periodRequest = 0
+const chartRequest: Record<ChartKey, number> = { trend: 0, category: 0, balance: 0 }
+/** Intervallo dei grafici del periodo corrente ("tutto" parte dal primo movimento), riusato al cambio di span. */
+let chartRange: Promise<Range> | null = null
 
 async function load() {
   const boardId = boards.currentBoardId
   if (boardId === null) return
-  const request = ++lastRequest
+  const request = ++periodRequest
+  const charts = {
+    trend: ++chartRequest.trend,
+    category: ++chartRequest.category,
+    balance: ++chartRequest.balance,
+  }
   loading.value = true
   error.value = null
   try {
     const today = toIsoDate(new Date())
     const range = periodRange(period.value)
-    const chartRange = range ?? { from: (await statsApi.firstDate(boardId)) ?? today, to: today }
-    const g = granularityOf(period.value)
-    const [s, b, t, ct, bt] = await Promise.all([
+    chartRange = range
+      ? Promise.resolve(range)
+      : statsApi.firstDate(boardId).then((first) => ({ from: first ?? today, to: today }))
+    const r = await chartRange
+    const s = spans.value
+    const trend = fetchTrend(boardId, r, s.trend)
+    const [sm, b, t, c, bt] = await Promise.all([
       statsApi.summary(boardId, range?.from, range?.to),
-      statsApi.balances(boardId, chartRange.to),
-      statsApi.trend(boardId, chartRange.from, chartRange.to, g),
-      statsApi.categoryTrend(boardId, chartRange.from, chartRange.to, g),
-      statsApi.balanceTrend(boardId, chartRange.from, chartRange.to, g),
+      statsApi.balances(boardId, r.to),
+      trend,
+      fetchCategory(boardId, r, s.category, s.category === s.trend ? trend : undefined),
+      fetchBalance(boardId, r, s.balance),
     ])
-    // una risposta arrivata dopo quella di un periodo scelto piu' tardi non deve sovrascriverla
-    if (request !== lastRequest) return
-    loaded.value = {
-      summary: s,
-      balances: b,
-      trend: t,
-      categoryTrend: ct,
-      balanceTrend: bt,
-      granularity: g,
-    }
+    if (request !== periodRequest) return
+    totals.value = { summary: sm, balances: b }
+    if (charts.trend === chartRequest.trend) trendData.value = t
+    if (charts.category === chartRequest.category) categoryData.value = c
+    if (charts.balance === chartRequest.balance) balanceData.value = bt
   } catch (e) {
-    if (request === lastRequest) error.value = errorMessage(e)
+    if (request === periodRequest) error.value = errorMessage(e)
   } finally {
-    if (request === lastRequest) loading.value = false
+    if (request === periodRequest) loading.value = false
   }
 }
 
+/** Cambia lo span di un solo grafico e ricarica solo i suoi dati. */
+async function setSpan(key: ChartKey, g: Granularity) {
+  spans.value = { ...spans.value, [key]: g }
+  const boardId = boards.currentBoardId
+  if (boardId === null || chartRange === null) return
+  const request = ++chartRequest[key]
+  try {
+    const r = await chartRange
+    if (key === 'trend') {
+      const data = await fetchTrend(boardId, r, g)
+      if (request === chartRequest.trend) trendData.value = data
+    } else if (key === 'category') {
+      const data = await fetchCategory(boardId, r, g)
+      if (request === chartRequest.category) categoryData.value = data
+    } else {
+      const data = await fetchBalance(boardId, r, g)
+      if (request === chartRequest.balance) balanceData.value = data
+    }
+  } catch (e) {
+    if (request === chartRequest[key]) error.value = errorMessage(e)
+  }
+}
+
+/** Voci del menu dello span: solo quelle sensate per il periodo scelto. */
+const spanItems = computed(() =>
+  granularityOptions(period.value.kind).map((g) => ({ label: GRANULARITY_LABELS[g], value: g })),
+)
+
+/** Al cambio di periodo ogni grafico tiene il suo span se e' ancora offerto, altrimenti torna a quello di default. */
 function setPeriod(value: Period) {
+  const offered = granularityOptions(value.kind)
+  const fallback = granularityOf(value)
+  const keep = (g: Granularity) => (offered.includes(g) ? g : fallback)
+  spans.value = {
+    trend: keep(spans.value.trend),
+    category: keep(spans.value.category),
+    balance: keep(spans.value.balance),
+  }
   period.value = value
   void load()
 }
@@ -148,21 +241,22 @@ function setTopCategories(value: number) {
 
 const categoryTrendChart = computed(() =>
   categoryTrend(
-    loaded.value.categoryTrend,
-    // tutti i periodi del grafico: il trend per categoria contiene solo quelli con movimenti
-    loaded.value.trend.map((p) => p.periodStart),
-    loaded.value.granularity,
+    categoryData.value.points,
+    categoryData.value.periods,
+    categoryData.value.granularity,
     registry.categoryName,
     topCategories.value === 0 ? null : topCategories.value,
   ),
 )
-const trendChart = computed(() => incomeExpenseTrend(loaded.value.trend, loaded.value.granularity))
+const trendChart = computed(() =>
+  incomeExpenseTrend(trendData.value.points, trendData.value.granularity),
+)
 const balanceChart = computed(() =>
   balanceLines(
-    loaded.value.balanceTrend,
+    balanceData.value.points,
     // nei grafici solo gli account movimentati nel periodo; la tabella sotto li mostra tutti
     accountsWithMovements(registry.accounts, summary.value?.byAccount ?? []),
-    loaded.value.granularity,
+    balanceData.value.granularity,
   ),
 )
 
@@ -251,7 +345,16 @@ const accountRows = computed(() =>
   }),
 )
 
-defineExpose({ shift, setKind, period, topCategories, setTopCategories })
+defineExpose({
+  shift,
+  setKind,
+  period,
+  topCategories,
+  setTopCategories,
+  spans,
+  setSpan,
+  spanItems,
+})
 </script>
 
 <template>
@@ -283,20 +386,40 @@ defineExpose({ shift, setKind, period, topCategories, setTopCategories })
       </div>
     </figure>
     <figure class="chart-card">
-      <figcaption>Entrate e uscite</figcaption>
+      <figcaption class="with-menu">
+        <span>Entrate e uscite</span>
+        <USelect
+          :model-value="spans.trend"
+          :items="spanItems"
+          size="sm"
+          aria-label="Span del grafico Entrate e uscite"
+          class="w-36"
+          @update:model-value="(v: Granularity) => setSpan('trend', v)"
+        />
+      </figcaption>
       <div class="chart"><BarChart :data="trendChart" :options="trendOptions" /></div>
     </figure>
     <figure class="chart-card wide" data-testid="category-trend">
       <figcaption class="with-menu">
         <span>Uscite per categoria nel tempo</span>
-        <USelect
-          :model-value="topCategories"
-          :items="TOP_CATEGORY_OPTIONS"
-          size="sm"
-          aria-label="Categorie da mostrare"
-          class="w-36"
-          @update:model-value="(v: number) => setTopCategories(v)"
-        />
+        <span class="menus">
+          <USelect
+            :model-value="spans.category"
+            :items="spanItems"
+            size="sm"
+            aria-label="Span del grafico Uscite per categoria nel tempo"
+            class="w-36"
+            @update:model-value="(v: Granularity) => setSpan('category', v)"
+          />
+          <USelect
+            :model-value="topCategories"
+            :items="TOP_CATEGORY_OPTIONS"
+            size="sm"
+            aria-label="Categorie da mostrare"
+            class="w-36"
+            @update:model-value="(v: number) => setTopCategories(v)"
+          />
+        </span>
       </figcaption>
       <p v-if="categoryTrendChart.datasets.length === 0" class="empty">
         Nessuna uscita nel periodo.
@@ -311,7 +434,17 @@ defineExpose({ shift, setKind, period, topCategories, setTopCategories })
       </div>
     </figure>
     <figure class="chart-card wide">
-      <figcaption>Saldo per account</figcaption>
+      <figcaption class="with-menu">
+        <span>Saldo per account</span>
+        <USelect
+          :model-value="spans.balance"
+          :items="spanItems"
+          size="sm"
+          aria-label="Span del grafico Saldo per account"
+          class="w-36"
+          @update:model-value="(v: Granularity) => setSpan('balance', v)"
+        />
+      </figcaption>
       <div class="chart"><LineChart :data="balanceChart" :options="balanceOptions" /></div>
     </figure>
   </div>
@@ -430,6 +563,13 @@ defineExpose({ shift, setKind, period, topCategories, setTopCategories })
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chart-card figcaption .menus {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 

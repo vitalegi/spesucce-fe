@@ -102,7 +102,13 @@ describe('chart data', () => {
 
     describe('when at most nine categories have expenses, even small ones', () => {
       it('then each is a slice and there is no "Altro"', () => {
-        const pie = expenseShare(totals.slice(0, 9).concat({ ...totals[10]! }).slice(1), name)
+        const pie = expenseShare(
+          totals
+            .slice(0, 9)
+            .concat({ ...totals[10]! })
+            .slice(1),
+          name,
+        )
 
         expect(pie.labels).toEqual(['C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C11'])
         expect(pie.datasets[0]!.data.at(-1)).toBe(5)

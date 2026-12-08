@@ -249,4 +249,85 @@ describe('StatsPanel', () => {
       })
     })
   })
+
+  describe('given the span of each time chart', () => {
+    describe('when the weekly span is chosen for the income/expense chart of the month', () => {
+      it('then only that chart is reloaded, by week', async () => {
+        const wrapper = mount()
+        await flushPromises()
+        vi.mocked(statsApi.categoryTrend).mockClear()
+        vi.mocked(statsApi.balanceTrend).mockClear()
+        vi.mocked(statsApi.summary).mockClear()
+
+        wrapper.vm.setSpan('trend', 'WEEK')
+        await flushPromises()
+
+        expect(statsApi.trend).toHaveBeenLastCalledWith(1, '2026-11-01', '2026-11-30', 'WEEK')
+        expect(statsApi.categoryTrend).not.toHaveBeenCalled()
+        expect(statsApi.balanceTrend).not.toHaveBeenCalled()
+        expect(statsApi.summary).not.toHaveBeenCalled()
+        expect(wrapper.vm.spans).toEqual({ trend: 'WEEK', category: 'DAY', balance: 'DAY' })
+      })
+    })
+
+    describe('when the monthly span is chosen for the categories over time of the last 90 days', () => {
+      it('then the category trend and its periods are loaded by month', async () => {
+        const wrapper = mount()
+        await flushPromises()
+        wrapper.vm.setKind('last90')
+        await flushPromises()
+
+        wrapper.vm.setSpan('category', 'MONTH')
+        await flushPromises()
+
+        expect(statsApi.categoryTrend).toHaveBeenLastCalledWith(
+          1,
+          '2026-08-28',
+          '2026-11-25',
+          'MONTH',
+        )
+        expect(statsApi.trend).toHaveBeenLastCalledWith(1, '2026-08-28', '2026-11-25', 'MONTH')
+      })
+    })
+
+    describe('when the period changes', () => {
+      it('then a span still offered is kept and the others go back to the default', async () => {
+        const wrapper = mount()
+        await flushPromises()
+        wrapper.vm.setSpan('trend', 'WEEK')
+        await flushPromises()
+
+        wrapper.vm.setKind('year')
+        await flushPromises()
+
+        expect(wrapper.vm.spans).toEqual({ trend: 'WEEK', category: 'MONTH', balance: 'MONTH' })
+        expect(statsApi.trend).toHaveBeenCalledWith(1, '2026-01-01', '2026-12-31', 'WEEK')
+        expect(statsApi.balanceTrend).toHaveBeenLastCalledWith(
+          1,
+          '2026-01-01',
+          '2026-12-31',
+          'MONTH',
+        )
+      })
+    })
+
+    describe('when the charts are shown', () => {
+      it('then each time chart offers only the spans of the period', async () => {
+        const wrapper = mount()
+        await flushPromises()
+
+        const menus = wrapper.findAll('[aria-label^="Span del grafico"]')
+
+        expect(menus.map((m) => m.attributes('aria-label'))).toEqual([
+          'Span del grafico Entrate e uscite',
+          'Span del grafico Uscite per categoria nel tempo',
+          'Span del grafico Saldo per account',
+        ])
+        expect(wrapper.vm.spanItems.map((i: { label: string }) => i.label)).toEqual([
+          'Giornaliero',
+          'Settimanale',
+        ])
+      })
+    })
+  })
 })

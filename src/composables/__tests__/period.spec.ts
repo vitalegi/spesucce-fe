@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { granularityOf, periodLabel, periodRange, shiftPeriod, type Period } from '../period'
+import {
+  granularityOf,
+  granularityOptions,
+  periodLabel,
+  periodRange,
+  shiftPeriod,
+  type Period,
+} from '../period'
 
 const NOV_25 = new Date(2026, 10, 25)
 
@@ -78,6 +85,27 @@ describe('period', () => {
         expect(periodLabel(period)).toBe('Tutto')
         expect(shiftPeriod(period, 1)).toEqual(period)
         expect(granularityOf(period)).toBe('MONTH')
+      })
+    })
+  })
+
+  describe('given each kind of period', () => {
+    describe('when the spans offered for its charts are listed', () => {
+      it('then they depend on the length of the period and include the default one', () => {
+        const kinds = ['month', 'last30', 'last90', 'year', 'all'] as const
+
+        const offered = kinds.map((kind) => granularityOptions(kind))
+
+        expect(offered).toEqual([
+          ['DAY', 'WEEK'],
+          ['DAY', 'WEEK'],
+          ['DAY', 'WEEK', 'MONTH'],
+          ['WEEK', 'MONTH'],
+          ['WEEK', 'MONTH', 'YEAR'],
+        ])
+        kinds.forEach((kind, i) =>
+          expect(offered[i]).toContain(granularityOf({ kind, anchor: NOV_25 })),
+        )
       })
     })
   })

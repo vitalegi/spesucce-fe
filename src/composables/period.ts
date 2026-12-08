@@ -95,3 +95,29 @@ export function granularityOf(period: Period): Granularity {
       return 'MONTH'
   }
 }
+
+/**
+ * Span che i grafici temporali offrono per un periodo: quelli che danno un numero di punti leggibile, sempre
+ * compreso quello di default (`granularityOf`).
+ */
+export function granularityOptions(kind: PeriodKind): Granularity[] {
+  switch (kind) {
+    case 'month':
+    case 'last30':
+      return ['DAY', 'WEEK']
+    case 'last90':
+      return ['DAY', 'WEEK', 'MONTH']
+    case 'year':
+      return ['WEEK', 'MONTH']
+    case 'all':
+      return ['WEEK', 'MONTH', 'YEAR']
+  }
+}
+
+/** Nome dello span nei menu dei grafici. */
+export const GRANULARITY_LABELS: Record<Granularity, string> = {
+  DAY: 'Giornaliero',
+  WEEK: 'Settimanale',
+  MONTH: 'Mensile',
+  YEAR: 'Annuale',
+}

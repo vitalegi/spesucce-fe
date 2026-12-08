@@ -172,14 +172,21 @@ come origine ed è completo solo con due account diversi e un importo positivo. 
 dalla prima pagina. I trasferimenti non hanno categoria (modello B: contano solo nelle uscite nette per account).
 
 ### Statistiche
-`StatsPanel` parte dal mese corrente. Il periodo (`composables/period.ts`) dà l'intervallo e la granularità dei
-grafici: giorni per mese e 30 giorni, settimane per 90 giorni, mesi per anno e "tutto". Per ogni cambio di periodo
-si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla fine del periodo, `stats/trend`,
-`stats/trend?groupBy=CATEGORY` (`statsApi.categoryTrend`) e `stats/balance-trend`. Con "tutto" il riepilogo non ha date e i grafici partono dalla data del primo movimento
-(`statsApi.firstDate`: prima entry in ordine di data) fino a oggi.
-I cinque risultati si assegnano insieme, con la granularità con cui sono stati chiesti (`loaded`): i grafici cambiano
-una sola volta per cambio di periodo e mai con la granularità nuova sui dati vecchi; una risposta arrivata dopo
-quella di un periodo scelto più tardi viene scartata. Le opzioni dei grafici sono `computed` stabili: il componente
+`StatsPanel` parte dal mese corrente. Il periodo (`composables/period.ts`) dà l'intervallo dei grafici e lo span di
+default (`granularityOf`): giorni per mese e 30 giorni, settimane per 90 giorni, mesi per anno e "tutto". Ogni grafico
+temporale (Entrate e uscite, Uscite per categoria nel tempo, Saldo per account) ha un menu con lo span
+(giornaliero/settimanale/mensile/annuale): le voci dipendono dal periodo (`granularityOptions`: mese e 30 gg →
+giornaliero, settimanale; 90 gg → giornaliero, settimanale, mensile; anno → settimanale, mensile; tutto →
+settimanale, mensile, annuale). Cambiare lo span ricarica solo quel grafico; al cambio di periodo ogni grafico tiene
+il suo span se è ancora offerto, altrimenti torna al default.
+Per ogni cambio di periodo si chiamano in parallelo `stats/summary` (riquadri, categorie, tabella), `balances` alla
+fine del periodo, `stats/trend`, `stats/trend?groupBy=CATEGORY` (`statsApi.categoryTrend`, con `stats/trend` allo
+stesso span per avere tutti i periodi, riusato se lo span coincide con quello di Entrate e uscite) e
+`stats/balance-trend`, ognuno con lo span del suo grafico. Con "tutto" il riepilogo non ha date e i grafici partono
+dalla data del primo movimento (`statsApi.firstDate`: prima entry in ordine di data) fino a oggi.
+I risultati di un periodo si assegnano insieme, ognuno con lo span con cui è stato chiesto: i grafici cambiano una
+sola volta per cambio di periodo o di span e mai con lo span nuovo sui dati vecchi; una risposta arrivata dopo quella
+di una scelta più recente (periodo o span dello stesso grafico) viene scartata. Le opzioni dei grafici sono `computed` stabili: il componente
 `Chart` di PrimeVue (prima della migrazione a vue-chartjs) ricreava il grafico a ogni nuovo oggetto `options` o `data`, e un oggetto nuovo a ogni render lo
 faceva sfarfallare (FE-20).
 
@@ -197,7 +204,7 @@ periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zer
 - **Uscite per categoria nel tempo** (FE-27): barre impilate per periodo (`categoryTrend`), una serie per ognuna delle
   N categorie che pesano di più sull'intero periodo, le altre in "Altro". N si sceglie dal menu del grafico (3, 5,
   10, Tutte; default 5) e resta in `localStorage` (`spesucce.stats.topCategories`, preferenza del solo browser). Il
-  backend restituisce solo i periodi con movimenti: le serie seguono i periodi del grafico entrate/uscite, gli
+  backend restituisce solo i periodi con movimenti: le serie seguono tutti i periodi allo span del grafico, gli
   altri valgono zero. Con molte serie il grafico cresce in altezza per far posto alla legenda.
 - Oltre l'ottava serie (solo con "Tutte") i colori ripartono dalla palette con tonalità più chiare (`seriesColor`).
 
