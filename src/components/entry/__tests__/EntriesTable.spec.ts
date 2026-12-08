@@ -162,6 +162,19 @@ describe('EntriesTable', () => {
     })
   })
 
+  describe('given the category and tag selects', () => {
+    describe('when the table is shown', () => {
+      it('then they are plain lists without the search field, like the account select', async () => {
+        const wrapper = mountWithApp(EntriesTable, { pinia })
+        await flushPromises()
+
+        const menus = wrapper.findAllComponents({ name: 'SelectMenu' })
+        expect(menus.length).toBeGreaterThan(0)
+        expect(menus.map((m) => m.props('searchInput'))).toEqual(menus.map(() => false))
+      })
+    })
+  })
+
   describe('given the mobile sort control (FE-22)', () => {
     describe('when the amount is chosen as sort field', () => {
       it('then the entries are reloaded from the first page sorted by amount, descending', async () => {

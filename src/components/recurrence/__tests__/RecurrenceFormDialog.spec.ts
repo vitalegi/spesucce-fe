@@ -99,6 +99,22 @@ describe('RecurrenceFormDialog', () => {
     vi.mocked(entriesApi.bulkDelete).mockReset().mockResolvedValue({ count: 0 })
   })
 
+  describe('given the category and tag selects', () => {
+    describe('when the recurrence form is shown', () => {
+      it('then they are plain lists without the search field, like the account select', async () => {
+        const wrapper = mountWithApp(RecurrenceFormDialog, {
+          pinia,
+          props: { visible: true, recurrence: null, occurrenceDate: null },
+        })
+        await flushPromises()
+
+        const menus = wrapper.findAllComponents({ name: 'SelectMenu' })
+        expect(menus.length).toBeGreaterThan(0)
+        expect(menus.map((m) => m.props('searchInput'))).toEqual(menus.map(() => false))
+      })
+    })
+  })
+
   describe('given a new recurrence', () => {
     describe('when a complete form is saved', () => {
       it('then the recurrence is created', async () => {

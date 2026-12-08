@@ -319,6 +319,7 @@ defineExpose({
     </div>
     <div class="filters-row" data-testid="filters-row">
       <USelectMenu
+        :search-input="false"
         multiple
         clear
         v-model="filters.tagIds"
@@ -340,6 +341,7 @@ defineExpose({
         aria-label="Filtra per account"
       />
       <USelectMenu
+        :search-input="false"
         clear
         :model-value="filters.categoryId ?? undefined"
         @update:model-value="(v: number | null | undefined) => (filters.categoryId = v ?? null)"
@@ -399,6 +401,7 @@ defineExpose({
       @click="bulkUpdate({ accountId: bulkAccountId! })"
     />
     <USelectMenu
+      :search-input="false"
       :model-value="bulkCategoryId ?? undefined"
       @update:model-value="(v: number | null | undefined) => (bulkCategoryId = v ?? null)"
       :items="toOptions(bulkCategories)"
@@ -416,6 +419,7 @@ defineExpose({
       @click="bulkUpdate({ categoryId: bulkCategoryId! })"
     />
     <USelectMenu
+      :search-input="false"
       multiple
       v-model="bulkAddTagIds"
       :items="registry.tags"
@@ -426,6 +430,7 @@ defineExpose({
       size="sm"
     />
     <USelectMenu
+      :search-input="false"
       multiple
       v-model="bulkRemoveTagIds"
       :items="registry.tags"
