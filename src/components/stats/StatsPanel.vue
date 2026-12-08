@@ -4,6 +4,7 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import BarChart from './BarChart.vue'
 import LineChart from './LineChart.vue'
 import PieChart from './PieChart.vue'
+import { TOP_CATEGORY_OPTIONS, useTopCategories } from './topCategories'
 import { statsApi } from '@/api/stats'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -209,35 +210,7 @@ const pieChart = computed(() =>
   expenseShare(summary.value?.byCategory ?? [], registry.categoryName),
 )
 
-/** Quante categorie mostrare nell'andamento per categoria (FE-27); 0 = tutte. Preferenza del solo browser. */
-const TOP_CATEGORIES_KEY = 'spesucce.stats.topCategories'
-const TOP_CATEGORY_OPTIONS = [
-  { label: '3 categorie', value: 3 },
-  { label: '5 categorie', value: 5 },
-  { label: '10 categorie', value: 10 },
-  { label: 'Tutte', value: 0 },
-]
-const DEFAULT_TOP_CATEGORIES = 5
-function readTopCategories(): number {
-  try {
-    const saved = localStorage.getItem(TOP_CATEGORIES_KEY)
-    const value = Number(saved)
-    return saved !== null && TOP_CATEGORY_OPTIONS.some((o) => o.value === value)
-      ? value
-      : DEFAULT_TOP_CATEGORIES
-  } catch {
-    return DEFAULT_TOP_CATEGORIES
-  }
-}
-const topCategories = ref(readTopCategories())
-function setTopCategories(value: number) {
-  topCategories.value = value
-  try {
-    localStorage.setItem(TOP_CATEGORIES_KEY, String(value))
-  } catch {
-    // storage non disponibile (navigazione privata): la scelta vale solo per questa pagina
-  }
-}
+const { topCategories, setTopCategories, topN } = useTopCategories()
 
 const categoryTrendChart = computed(() =>
   categoryTrend(
@@ -245,7 +218,7 @@ const categoryTrendChart = computed(() =>
     categoryData.value.periods,
     categoryData.value.granularity,
     registry.categoryName,
-    topCategories.value === 0 ? null : topCategories.value,
+    topN(),
   ),
 )
 const trendChart = computed(() =>
