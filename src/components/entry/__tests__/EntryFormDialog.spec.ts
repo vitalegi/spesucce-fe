@@ -57,6 +57,22 @@ describe('EntryFormDialog', () => {
     vi.mocked(entriesApi.update).mockReset().mockResolvedValue(SAVED)
   })
 
+  describe('given the category and tag selects', () => {
+    describe('when the entry form is shown', () => {
+      it('then they are plain lists without the search field, like the account select', async () => {
+        const wrapper = mountWithApp(EntryFormDialog, {
+          pinia,
+          props: { visible: true, entry: null },
+        })
+        await flushPromises()
+
+        const menus = wrapper.findAllComponents({ name: 'SelectMenu' })
+        expect(menus.length).toBeGreaterThan(0)
+        expect(menus.map((m) => m.props('searchInput'))).toEqual(menus.map(() => false))
+      })
+    })
+  })
+
   describe('given a new entry dialog', () => {
     describe('when a complete form is saved', () => {
       it('then the entry is created on the favourite account and the saved event is emitted', async () => {

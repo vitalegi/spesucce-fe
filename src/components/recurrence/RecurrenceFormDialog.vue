@@ -283,6 +283,7 @@ defineExpose({ form, scope, mode, installments, save, remove })
         <label>
           Categoria
           <USelectMenu
+            :search-input="false"
             :model-value="form.categoryId ?? undefined"
             @update:model-value="(v: number | null | undefined) => (form.categoryId = v ?? null)"
             :items="toOptions(categories)"
@@ -303,6 +304,7 @@ defineExpose({ form, scope, mode, installments, save, remove })
         <label>
           Tag
           <USelectMenu
+            :search-input="false"
             multiple
             v-model="form.tagIds"
             :items="registry.tags"

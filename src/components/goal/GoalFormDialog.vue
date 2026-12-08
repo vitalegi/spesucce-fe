@@ -65,6 +65,7 @@ defineExpose({ form, submit })
         <label>
           Ambito
           <USelectMenu
+            :search-input="false"
             :model-value="form.categoryId ?? undefined"
             @update:model-value="(v: number | null | undefined) => (form.categoryId = v ?? null)"
             :items="scopes"
