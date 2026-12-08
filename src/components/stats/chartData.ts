@@ -144,8 +144,8 @@ export function accountsWithMovements<A extends { id: number }>(
   return accounts.filter((a) => moved.has(a.id))
 }
 
-/** Soglia sotto la quale una categoria finisce in "Altro" nella torta delle uscite. */
-export const PIE_THRESHOLD = 0.05
+/** Fette della torta delle uscite: le categorie oltre la nona finiscono in "Altro". */
+export const PIE_SLICES = 9
 
 export interface PieData {
   labels: string[]
@@ -155,22 +155,20 @@ export interface PieData {
 }
 
 /**
- * Torta delle uscite per categoria (FE-26): fette per le categorie che pesano almeno il 5% del totale, dalla
+ * Torta delle uscite per categoria (FE-26): una fetta per ognuna delle 9 categorie che pesano di piu', dalla
  * maggiore; le altre sommate in "Altro", sempre ultima e grigia.
  */
 export function expenseShare(
   totals: CategoryTotal[],
   categoryName: (id: number) => string,
-  threshold = PIE_THRESHOLD,
+  maxSlices = PIE_SLICES,
 ): PieData {
   const expenses = totals
     .filter((t) => t.categoryType === 'EXPENSE' && t.total > 0)
     .sort((a, b) => b.total - a.total)
   const total = expenses.reduce((sum, t) => sum + t.total, 0)
-  const slices = expenses.filter((t) => t.total >= total * threshold)
-  const other = expenses
-    .filter((t) => t.total < total * threshold)
-    .reduce((sum, t) => sum + t.total, 0)
+  const slices = expenses.slice(0, maxSlices)
+  const other = expenses.slice(maxSlices).reduce((sum, t) => sum + t.total, 0)
   const values = [...slices.map((t) => t.total), ...(other > 0 ? [other] : [])]
   return {
     labels: [...slices.map((t) => categoryName(t.categoryId)), ...(other > 0 ? [OTHER_LABEL] : [])],

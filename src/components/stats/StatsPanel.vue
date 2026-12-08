@@ -111,7 +111,7 @@ const setKind = (kind: PeriodKind) => setPeriod({ kind, anchor: new Date() })
 
 onMounted(load)
 
-/** Torta delle uscite per categoria (FE-26): sotto il 5% del totale in "Altro". */
+/** Torta delle uscite per categoria (FE-26): le 9 categorie maggiori, le altre in "Altro". */
 const pieChart = computed(() =>
   expenseShare(summary.value?.byCategory ?? [], registry.categoryName),
 )
