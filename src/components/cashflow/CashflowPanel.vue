@@ -4,16 +4,20 @@ import { computed, onMounted, ref } from 'vue'
 import BarChart from '@/components/stats/BarChart.vue'
 import { cashflowApi } from '@/api/cashflow'
 import { useBoardsStore } from '@/stores/boards'
+import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
 import { formatMoney } from '@/composables/format'
 import { periodTick } from '@/components/stats/chartData'
-import { cashflowChart, withRunningNet } from './cashflowData'
-import type { CashflowPoint } from '@/types/api'
+import { TOP_CATEGORY_OPTIONS, useTopCategories } from '@/components/stats/topCategories'
+import { cashflowCategoryChart, cashflowChart, withRunningNet } from './cashflowData'
+import type { CashflowCategoryPoint, CashflowPoint } from '@/types/api'
 
 const boards = useBoardsStore()
+const registry = useRegistryStore()
 
 const year = ref(new Date().getFullYear())
 const points = ref<CashflowPoint[]>([])
+const byCategory = ref<CashflowCategoryPoint[]>([])
 const error = ref<string | null>(null)
 const money = (v: number) => formatMoney(v, boards.currentBoard?.currency ?? 'EUR')
 
@@ -21,11 +25,15 @@ async function load() {
   if (boards.currentBoardId === null) return
   error.value = null
   try {
-    points.value = await cashflowApi.monthly(
-      boards.currentBoardId,
-      `${year.value}-01-01`,
-      `${year.value}-12-31`,
-    )
+    const boardId = boards.currentBoardId
+    const from = `${year.value}-01-01`
+    const to = `${year.value}-12-31`
+    const [monthly, categories] = await Promise.all([
+      cashflowApi.monthly(boardId, from, to),
+      cashflowApi.byCategory(boardId, from, to),
+    ])
+    points.value = monthly
+    byCategory.value = categories
   } catch (e) {
     error.value = errorMessage(e)
   }
@@ -40,6 +48,11 @@ onMounted(load)
 
 const rows = computed(() => withRunningNet(points.value))
 const chart = computed(() => cashflowChart(points.value))
+
+const { topCategories, setTopCategories, topN } = useTopCategories()
+const categoryChart = computed(() =>
+  cashflowCategoryChart(byCategory.value, points.value, registry.categoryName, topN()),
+)
 /**
  * Senza animazione: il grafico nasce mentre la scheda appena scelta non e' ancora visibile e l'animazione iniziale
  * di Chart.js resterebbe ferma (barre calcolate ma non disegnate).
@@ -66,7 +79,19 @@ const chartOptions = computed(() => ({
   },
 }))
 
-defineExpose({ shiftYear, year })
+/** Uscite per categoria: barre impilate (il totale della colonna e' l'uscita del mese). */
+const categoryChartOptions = computed(() => {
+  const base = chartOptions.value
+  return {
+    ...base,
+    scales: {
+      x: { ...base.scales.x, stacked: true },
+      y: { ...base.scales.y, stacked: true },
+    },
+  }
+})
+
+defineExpose({ shiftYear, year, topCategories, setTopCategories })
 </script>
 
 <template>
@@ -93,6 +118,28 @@ defineExpose({ shiftYear, year })
   <figure class="chart-card">
     <figcaption>Entrate e uscite per mese</figcaption>
     <div class="chart"><BarChart :data="chart" :options="chartOptions" /></div>
+  </figure>
+  <figure class="chart-card" data-testid="cashflow-categories">
+    <figcaption class="with-menu">
+      <span>Uscite per categoria</span>
+      <USelect
+        :model-value="topCategories"
+        :items="TOP_CATEGORY_OPTIONS"
+        size="sm"
+        aria-label="Categorie da mostrare"
+        class="w-36"
+        @update:model-value="(v: number) => setTopCategories(v)"
+      />
+    </figcaption>
+    <p v-if="categoryChart.datasets.length === 0" class="empty">Nessuna uscita nell'anno.</p>
+    <!-- con molte categorie la legenda va a capo: il grafico cresce per non schiacciare le barre -->
+    <div
+      v-else
+      class="chart"
+      :style="{ height: `${260 + Math.max(0, categoryChart.datasets.length - 4) * 16}px` }"
+    >
+      <BarChart :data="categoryChart" :options="categoryChartOptions" />
+    </div>
   </figure>
   <div class="table-scroll">
     <UTable
@@ -150,8 +197,20 @@ defineExpose({ shiftYear, year })
   margin-bottom: 0.5rem;
 }
 
+.chart-card figcaption.with-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .chart {
   height: 260px;
+}
+
+.empty {
+  color: var(--ui-text-muted);
 }
 
 .table-scroll {

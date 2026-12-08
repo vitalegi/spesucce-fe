@@ -1,5 +1,11 @@
-import { SERIES, periodTick, type BarDataset, type ChartData } from '@/components/stats/chartData'
-import type { CashflowPoint } from '@/types/api'
+import {
+  SERIES,
+  categoryTrend,
+  periodTick,
+  type BarDataset,
+  type ChartData,
+} from '@/components/stats/chartData'
+import type { CashflowCategoryPoint, CashflowPoint } from '@/types/api'
 
 /** Aggiunge il netto progressivo dall'inizio dell'intervallo. */
 export function withRunningNet(
@@ -36,4 +42,30 @@ export function cashflowChart(points: CashflowPoint[]): ChartData<BarDataset> {
       ),
     ],
   }
+}
+
+/**
+ * Uscite per categoria mese per mese, a barre impilate come "Uscite per categoria nel tempo" delle statistiche: le
+ * `topN` categorie che pesano di piu' nell'anno (null = tutte), le altre in "Altro". `months` sono tutti i mesi
+ * dell'intervallo (il cashflow per categoria contiene solo quelli con quote).
+ */
+export function cashflowCategoryChart(
+  byCategory: CashflowCategoryPoint[],
+  months: CashflowPoint[],
+  categoryName: (id: number) => string,
+  topN: number | null,
+): ChartData<BarDataset> {
+  return categoryTrend(
+    byCategory.map((p) => ({
+      periodStart: p.month,
+      categoryId: p.categoryId,
+      categoryType: p.categoryType,
+      income: p.income,
+      expense: p.expense,
+    })),
+    months.map((m) => m.month),
+    'MONTH',
+    categoryName,
+    topN,
+  )
 }

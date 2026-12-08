@@ -292,6 +292,12 @@ export interface CashflowPoint {
   net: number
 }
 
+/** Cashflow di un mese per una categoria (`groupBy=CATEGORY`): solo le combinazioni con quote. */
+export interface CashflowCategoryPoint extends CashflowPoint {
+  categoryId: number
+  categoryType: CategoryType
+}
+
 export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE'
 export type AuditEntityType =
   'BOARD' | 'MEMBER' | 'ACCOUNT' | 'CATEGORY' | 'TAG' | 'ENTRY' | 'TRANSFER' | 'RECURRENCE' | 'GOAL'

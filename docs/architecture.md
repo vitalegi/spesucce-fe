@@ -115,7 +115,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
 
 | `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi". Per una nuova serie anche la modalità "Totale a rate" (vedi sotto) |
-| `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite e tabella con netto e netto progressivo |
+| `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite, uscite per categoria a barre impilate e tabella con netto e netto progressivo |
 | `csv/CsvPanel` | scheda "Import/Export": download CSV di movimenti e trasferimenti (tutti i membri); import per l'owner da testo incollato o file, nei formati Spesucce (movimenti/trasferimenti), cosucce e budget-buddy, con esito, righe scartate ed errori per riga |
 | `audit/AuditPanel` | storico delle modifiche (scheda "Storico" delle impostazioni, per tutti i membri): tabella paginata dal più recente con quando, chi, azione, tipo di elemento e riassunto; filtro per tipo di elemento |
 | `PeriodPicker` | tipo di periodo (mese, anno, 30/90 giorni, tutto) e navigazione avanti/indietro, `v-model` su un `Period` |
@@ -221,7 +221,10 @@ intervalli sovrapposti nello stesso ambito) arrivano dal backend come 409 e comp
 Una entry può essere spalmata su N mesi (`cashflowMonths`) dal form del movimento: solo la vista cashflow
 (`GET /cashflow`) la divide in quote mensili, statistiche e obiettivi usano l'importo intero. `CashflowPanel` chiede
 l'anno intero (`from` = 1/1, `to` = 31/12, quindi include anche le occorrenze future delle ricorrenze) e calcola il
-netto progressivo (`cashflow/cashflowData.ts`). Le schede di `StatsView` montano il pannello solo quando sono attive;
+netto progressivo (`cashflow/cashflowData.ts`). Insieme chiede anche `GET /cashflow?groupBy=CATEGORY`
+(`cashflowApi.byCategory`) per il grafico **Uscite per categoria**: barre impilate mese per mese
+(`cashflowCategoryChart`, che riusa `categoryTrend`) con le N categorie che pesano di più nell'anno e le altre in
+"Altro". N è la stessa preferenza del grafico di Andamento (`stats/topCategories.ts`, `useTopCategories`). Le schede di `StatsView` montano il pannello solo quando sono attive;
 il grafico del cashflow è senza animazione perché nasce mentre la scheda non è ancora visibile (con l'animazione
 Chart.js calcolerebbe le barre senza disegnarle).
 

@@ -5,11 +5,12 @@ import CashflowPanel from '../CashflowPanel.vue'
 import { cashflowApi } from '@/api/cashflow'
 import { useBoardsStore } from '@/stores/boards'
 import { mountWithApp } from '@/test/mount'
-import type { CashflowPoint } from '@/types/api'
+import type { CashflowCategoryPoint, CashflowPoint } from '@/types/api'
 
 vi.mock('@/api/cashflow', () => ({
   cashflowApi: {
     monthly: vi.fn<(b: number, from: string, to: string) => Promise<CashflowPoint[]>>(),
+    byCategory: vi.fn<(b: number, from: string, to: string) => Promise<CashflowCategoryPoint[]>>(),
   },
 }))
 
@@ -30,6 +31,8 @@ describe('CashflowPanel', () => {
         { month: '2026-01-01', income: 2000, expense: 150, net: 1850 },
         { month: '2026-02-01', income: 0, expense: 300, net: -300 },
       ])
+    vi.mocked(cashflowApi.byCategory).mockReset().mockResolvedValue([])
+    localStorage.clear()
   })
 
   afterEach(() => vi.useRealTimers())
@@ -55,6 +58,22 @@ describe('CashflowPanel', () => {
         await flushPromises()
 
         expect(cashflowApi.monthly).toHaveBeenLastCalledWith(1, '2025-01-01', '2025-12-31')
+        expect(cashflowApi.byCategory).toHaveBeenLastCalledWith(1, '2025-01-01', '2025-12-31')
+      })
+    })
+  })
+
+  describe('given the expenses by category of the year', () => {
+    describe('when the panel is shown', () => {
+      it('then they are loaded for the year and shown with the number of categories chosen in Andamento', async () => {
+        localStorage.setItem('spesucce.stats.topCategories', '3')
+
+        const wrapper = mountWithApp(CashflowPanel, { pinia, stubs: { BarChart: true } })
+        await flushPromises()
+
+        expect(cashflowApi.byCategory).toHaveBeenCalledWith(1, '2026-01-01', '2026-12-31')
+        expect(wrapper.vm.topCategories).toBe(3)
+        expect(wrapper.find('[data-testid="cashflow-categories"]').exists()).toBe(true)
       })
     })
   })
