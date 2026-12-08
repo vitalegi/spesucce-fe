@@ -190,8 +190,8 @@ in ordine fisso: entrate = serie 1, uscite = serie 2, saldi = un colore per acco
 massimo 8 linee, gli altri account restano nella tabella). Nei grafici compaiono solo gli account con movimenti nel
 periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zero); la tabella li mostra tutti. Legenda solo con più serie, importi in valuta su assi e tooltip.
 
-- **Uscite per categoria** (FE-26): ciambella (`expenseShare`) con le categorie che pesano almeno il 5% delle uscite
-  del periodo, dalla maggiore; le altre sommate in "Altro", sempre ultima e grigia (`OTHER_COLOR`). Il tooltip
+- **Uscite per categoria** (FE-26): ciambella (`expenseShare`) con le 9 categorie che pesano di più sulle uscite
+  del periodo (`PIE_SLICES`), dalla maggiore; le altre sommate in "Altro", sempre ultima e grigia (`OTHER_COLOR`). Il tooltip
   mostra importo e percentuale sul totale. Sostituisce le barre orizzontali, che con molte categorie saltavano metà
   delle etichette.
 - **Uscite per categoria nel tempo** (FE-27): barre impilate per periodo (`categoryTrend`), una serie per ognuna delle

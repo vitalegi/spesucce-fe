@@ -77,44 +77,41 @@ describe('chart data', () => {
     })
   })
 
-  describe('given expenses by category with some small ones (FE-26)', () => {
+  describe('given expenses of eleven categories', () => {
     const totals = [
-      { categoryId: 1, categoryType: 'EXPENSE' as const, total: 600 },
-      { categoryId: 2, categoryType: 'EXPENSE' as const, total: 300 },
-      { categoryId: 3, categoryType: 'EXPENSE' as const, total: 40 },
-      { categoryId: 4, categoryType: 'EXPENSE' as const, total: 60 },
-      { categoryId: 9, categoryType: 'INCOME' as const, total: 5000 },
+      ...[600, 300, 100, 90, 80, 70, 60, 50, 30, 15, 5].map((total, i) => ({
+        categoryId: i + 1,
+        categoryType: 'EXPENSE' as const,
+        total,
+      })),
+      { categoryId: 99, categoryType: 'INCOME' as const, total: 5000 },
     ]
-    const names: Record<number, string> = { 1: 'Mutuo', 2: 'Spesa', 3: 'Regali', 4: 'Auto' }
-    const name = (id: number) => names[id] ?? '?'
+    const name = (id: number) => `C${id}`
 
     describe('when the pie is built', () => {
-      it('then categories of at least 5% are slices, largest first, and the others are summed in "Altro"', () => {
+      it('then the nine largest are slices, largest first, and the others are summed in "Altro"', () => {
         const pie = expenseShare(totals, name)
 
-        expect(pie.labels).toEqual(['Mutuo', 'Spesa', 'Auto', 'Altro'])
-        expect(pie.datasets[0]!.data).toEqual([600, 300, 60, 40])
-        expect(pie.datasets[0]!.backgroundColor).toEqual([
-          SERIES[0],
-          SERIES[1],
-          SERIES[2],
-          OTHER_COLOR,
-        ])
-        expect(pie.percentages).toEqual([60, 30, 6, 4])
+        expect(pie.labels).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'Altro'])
+        expect(pie.datasets[0]!.data).toEqual([600, 300, 100, 90, 80, 70, 60, 50, 30, 20])
+        expect(pie.datasets[0]!.backgroundColor.slice(-2)).toEqual([seriesColor(8), OTHER_COLOR])
+        expect(pie.percentages.slice(0, 2)).toEqual([42.9, 21.4])
+        expect(pie.percentages[9]).toBe(1.4)
       })
     })
 
-    describe('when every category is above the threshold', () => {
-      it('then there is no "Altro" slice', () => {
-        const pie = expenseShare(totals.slice(0, 2), name)
+    describe('when at most nine categories have expenses, even small ones', () => {
+      it('then each is a slice and there is no "Altro"', () => {
+        const pie = expenseShare(totals.slice(0, 9).concat({ ...totals[10]! }).slice(1), name)
 
-        expect(pie.labels).toEqual(['Mutuo', 'Spesa'])
+        expect(pie.labels).toEqual(['C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C11'])
+        expect(pie.datasets[0]!.data.at(-1)).toBe(5)
       })
     })
 
     describe('when there are no expenses', () => {
       it('then the pie is empty', () => {
-        const pie = expenseShare([totals[4]!], name)
+        const pie = expenseShare([totals[11]!], name)
 
         expect(pie.labels).toEqual([])
         expect(pie.datasets[0]!.data).toEqual([])
