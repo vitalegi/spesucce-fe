@@ -18,15 +18,13 @@ Per il frontend:
   CI) sulla piattaforma del runner (`pnpm install --frozen-lockfile` e `pnpm build`, con type-check), poi
   `nginx/nginx-unprivileged:1.31-alpine` con `dist/` e `docker/nginx.conf`. Il token di GitHub Packages entra come
   secret di BuildKit (`github_packages_token`) solo durante `pnpm install`;
-- il Dockerfile si ferma se manca una variabile di produzione, se il redirect punta a localhost o se
-  `VITE_SANDBOX_USER` è valorizzata: il login simulato non deve finire in produzione.
+- il Dockerfile si ferma se `VITE_SANDBOX_USER` è valorizzata: il login simulato non deve finire in produzione.
 
-## Variabili di produzione (transitorie)
-Dominio e client Cognito sono compilati nel JavaScript (`VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
-`VITE_REDIRECT_URI` = `https://<dominio>/callback`); spariscono con la fase 6 del piano di platform-3. Si definiscono come
-**variabili** del repository `spesucce-fe` (Settings > Secrets and variables > Actions > *Variables*, non Secrets né
-Environment variables: sono pubbliche, finiscono nel bundle) e `release.yml` le passa come `ARG` del Dockerfile.
-`.env.production.local` non serve più.
+## Configurazione di Cognito
+Nessuna variabile di produzione: dominio e client id di Cognito non sono nell'immagine. Il frontend li legge all'avvio da
+`GET /api/auth/config` del servizio condiviso `auth` (profilo scelto dall'host) e li tiene in localStorage per l'uso
+senza rete (`src/stores/authConfig.ts`). Le variabili del repository `VITE_COGNITO_*` e `VITE_REDIRECT_URI` non servono
+più e si possono cancellare da GitHub.
 
 ## Configurazione di GitHub
 Il pacchetto `spesucce-fe` (creato dal primo push) deve consentire l'accesso alle Actions del repository:

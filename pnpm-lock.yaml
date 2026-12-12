@@ -15,8 +15,8 @@ importers:
         specifier: ^0.1.1
         version: 0.1.1
       '@vitalegi/auth-cognito':
-        specifier: ^0.1.1
-        version: 0.1.1(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(vue-router@5.6.0(@vue/compiler-sfc@3.5.46)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
+        specifier: ^1.0.0
+        version: 1.0.0(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(vue-router@5.6.0(@vue/compiler-sfc@3.5.46)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       chart.js:
         specifier: ^4.6.1
         version: 4.6.2
@@ -1266,8 +1266,8 @@ packages:
   '@vitalegi/api-client@0.1.1':
     resolution: {integrity: sha512-CNs30v7jLgbG6FPKZXrrynXyXl4RlKSB4Q86rDhiN/FSWiv5UWm827InHqlxIcTIm2tm6MkfvG/pTwfnx7c38g==, tarball: https://npm.pkg.github.com/download/@vitalegi/api-client/0.1.1/088444c8b1518d186e9a1359d68eb8321d2c45c1}
 
-  '@vitalegi/auth-cognito@0.1.1':
-    resolution: {integrity: sha512-+s4gKR6QbFtB20blg63keZTdWyPZ2D+wK8K5EcGvgeEwFy4cfFsF8Z4zHJSAxi8nvF4pgqrdUUtwDCisWhoYhw==, tarball: https://npm.pkg.github.com/download/@vitalegi/auth-cognito/0.1.1/e54edb7077c80e395a2b80563450732503394655}
+  '@vitalegi/auth-cognito@1.0.0':
+    resolution: {integrity: sha512-aTmEtHAO9zsh0efhLGhTPSuOI9lkklkP/oM/7EKNzqdTn8ayuwj33XQd/SC7sj64PhL4RSbl/nJrKRH75pPvQg==, tarball: https://npm.pkg.github.com/download/@vitalegi/auth-cognito/1.0.0/09b969488c5b73d11ddbabff1a42cdf9a87bdb06}
     peerDependencies:
       pinia: ^3.0.0 || ^4.0.0
       vue: ^3.5.0
@@ -4557,7 +4557,7 @@ snapshots:
 
   '@vitalegi/api-client@0.1.1': {}
 
-  '@vitalegi/auth-cognito@0.1.1(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(vue-router@5.6.0(@vue/compiler-sfc@3.5.46)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))':
+  '@vitalegi/auth-cognito@1.0.0(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(vue-router@5.6.0(@vue/compiler-sfc@3.5.46)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@vitalegi/api-client': 0.1.1
       pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))

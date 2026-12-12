@@ -61,7 +61,7 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 
 ## Autenticazione
 - Login PKCE sulla Hosted UI Cognito (`stores/auth.ts` = `defineAuthStore` di auth-cognito), callback su `/callback`, refresh token in cookie httpOnly
-  gestito dal backend; `apiClient.ts` aggiunge gli header e ritenta una volta dopo un refresh su 401.
+  gestito dal servizio condiviso `auth` (`/api/auth/*`); `apiClient.ts` aggiunge gli header e ritenta una volta dopo un refresh su 401.
 - Variabili in `.env.local` (vedi `.env.example`).
 - **Login simulato (solo sandbox di Claude):** `VITE_SANDBOX_USER=<sub>` con il backend avviato in profilo `sandbox`;
   le chiamate portano l'header `X-Sandbox-User`.
@@ -77,7 +77,7 @@ Documentazione: [`docs/`](docs/README.md) (architettura e test).
 ## Deploy
 - Versione impostata da `spesucce-be/deploy/script/bump-version.ps1` (unica per BE e FE, tag `vX.Y.Z` in entrambi).
 - Immagine: il tag avvia `release.yml` (CI, build `linux/arm64`, Trivy, push su `ghcr.io/vitalegi/spesucce-fe:X.Y.Z`,
-  senza `latest`) con il workflow condiviso di `platform-3-workflows`. Transitorio: `VITE_COGNITO_DOMAIN`,
-  `VITE_COGNITO_CLIENT_ID` e `VITE_REDIRECT_URI` sono variabili del repository GitHub passate come `ARG` (nel bundle).
+  senza `latest`) con il workflow condiviso di `platform-3-workflows`. Dominio e client id di Cognito non stanno
+  nell'immagine: si leggono a runtime da `/api/auth/config`.
 - Sul Raspberry `/opt/stacks/spesucce/release.sh X.Y.Z` (stack versionato in platform-3 `stacks/spesucce`). Dettagli
   in [`docs/release.md`](docs/release.md).

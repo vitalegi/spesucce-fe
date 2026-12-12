@@ -14,12 +14,6 @@ RUN npm install -g pnpm@10
 
 WORKDIR /app
 
-# Transitorio (fase 6 del piano di platform-3): le variabili VITE_* finiscono nel JavaScript, quindi dominio e client
-# Cognito sono nell'immagine. Arrivano dalle variabili del repository GitHub (Settings > Variables), mai da segreti.
-ARG VITE_COGNITO_DOMAIN
-ARG VITE_COGNITO_CLIENT_ID
-ARG VITE_REDIRECT_URI
-
 # Prima solo le dipendenze, cosi' il layer resta in cache finche' non cambiano
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 
@@ -36,13 +30,8 @@ RUN --mount=type=secret,id=github_packages_token,required=true \
 
 COPY . .
 
-# Controlli sulle variabili di produzione: tutte presenti, redirect non su localhost, login simulato assente
-RUN for name in VITE_COGNITO_DOMAIN VITE_COGNITO_CLIENT_ID VITE_REDIRECT_URI; do \
-      eval "value=\$$name"; \
-      if [ -z "$value" ]; then echo "$name mancante: va definita tra le variabili del repository GitHub" >&2; exit 1; fi; \
-    done; \
-    case "$VITE_REDIRECT_URI" in *localhost*|*127.0.0.1*) echo "VITE_REDIRECT_URI di produzione punta a $VITE_REDIRECT_URI" >&2; exit 1;; esac; \
-    if [ -n "$VITE_SANDBOX_USER" ]; then echo "VITE_SANDBOX_USER e' valorizzata: il login simulato non va in produzione" >&2; exit 1; fi
+# Il login simulato non deve finire in produzione
+RUN if [ -n "$VITE_SANDBOX_USER" ]; then echo "VITE_SANDBOX_USER e' valorizzata: il login simulato non va in produzione" >&2; exit 1; fi
 
 # Compila (con type-check) in dist/
 RUN pnpm build

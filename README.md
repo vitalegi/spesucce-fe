@@ -32,9 +32,8 @@ pnpm build
 ## Immagine
 
 ```shell
-# compila nell'immagine; serve un token con read:packages e le tre variabili di produzione (docs/release.md)
-docker build -f docker/Dockerfile --secret id=github_packages_token,env=NODE_AUTH_TOKEN \
-  --build-arg VITE_COGNITO_DOMAIN=... --build-arg VITE_COGNITO_CLIENT_ID=... --build-arg VITE_REDIRECT_URI=... .
+# compila nell'immagine; serve un token con read:packages (dominio e client Cognito si leggono a runtime, docs/release.md)
+docker build -f docker/Dockerfile --secret id=github_packages_token,env=NODE_AUTH_TOKEN .
 ```
 
 Rilascio (versione, tag, release, immagine `linux/arm64` su GHCR costruita da GitHub Actions): [`docs/release.md`](docs/release.md).
