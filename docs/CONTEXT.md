@@ -119,8 +119,9 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
   - un obiettivo **senza date vale sempre** (default) e cede a quelli con intervallo;
   - globali o per categoria; un obiettivo di categoria deve esistere per **tutti** gli account e vince sul globale;
   - calcolati sulle uscite nette a livello di board (modello B); il cashflow non entra negli obiettivi;
-  - **saldo cumulato** per account dall'inizio della board (speso − atteso), mostrato come "gli altri ti devono X /
-    devi Y / sei in pari" (come cosucce).
+  - **saldo cumulato** per account su tutta la storia della board (speso − atteso), indipendente dal periodo scelto:
+    entry e trasferimenti anche con data futura, occorrenze delle ricorrenze fino a oggi; mostrato come "gli altri
+    ti devono X / devi Y / sei in pari" (come cosucce).
 - **Ricorrenze** (BE-15, implementate): settimanali/mensili, data fine opzionale, occorrenze calcolate al volo (niente job né tabella
   di eccezioni); modifica "applica a tutte" o "solo questa e le future" (chiude la ricorrenza e ne crea una nuova). Le occorrenze contano come entry in elenco movimenti (fino a `to`
   o a oggi), saldi, statistiche e obiettivi.

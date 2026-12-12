@@ -210,7 +210,8 @@ periodo (`accountsWithMovements`: entrate, uscite o trasferimenti diversi da zer
 
 ### Obiettivi
 `GoalsView` mostra a tutti i membri lo stato (`GET /goals/status`) e gli obiettivi (`GET /goals`). Il saldo cumulato
-è calcolato dal backend dall'inizio della board fino alla fine del periodo scelto; `goal/goalStatus.ts` lo traduce in
+("Situazione totale") è calcolato dal backend su tutta la storia della board e non dipende dal periodo scelto (entry e
+trasferimenti anche con data futura, occorrenze delle ricorrenze fino a oggi); `goal/goalStatus.ts` lo traduce in
 "Gli altri ti devono X / Devi X / Sei in pari" per il proprio account (il preferito) e "Deve ricevere / Deve dare /
 In pari" per gli altri (sotto mezzo centesimo = in pari). Il form (`goal/goalForm.ts`) parte con le uscite divise in
 parti uguali tra tutti gli account (6 decimali, l'ultima quota assorbe il resto) ed è completo con un totale di 100%
