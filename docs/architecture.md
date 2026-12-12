@@ -133,7 +133,7 @@ I componenti mostrano le azioni da owner solo se `boards.isOwner`; il backend ap
    Hosted UI Cognito. Da un link d'invito aperto da anonimo: `login({ redirectTo: '/invite/<token>' })`.
 2. Cognito torna su `/callback?code=…&state=…`; `CallbackView` chiama `auth.handleCallback(code, state)`, che verifica
    lo `state` e scambia il codice tramite il backend (`POST /api/auth/callback`).
-3. Il backend restituisce l'access token (tenuto solo in memoria) e imposta il cookie httpOnly di refresh; lo store
+3. Il servizio `auth` restituisce l'access token (tenuto solo in memoria) e imposta il cookie httpOnly di refresh; lo store
    carica `/api/users/me`.
 4. Si riapre la pagina restituita da `handleCallback` (solo path dello stesso sito) o la home.
 
@@ -343,8 +343,10 @@ ricorrenza: si creano N movimenti normali, uno per rata, modificabili singolarme
 
 ## Configurazione
 
-Variabili in `.env.local` (vedi `.env.example`): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
-`VITE_REDIRECT_URI` e, solo nella sandbox di Claude, `VITE_SANDBOX_USER`.
+Dominio e client id di Cognito arrivano da `GET /api/auth/config` (servizio condiviso `auth`, `stores/authConfig.ts`, copia in
+localStorage). Opzionali in `.env.local` (vedi `.env.example`): `VITE_COGNITO_DOMAIN` e `VITE_COGNITO_CLIENT_ID` (hanno la
+precedenza), `VITE_REDIRECT_URI` e, solo nella sandbox di Claude, `VITE_SANDBOX_USER`. In sviluppo il proxy Vite inoltra
+`/api/auth` a un `auth` locale (porta 8081, profilo per l'host `localhost`).
 
 I pacchetti `@vitalegi/*` arrivano da GitHub Packages: `.npmrc` versionato con il solo registry; il token (classic,
 `read:packages`) sta nella configurazione utente (`~/.npmrc` sul PC, `actions/setup-node` con `registry-url` nella

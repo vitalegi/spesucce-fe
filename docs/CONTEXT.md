@@ -35,7 +35,7 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
   con licenza PrimeUI Community];
 - **eccezione allo standard**: modalità offline del frontend (FE-19, service worker con cache dell'app, cache delle
   GET, coda delle operazioni), elencata nelle eccezioni di platform;
-- login ancora con endpoint `/auth/*` propri del backend: il passaggio al servizio condiviso `auth` è da fare;
+- login, refresh e logout sono del servizio condiviso `auth` (`/api/auth/*`); il backend valida solo gli access token (passaggio fatto il 2026-12-12);
 - PostgreSQL 18 già presente sul Raspberry.
 
 ## 3. Regole di lavoro (obbligatorie)
@@ -178,7 +178,7 @@ Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2
 ## 7. Funzionalità implementate (API e UI)
 
 Backend (prefisso `/api` lato frontend, rimosso dal proxy):
-`/auth/*`, `/users/me`, `/boards` (CRUD, ruoli, `features`), `/boards/{id}/invites`, `/invites/{token}/accept`,
+`/users/me`, `/boards` (CRUD, ruoli, `features`), `/boards/{id}/invites`, `/invites/{token}/accept`,
 `/boards/{id}/members`, `/accounts` (+ `close`/`reopen`), `/favourite-account`, `/categories` (+ `archive`/`restore`), `/tags`, `/entries` (ricerca con filtri,
 ordinamento date/amount/description/tag, paginazione), `/entries/bulk-delete|bulk-update`, `/transfers`,
 `/balances`, `/stats/summary|trend|balance-trend`, `/goals` (+ `applicable`, `status`), `/recurrences`
@@ -220,16 +220,13 @@ Il modello di riferimento (immagini in GitHub Actions su GHCR, convenzioni degli
   (`release.yml` di ciascun repository, sul tag `vX.Y.Z`) con il workflow condiviso di `platform-3-workflows`: CI,
   build `linux/arm64`, scansione Trivy, push su GHCR (`ghcr.io/vitalegi/spesucce-be`, `ghcr.io/vitalegi/spesucce-fe`,
   tag `X.Y.Z`, mai `latest`). I Dockerfile compilano in due stage (Maven / pnpm, poi JRE / nginx non-root). Il frontend
-  riceve `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_REDIRECT_URI` dalle variabili del repository GitHub
-  (transitorio, fase 6). Dettagli in `docs/release.md`.
+  legge dominio e client id di Cognito a runtime da `/api/auth/config`. Dettagli in `docs/release.md`.
 - **[superato]** Copia dell'artefatto sul Raspberry con WinSCP e build dell'immagine sul Raspberry.
 - Sul Raspberry: stack in `/opt/stacks/spesucce` (compose con i tag da `.env`, `update.sh`, `release.sh X.Y.Z`),
   versionato in `vitalegi/platform-3` [`stacks/spesucce`](https://github.com/vitalegi/platform-3/tree/main/stacks/spesucce) insieme a reverse proxy (`:8082`), tunnel e
   Postgres 18. Immagini da GHCR.
 - Variabili backend: `QUARKUS_DATASOURCE_*`, `QUARKUS_OIDC_AUTH_SERVER_URL`, `QUARKUS_OIDC_CLIENT_ID`,
-  `QUARKUS_OIDC_TOKEN_ISSUER`, `COGNITO_DOMAIN`, `COGNITO_CLIENT_ID`, `COGNITO_REDIRECT_URI`, `COGNITO_LOGOUT_URI`,
-  `CORS_ORIGINS`. Frontend (al momento della build): `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`,
-  `VITE_REDIRECT_URI`.
+  `QUARKUS_OIDC_TOKEN_ISSUER`, `CORS_ORIGINS`. Il frontend non ha variabili di produzione.
 
 ## 10. Attività pianificata
 

@@ -3,8 +3,7 @@ name: Release
 # Si avvia con un tag vX.Y.Z (lo crea spesucce-be/deploy/script/bump-version.ps1, che tagga insieme spesucce-be e
 # spesucce-fe) oppure a mano da Actions -> Run workflow, scegliendo il tag come ref. CI verde, build arm64, scansione
 # Trivy, push su GHCR. Non serve il PC: a parita' di sorgenti (il tag) l'immagine e' la stessa.
-# Le variabili VITE_* (dominio e client Cognito, nel JavaScript) sono variabili del repository GitHub (Settings >
-# Secrets and variables > Actions > Variables), non segreti: transitorio fino alla fase 6 del piano di platform-3.
+# Dominio e client id di Cognito non sono nell'immagine: il frontend li legge a runtime da /api/auth/config.
 
 on:
   push:
@@ -47,7 +46,3 @@ jobs:
       version: ${{ needs.version.outputs.version }}
       push: true
       npm-packages: true
-      build-args: |
-        VITE_COGNITO_DOMAIN=${{ vars.VITE_COGNITO_DOMAIN }}
-        VITE_COGNITO_CLIENT_ID=${{ vars.VITE_COGNITO_CLIENT_ID }}
-        VITE_REDIRECT_URI=${{ vars.VITE_REDIRECT_URI }}

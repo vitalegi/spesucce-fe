@@ -4,3 +4,4 @@ minimumReleaseAgeExclude:
   - '@iconify-json/lucide@1.2.163'
   - '@vitalegi/api-client@0.1.1'
   - '@vitalegi/auth-cognito@0.1.1'
+  - '@vitalegi/auth-cognito@1.0.0'

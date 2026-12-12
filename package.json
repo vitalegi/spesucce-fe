@@ -18,7 +18,7 @@
   "dependencies": {
     "@nuxt/ui": "^4.13.1",
     "@vitalegi/api-client": "^0.1.1",
-    "@vitalegi/auth-cognito": "^0.1.1",
+    "@vitalegi/auth-cognito": "^1.0.0",
     "chart.js": "^4.6.1",
     "pinia": "^4.0.2",
     "tailwindcss": "^4.3.5",
