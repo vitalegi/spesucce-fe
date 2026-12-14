@@ -31,8 +31,9 @@ export default defineConfig({
           },
         },
       },
-      // L'app e' sempre chiara: senza, Nuxt UI seguirebbe il tema scuro del sistema operativo.
-      colorMode: false,
+      // Tema chiaro o scuro secondo il sistema (classe `dark` su <html>, preferenza in localStorage `vueuse-color-scheme`);
+      // la classe e' impostata prima dell'avvio da public/color-mode.js, per evitare il lampo di tema chiaro.
+      colorMode: true,
       // Le icone usate (scansione dei sorgenti, collezione @iconify-json/lucide) sono incluse nella
       // build: nessuna richiesta all'API di Iconify a runtime, coerente con il CSP. La scansione di default
       // non legge i file .ts: qui servono anche quelli (icone delle sezioni in navigation.ts).

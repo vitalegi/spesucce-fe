@@ -262,11 +262,11 @@ function buildOptions(valueAxis: 'x' | 'y', legend: boolean) {
     },
     scales: {
       x: {
-        grid: { display: valueAxis === 'x', color: '#eeeeee' },
+        grid: { display: valueAxis === 'x' },
         ticks: valueAxis === 'x' ? valueTicks : categoryTicks,
       },
       y: {
-        grid: { display: valueAxis === 'y', color: '#eeeeee' },
+        grid: { display: valueAxis === 'y' },
         ticks: valueAxis === 'y' ? valueTicks : categoryTicks,
       },
     },
