@@ -33,3 +33,4 @@ Chart.register(
 const theme = readChartTheme(document.documentElement)
 Chart.defaults.color = theme.text
 Chart.defaults.borderColor = theme.grid
+Chart.defaults.elements.arc.borderColor = theme.slice
