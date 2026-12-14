@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@nuxt/ui':
-        specifier: ^4.13.1
-        version: 4.13.1(98119097f435b8e9092634ab8885b1cd)
+        specifier: ^4.13.2
+        version: 4.13.2(98119097f435b8e9092634ab8885b1cd)
       '@vitalegi/api-client':
         specifier: ^0.1.1
         version: 0.1.1
@@ -485,8 +485,8 @@ packages:
     resolution: {integrity: sha512-WFJfprRwdnZElobCQPR9W2cqNZIkgMB3sWg1OeIqVmPwR5AFrHKt6kk+7BAEfhOV4Jz2WiLZSutEJo0Z5sjdZA==}
     engines: {node: ^14.18.0 || >=16.10.0}
 
-  '@nuxt/ui@4.13.1':
-    resolution: {integrity: sha512-tpRFyjqwev8PzLsIjCRPhMmjs/H2WYKW2fFw52L388cNeZ0m/3mtqEnbMj2kOv9zJ9NByZELOXYkOHZDvIgABw==}
+  '@nuxt/ui@4.13.2':
+    resolution: {integrity: sha512-Y3yPEC23sdafbiNrYCf5xZN3+g1Zgl3emfUi5REgg/Gmog2QvHt4KGBfufT+ryL87p4OVBVG5hjGq82Me+q1aQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@inertiajs/vue3': ^2.0.7 || ^3
@@ -3787,14 +3787,14 @@ snapshots:
 
   '@nuxt/schema@4.7.1':
     dependencies:
-      '@vue/shared': 3.5.46
+      '@vue/shared': 3.5.47
       defu: 6.1.7
       nostics: 1.4.0
       pathe: 2.0.3
       pkg-types: 2.4.0
       std-env: 4.3.0
 
-  '@nuxt/ui@4.13.1(98119097f435b8e9092634ab8885b1cd)':
+  '@nuxt/ui@4.13.2(98119097f435b8e9092634ab8885b1cd)':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@iconify/vue': 5.0.5(vue@3.5.47(typescript@6.0.3))

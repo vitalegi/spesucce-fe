@@ -16,7 +16,7 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
-    "@nuxt/ui": "^4.13.1",
+    "@nuxt/ui": "^4.13.2",
     "@vitalegi/api-client": "^0.1.1",
     "@vitalegi/auth-cognito": "^1.0.0",
     "chart.js": "^4.6.1",
