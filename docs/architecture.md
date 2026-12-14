@@ -8,8 +8,14 @@ chiamate al backend passano da `/api/...` (in sviluppo il proxy di Vite toglie i
 
 ### Nuxt UI e stili
 - Tema in `vite.config.ts`: `primary: emerald`, `neutral: slate` (gli stessi toni del vecchio tema Aura), app sempre
-  chiara (`colorMode: false`). Componenti `U*` e composable (`useToast`) auto-importati: `components.d.ts` e
-  `auto-imports.d.ts` sono generati e versionati.
+  segue il tema del sistema (`colorMode: true`). Componenti `U*` e composable (`useToast`) auto-importati:
+  `components.d.ts` e `auto-imports.d.ts` sono generati e versionati.
+- **Tema chiaro/scuro**: Nuxt UI mette la classe `dark` su `<html>` (preferenza in localStorage `vueuse-color-scheme`,
+  valore `auto` = sistema). `public/color-mode.js`, caricato da `index.html` prima dell'app, applica la stessa regola
+  per evitare il lampo di tema chiaro all'avvio; e' uno script esterno perche' il CSP ha `script-src 'self'`.
+  **Colori solo dal tema**: variabili `--ui-*` (`--ui-bg`, `--ui-text`, `--ui-border`, ...), mai valori fissi; fanno
+  eccezione ombre e colori dei dati dei grafici. Chart.js non legge le variabili CSS: `stats/chartTheme.ts` ne
+  risolve testo e griglia all'avvio (un cambio di tema del sistema a pagina aperta si vede al ricaricamento).
 - **Icone Lucide incluse nella build** (`@iconify-json/lucide`, `icon.clientBundle.scan`): nessuna richiesta all'API
   di Iconify, il CSP non cambia. La scansione è estesa ai file `.ts` (`src/**/*.{vue,ts}`): quella di default legge
   solo i `.vue` e le icone delle sezioni in `navigation.ts` sarebbero state chieste a `api.iconify.design`.

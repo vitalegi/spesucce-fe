@@ -73,7 +73,7 @@ const chartOptions = computed(() => ({
   scales: {
     x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
     y: {
-      grid: { color: '#eeeeee' },
+      grid: {},
       ticks: { callback: (v: string | number) => money(Number(v)), maxTicksLimit: 6 },
     },
   },
