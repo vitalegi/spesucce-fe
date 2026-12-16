@@ -135,12 +135,8 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 - **Funzionalità per board** (BE-24/FE-24, implementate): obiettivi opzionali (movimenti, ricorrenze e trasferimenti
   sempre attivi); disabilitarli con dati richiede conferma esplicita (409 con conteggio) e cancella gli obiettivi;
   endpoint delle funzionalità disabilitate in 404, voce di menu nascosta.
-- **Import** (BE-18, implementato): importer dedicati per cosucce (TSV incollato o CSV; username → account persona; categoria testo →
-  categoria creata al volo) e budget-buddy (backup JSON `{categories, accounts, expenses}` o CSV
-  `date;debit account;credit account;category;amount;currency;description`; importi sempre positivi; solo addebito =
-  uscita, solo accredito = entrata, entrambi = trasferimento dal conto di addebito a quello di accredito, senza
-  categoria).
-  Gli importi negativi di cosucce si analizzano in migrazione: attesi come trasferimenti.
+- **Import** (BE-18, implementato): import CSV negli stessi formati dell'export (entry e trasferimenti). Gli importer
+  dedicati per cosucce e budget-buddy, serviti per le migrazioni, sono stati rimossi a migrazioni concluse (issue #48).
 
 ### Decisioni aperte
 - Dove/come mostrare lo stato degli obiettivi nelle board multi-utente (FE-11): ipotesi per account, visibile a tutti,
@@ -182,7 +178,7 @@ Backend (prefisso `/api` lato frontend, rimosso dal proxy):
 `/boards/{id}/members`, `/accounts` (+ `close`/`reopen`), `/favourite-account`, `/categories` (+ `archive`/`restore`), `/tags`, `/entries` (ricerca con filtri,
 ordinamento date/amount/description/tag, paginazione), `/entries/bulk-delete|bulk-update`, `/transfers`,
 `/balances`, `/stats/summary|trend|balance-trend`, `/goals` (+ `applicable`, `status`), `/recurrences`
-(+ `occurrences`), `/cashflow`, `/audit`, `/export/*`, `/import/entries|transfers|cosucce|budget-buddy`. Dettagli nel `CLAUDE.md` e in `docs/flows.md` del backend.
+(+ `occurrences`), `/cashflow`, `/audit`, `/export/*`, `/import/entries|transfers`. Dettagli nel `CLAUDE.md` e in `docs/flows.md` del backend.
 
 Frontend: login PKCE e sessione, selettore della board corrente, pagina Board (elenco e creazione), Impostazioni
 (Generale con funzionalità, Account con preferito e chiusura, Categorie con archiviazione, Tag, Membri con link d'invito, Import/Export, Storico), Movimenti (tabella

@@ -36,7 +36,6 @@ const RESULT: ImportResult = {
   createdAccounts: 1,
   createdCategories: 2,
   createdTags: 0,
-  skipped: [{ line: 3, message: 'Importo negativo' }],
 }
 
 function setUp(role: BoardRole): Pinia {
@@ -75,24 +74,36 @@ describe('CsvPanel', () => {
     })
   })
 
-  describe('given the owner with pasted cosucce rows', () => {
-    describe('when they are imported', () => {
-      it('then the result with created references and skipped rows is shown', async () => {
+  describe('given the owner', () => {
+    describe('when the import formats are listed', () => {
+      it('then only the Spesucce formats are offered', () => {
         const wrapper = mountWithApp(CsvPanel, { pinia: setUp('OWNER') })
-        wrapper.vm.format = 'cosucce'
-        wrapper.vm.text = '06/01/2023\t50,15 €\tBollette\tGas\tgiorgio'
+
+        const items = wrapper.findComponent({ name: 'Select' }).props('items') as {
+          value: string
+        }[]
+        expect(items.map((f) => f.value)).toEqual(['entries', 'transfers'])
+      })
+    })
+  })
+
+  describe('given the owner with pasted entries', () => {
+    describe('when they are imported', () => {
+      it('then the result with created references is shown and the text cleared', async () => {
+        const wrapper = mountWithApp(CsvPanel, { pinia: setUp('OWNER') })
+        wrapper.vm.text = '2023-01-06;Conto;Bollette;EXPENSE;50.15;Gas;;'
 
         await wrapper.vm.runImport()
         await flushPromises()
 
         expect(csvApi.importText).toHaveBeenCalledWith(
           1,
-          'cosucce',
-          '06/01/2023\t50,15 €\tBollette\tGas\tgiorgio',
+          'entries',
+          '2023-01-06;Conto;Bollette;EXPENSE;50.15;Gas;;',
         )
         const text = wrapper.text()
         expect(text).toContain('2 movimenti')
-        expect(text).toContain('Riga 3: Importo negativo')
+        expect(text).toContain('2 categorie')
         expect(wrapper.vm.text).toBe('')
       })
     })

@@ -23,16 +23,6 @@ const FORMATS: { label: string; value: ImportFormat; hint: string }[] = [
     value: 'transfers',
     hint: "date;fromAccount;toAccount;amount;description (come l'export)",
   },
-  {
-    label: 'cosucce',
-    value: 'cosucce',
-    hint: "righe copiate dal foglio (gg/mm/aaaa, importo, categoria, descrizione, username separati da tab) oppure l'export di cosucce",
-  },
-  {
-    label: 'budget-buddy',
-    value: 'budget-buddy',
-    hint: "backup dell'app (Impostazioni → Backup/restore: file .txt con il JSON) oppure CSV date;debit account;credit account;category;amount;currency;description",
-  },
 ]
 const FILE_NAMES: Record<CsvExportKind, string> = {
   entries: 'movimenti',
@@ -171,12 +161,6 @@ defineExpose({ format, text, exportCsv, runImport })
       Importati {{ result.entries }} movimenti e {{ result.transfers }} trasferimenti; creati
       {{ result.createdAccounts }} account, {{ result.createdCategories }} categorie e
       {{ result.createdTags }} tag.
-    </AppMessage>
-    <AppMessage v-if="result && result.skipped.length > 0" severity="warn">
-      Righe non importate (da gestire a mano):
-      <ul>
-        <li v-for="m in result.skipped" :key="m.line">{{ lineLabel(m) }}</li>
-      </ul>
     </AppMessage>
     <AppMessage v-if="errors.length > 0" severity="error">
       Nessuna riga importata. Correggi:
