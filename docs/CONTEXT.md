@@ -193,7 +193,7 @@ cumulato per account, stato del periodo, definizione).
 - **Repository**: agganciarli con il tool `add_repo` (access "push") e clonarli in `/home/user/<repo>`.
 - **Docker** non parte da solo ma serve ai test del backend (Postgres via Dev Services):
   `nohup dockerd >/tmp/dockerd.log 2>&1 &`, poi attendere `docker info`. Docker Hub a volte risponde 429: riprovare
-  più tardi; l'immagine di test è `postgres:18.6`.
+  più tardi; l'immagine di test è `postgres:18.7`.
 - **Login simulato** (solo sandbox, mai in produzione):
   - backend: `./mvnw quarkus:dev -Dquarkus.profile=dev,sandbox` (proprietà di build `spesucce.auth.sandbox.enabled`;
     nelle build normali il meccanismo non esiste), poi header `X-Sandbox-User: <sub>`;
