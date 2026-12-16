@@ -61,6 +61,12 @@ export function createAppRouter(
         meta: { requiresAuth: true },
       },
       {
+        path: '/profile',
+        name: 'profile',
+        component: () => import('../views/ProfileView.vue'),
+        meta: { requiresAuth: true },
+      },
+      {
         path: '/invite/:token',
         name: 'invite',
         component: () => import('../views/InviteAcceptView.vue'),
