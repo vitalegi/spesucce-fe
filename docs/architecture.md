@@ -107,19 +107,12 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 |---|---|
 | `navigation.ts` | sezioni di una board (`boardSections`, senza quelle delle funzionalità disabilitate) e sezione attiva per rotta (`activeSection`), usate dal menu desktop e dalla barra in basso |
 | `BottomNav` | su schermi ≤ 768px: barra fissa in basso con le sezioni della board (Movimenti, Ricorrenze, Trasferimenti, Statistiche, Obiettivi se abilitati, Impostazioni; etichette brevi come "Ricorr." e "Trasf."), con margine per la safe area di iOS |
-<<<<<<< HEAD
-| `App.vue` | barra con voci Movimenti / Ricorrenze / Trasferimenti / Statistiche / Obiettivi / Impostazioni / Board (su mobile solo titolo, board, icona Board e logout; le sezioni passano a `BottomNav`), `BoardSwitcher`, logout; con una board corrente colorata la barra prende uno sfondo tenue di quel colore (`color-mix` con `--ui-bg`, quindi vale in chiaro e in scuro) e un bordo inferiore pieno; Toast e ConfirmDialog globali |
+| `App.vue` | barra con voci Movimenti / Ricorrenze / Trasferimenti / Statistiche / Obiettivi / Impostazioni / Board (su mobile solo titolo, board, icona Board, profilo e logout; le sezioni passano a `BottomNav`), `BoardSwitcher`, profilo (icona utente), logout; con una board corrente colorata la barra prende uno sfondo tenue di quel colore (`color-mix` con `--ui-bg`, quindi vale in chiaro e in scuro) e un bordo inferiore pieno; Toast e ConfirmDialog globali |
 | `BoardSwitcher` | select della board corrente, con il pallino del colore personale; cambia board restando nella stessa sezione |
 | `board/BoardGeneralPanel` | nome, valuta, funzionalità (obiettivi), cancellazione board (owner); colore personale |
 | `board/BoardColorPicker` | colore personale della board (tutti i membri, solo per sé): 17 colori di Tailwind + nessuno, salvato al clic con `PUT /boards/{id}/color` |
 | `board/BoardColorDot`, `board/boardColors.ts` | pallino del colore; palette con etichette e classi `bg-<colore>-500` scritte per intero (Tailwind le trova nel sorgente e genera anche le variabili `--color-<colore>-500` usate dalla barra) |
-| `board/MembersPanel` | membri con ruolo, rimozione (owner), link d'invito copiabile |
-=======
-| `App.vue` | barra con voci Movimenti / Ricorrenze / Trasferimenti / Statistiche / Obiettivi / Impostazioni / Board (su mobile solo titolo, board, icona Board, profilo e logout; le sezioni passano a `BottomNav`), `BoardSwitcher`, profilo (icona utente), logout; Toast e ConfirmDialog globali |
-| `BoardSwitcher` | select della board corrente; cambia board restando nella stessa sezione |
-| `board/BoardGeneralPanel` | nome, valuta, funzionalità (obiettivi), cancellazione board (owner) |
 | `board/MembersPanel` | membri (nome visualizzato) con ruolo, rimozione (owner), link d'invito copiabile |
->>>>>>> 6ce0879 (Add a profile page to edit the display name)
 | `board/AccountsPanel` | account con saldo iniziale, stella per il preferito personale (non sui chiusi), "chiuso dal …", chiusura con data (default oggi) e riapertura per l'owner |
 | `board/CategoriesPanel` | categorie divise in Uscite / Entrate, archiviazione e ripristino per l'owner |
 | `board/TagsPanel` | tag della board |
