@@ -54,6 +54,8 @@ export interface BoardFeaturesRequest {
 export interface BoardMember {
   userId: number
   username: string | null
+  /** nome visualizzato scelto dall'utente, altrimenti lo username */
+  displayName: string | null
   role: BoardRole
   joinedAt: string
 }

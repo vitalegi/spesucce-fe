@@ -63,7 +63,7 @@ async function remove(member: BoardMember) {
 function askRemove(member: BoardMember) {
   confirm.require({
     header: 'Rimuovere il membro?',
-    message: `${member.username ?? 'Il membro'} non vedrà più la board. Account e movimenti restano invariati.`,
+    message: `${member.displayName ?? member.username ?? 'Il membro'} non vedrà più la board. Account e movimenti restano invariati.`,
     acceptLabel: 'Rimuovi',
     danger: true,
     accept: () => void remove(member),
@@ -72,6 +72,8 @@ function askRemove(member: BoardMember) {
 
 onMounted(load)
 
+const memberName = (m: BoardMember) => m.displayName ?? m.username ?? `utente ${m.userId}`
+
 defineExpose({ remove })
 </script>
 
@@ -79,7 +81,7 @@ defineExpose({ remove })
   <div class="panel" data-testid="members-panel">
     <ul class="members">
       <li v-for="member in members" :key="member.userId">
-        <span>{{ member.username ?? `utente ${member.userId}` }}</span>
+        <span>{{ memberName(member) }}</span>
         <AppTag
           :value="member.role === 'OWNER' ? 'Owner' : 'Membro'"
           :severity="member.role === 'OWNER' ? 'success' : 'secondary'"

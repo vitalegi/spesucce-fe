@@ -138,6 +138,9 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 - **Colore personale della board** (implementato): ogni membro sceglie per sé un colore della palette Tailwind per
   ciascuna board (`PUT /boards/{id}/color`); il frontend tinge la barra in alto e mette un pallino accanto al nome
   nel selettore e nell'elenco, per distinguere le board a colpo d'occhio.
+- **Nome visualizzato** (BE-22/FE-18, implementato): ogni utente sceglie il proprio nome dalla pagina profilo
+  (`PUT /users/me`, vuoto = username Cognito); compare ovunque si mostra un utente (membri, audit log, autori di
+  movimenti, trasferimenti e ricorrenze), anche per le righe già scritte.
 - **Import** (BE-18, implementato): import CSV negli stessi formati dell'export (entry e trasferimenti). Gli importer
   dedicati per cosucce e budget-buddy, serviti per le migrazioni, sono stati rimossi a migrazioni concluse (issue #48).
 
@@ -168,8 +171,7 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 | Backend | Frontend |
 |---|---|
 | #19 BE-19 Deploy | #17 FE-17 Colore e icona (dopo BE-21) |
-| #21 BE-21 Colore e icona | #18 FE-18 Nome visualizzato (dopo BE-22) |
-| #22 BE-22 Nome visualizzato | #23 FE-23 Vista movimenti: layout dei filtri |
+| #21 BE-21 Colore e icona | #23 FE-23 Vista movimenti: layout dei filtri |
 | #28 BE-25 Rilascio come pathfinder: immagini in GitHub Actions su GHCR | #33 FE-28 Rilascio come pathfinder: immagini in GitHub Actions su GHCR |
 
 Le issue riportano descrizione, dipendenze e un paragrafo "Aggiornamento 25/11/2026" con le decisioni recenti.

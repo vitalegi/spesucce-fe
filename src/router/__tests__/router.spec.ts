@@ -61,6 +61,14 @@ describe('router', () => {
         expect(router.currentRoute.value.name).toBe('home')
       })
     })
+
+    describe('when navigating to the profile', () => {
+      it('then is redirected to home because the profile needs a session', async () => {
+        await router.push('/profile')
+
+        expect(router.currentRoute.value.name).toBe('home')
+      })
+    })
   })
 
   describe('given an authenticated user', () => {
@@ -89,6 +97,14 @@ describe('router', () => {
 
       it('then the route is reached', () => {
         expect(router.currentRoute.value.name).toBe('protetta')
+      })
+    })
+
+    describe('when navigating to the profile', () => {
+      it('then the profile route is reached', async () => {
+        await router.push('/profile')
+
+        expect(router.currentRoute.value.name).toBe('profile')
       })
     })
   })
