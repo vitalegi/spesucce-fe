@@ -329,8 +329,8 @@ export interface AuditPage {
 }
 
 export type CsvExportKind = 'entries' | 'transfers'
-/** Formati importabili: export di Spesucce (movimenti o trasferimenti), cosucce, budget-buddy. */
-export type ImportFormat = 'entries' | 'transfers' | 'cosucce' | 'budget-buddy'
+/** Formati importabili: export di Spesucce (movimenti o trasferimenti). */
+export type ImportFormat = 'entries' | 'transfers'
 
 export interface LineMessage {
   line: number
@@ -343,5 +343,4 @@ export interface ImportResult {
   createdAccounts: number
   createdCategories: number
   createdTags: number
-  skipped: LineMessage[]
 }

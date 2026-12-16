@@ -122,7 +122,7 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 
 | `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi". Per una nuova serie anche la modalità "Totale a rate" (vedi sotto) |
 | `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite, uscite per categoria a barre impilate e tabella con netto e netto progressivo |
-| `csv/CsvPanel` | scheda "Import/Export": download CSV di movimenti e trasferimenti (tutti i membri); import per l'owner da testo incollato o file, nei formati Spesucce (movimenti/trasferimenti), cosucce e budget-buddy, con esito, righe scartate ed errori per riga |
+| `csv/CsvPanel` | scheda "Import/Export": download CSV di movimenti e trasferimenti (tutti i membri); import per l'owner da testo incollato o file, nei formati Spesucce (movimenti/trasferimenti, come l'export), con esito ed errori per riga |
 | `audit/AuditPanel` | storico delle modifiche (scheda "Storico" delle impostazioni, per tutti i membri): tabella paginata dal più recente con quando, chi, azione, tipo di elemento e riassunto; filtro per tipo di elemento |
 | `PeriodPicker` | tipo di periodo (mese, anno, 30/90 giorni, tutto) e navigazione avanti/indietro, `v-model` su un `Period` |
 | `goal/GoalStatusPanel` | saldo cumulato per account ("devi / ti devono / in pari"; il preferito per primo, evidenziato e in seconda persona) e tabella del periodo (speso, atteso, differenza), uscite senza obiettivo |
@@ -245,10 +245,9 @@ obiettivi l'ambito; per i membri lo username. I nomi di account e categorie sono
 ### Import / export CSV
 L'export passa da `api.fetch` (serve l'header di autenticazione, quindi niente link diretto) e il testo si scarica con
 `composables/download.ts` (`<board>-movimenti.csv`, `<board>-trasferimenti.csv`). L'import manda il testo così com'è
-(`text/plain`) a `POST /import/<formato>` (per budget-buddy anche il backup JSON, riconosciuto dal backend): il testo si incolla (es. righe copiate da un foglio di calcolo, separate da
-tab, come in cosucce) o si legge da un file. Il backend importa tutto o niente: con un 400 il pannello elenca le righe
-errate (`errors`) e conserva il testo per correggerlo; se va a buon fine mostra i conteggi, le righe scartate
-(`skipped`, es. importi negativi di cosucce) e ricarica le anagrafiche, perché account, categorie e tag mancanti sono
+(`text/plain`) a `POST /import/entries` o `/import/transfers` (i formati di cosucce e budget-buddy, usati per le
+migrazioni, sono stati rimossi: vitalegi/spesucce-be#48): il testo si incolla o si legge da un file. Il backend importa tutto o niente: con un 400 il pannello elenca le righe
+errate (`errors`) e conserva il testo per correggerlo; se va a buon fine mostra i conteggi e ricarica le anagrafiche, perché account, categorie e tag mancanti sono
 stati creati.
 
 ### Uso offline (FE-19)
