@@ -16,6 +16,8 @@ declare module 'vue' {
     AppTag: typeof import('./src/components/common/AppTag.vue')['default']
     AuditPanel: typeof import('./src/components/audit/AuditPanel.vue')['default']
     BarChart: typeof import('./src/components/stats/BarChart.vue')['default']
+    BoardColorDot: typeof import('./src/components/board/BoardColorDot.vue')['default']
+    BoardColorPicker: typeof import('./src/components/board/BoardColorPicker.vue')['default']
     BoardGeneralPanel: typeof import('./src/components/board/BoardGeneralPanel.vue')['default']
     BoardSwitcher: typeof import('./src/components/BoardSwitcher.vue')['default']
     BottomNav: typeof import('./src/components/BottomNav.vue')['default']

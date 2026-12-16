@@ -9,7 +9,29 @@ export interface Board {
   createdAt: string
   /** funzionalita' opzionali; assenti = tutte abilitate */
   features?: BoardFeatures
+  /** colore scelto dall'utente per riconoscere la board (solo per lui); null/assente = nessuno */
+  color?: BoardColor | null
 }
+
+/** Colori della palette di Tailwind ammessi dal backend per le board. */
+export type BoardColor =
+  | 'red'
+  | 'orange'
+  | 'amber'
+  | 'yellow'
+  | 'lime'
+  | 'green'
+  | 'emerald'
+  | 'teal'
+  | 'cyan'
+  | 'sky'
+  | 'blue'
+  | 'indigo'
+  | 'violet'
+  | 'purple'
+  | 'fuchsia'
+  | 'pink'
+  | 'rose'
 
 /** Funzionalita' opzionali della board: movimenti, ricorrenze e trasferimenti sono sempre attivi. */
 export interface BoardFeatures {

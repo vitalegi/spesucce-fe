@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useBoardsStore } from '@/stores/boards'
+import BoardColorDot from '@/components/board/BoardColorDot.vue'
 
 const store = useBoardsStore()
 const route = useRoute()
@@ -34,5 +35,12 @@ defineExpose({ onChange })
     data-testid="board-switcher"
     class="min-w-32"
     @update:model-value="(id: number) => onChange(id)"
-  />
+  >
+    <template #leading>
+      <BoardColorDot :color="store.currentBoard?.color" />
+    </template>
+    <template #item-leading="{ item }">
+      <BoardColorDot :color="item.color" />
+    </template>
+  </USelect>
 </template>

@@ -47,6 +47,19 @@ describe('BoardsView', () => {
         expect(rows[1]!.text()).toMatch(/Viaggi.*Membro/)
         expect(rows[1]!.find('a').attributes('href')).toBe('/boards/2/entries')
       })
+
+      it('then each board shows the color chosen by the user', () => {
+        useBoardsStore().boards = [
+          { id: 1, name: 'Casa', currency: 'EUR', role: 'OWNER', createdAt: '', color: 'sky' },
+          { id: 2, name: 'Viaggi', currency: 'CHF', role: 'MEMBER', createdAt: '', color: null },
+        ]
+
+        const wrapper = mountWithApp(BoardsView, { router, pinia })
+
+        const rows = wrapper.findAll('.board-list li')
+        expect(rows[0]!.find('[data-testid="board-color-dot"]').classes()).toContain('bg-sky-500')
+        expect(rows[1]!.find('[data-testid="board-color-dot"]').exists()).toBe(false)
+      })
     })
   })
 

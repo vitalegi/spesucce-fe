@@ -135,6 +135,9 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 - **Funzionalità per board** (BE-24/FE-24, implementate): obiettivi opzionali (movimenti, ricorrenze e trasferimenti
   sempre attivi); disabilitarli con dati richiede conferma esplicita (409 con conteggio) e cancella gli obiettivi;
   endpoint delle funzionalità disabilitate in 404, voce di menu nascosta.
+- **Colore personale della board** (implementato): ogni membro sceglie per sé un colore della palette Tailwind per
+  ciascuna board (`PUT /boards/{id}/color`); il frontend tinge la barra in alto e mette un pallino accanto al nome
+  nel selettore e nell'elenco, per distinguere le board a colpo d'occhio.
 - **Import** (BE-18, implementato): import CSV negli stessi formati dell'export (entry e trasferimenti). Gli importer
   dedicati per cosucce e budget-buddy, serviti per le migrazioni, sono stati rimossi a migrazioni concluse (issue #48).
 

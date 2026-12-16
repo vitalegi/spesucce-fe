@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BoardColorDot from '@/components/board/BoardColorDot.vue'
 import AppTag from '@/components/common/AppTag.vue'
 import AppMessage from '@/components/common/AppMessage.vue'
 import { ref } from 'vue'
@@ -47,6 +48,7 @@ async function create() {
     <p v-if="store.boards.length === 0">Non hai ancora nessuna board: creane una qui sotto.</p>
     <ul class="board-list">
       <li v-for="board in store.boards" :key="board.id">
+        <BoardColorDot :color="board.color" />
         <RouterLink :to="{ name: 'entries', params: { boardId: board.id } }">{{
           board.name
         }}</RouterLink>

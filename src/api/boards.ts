@@ -1,5 +1,12 @@
 import { api } from '@/apiClient'
-import type { Board, BoardFeaturesRequest, BoardMember, BoardRequest, Invite } from '@/types/api'
+import type {
+  Board,
+  BoardColor,
+  BoardFeaturesRequest,
+  BoardMember,
+  BoardRequest,
+  Invite,
+} from '@/types/api'
 
 export const boardsApi = {
   list: () => api.json<Board[]>('/api/boards'),
@@ -10,6 +17,8 @@ export const boardsApi = {
     api.json<Board>(`/api/boards/${boardId}`, { method: 'PUT', body: request }),
   updateFeatures: (boardId: number, request: BoardFeaturesRequest) =>
     api.json<Board>(`/api/boards/${boardId}/features`, { method: 'PUT', body: request }),
+  updateColor: (boardId: number, color: BoardColor | null) =>
+    api.json<Board>(`/api/boards/${boardId}/color`, { method: 'PUT', body: { color } }),
   remove: (boardId: number) => api.json<void>(`/api/boards/${boardId}`, { method: 'DELETE' }),
   members: (boardId: number) => api.json<BoardMember[]>(`/api/boards/${boardId}/members`),
   removeMember: (boardId: number, userId: number) =>

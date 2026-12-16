@@ -13,6 +13,7 @@ import { useOfflineSync } from '@/offline/useOfflineSync'
 import { useOfflineQueue } from '@/stores/offlineQueue'
 import { useSessionStore } from '@/stores/session'
 import { activeSection, boardSections } from '@/navigation'
+import { colorVar } from '@/components/board/boardColors'
 
 const auth = useAuthStore()
 const session = useSessionStore()
@@ -48,6 +49,12 @@ const sections = computed(() => {
   return boardSections(boardId, boards.currentBoard?.features)
 })
 const active = computed(() => activeSection(route.name))
+
+// Colore personale della board corrente (lo stesso mostrato dal selettore): tinge la barra in alto
+const boardColor = computed(() => boards.currentBoard?.color ?? null)
+const barStyle = computed(() =>
+  boardColor.value ? { '--board-color': colorVar(boardColor.value) } : undefined,
+)
 
 // Coda offline (FE-19): si invia al ritorno della rete; un altro utente sul dispositivo ha la sua coda
 useOfflineSync(({ sent, failed }) => {
@@ -94,7 +101,7 @@ function logout() {
 
 <template>
   <UApp :toaster="{ position: 'bottom-center' }">
-    <header class="top-bar">
+    <header class="top-bar" :class="{ tinted: boardColor }" :style="barStyle">
       <RouterLink to="/" class="app-title" data-testid="app-title">Spesucce</RouterLink>
       <nav v-if="sections.length > 0" class="sections" aria-label="Sezioni della board">
         <UButton
@@ -155,6 +162,12 @@ function logout() {
 </template>
 
 <style scoped>
+/* Colore personale della board: sfondo tenue (si adatta a tema chiaro e scuro) e bordo pieno */
+.top-bar.tinted {
+  background: color-mix(in oklab, var(--board-color) 14%, var(--ui-bg));
+  border-bottom: 3px solid var(--board-color);
+}
+
 .top-bar {
   position: sticky;
   top: 0;

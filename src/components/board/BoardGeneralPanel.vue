@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useToast } from '@nuxt/ui/composables'
 import AppMessage from '@/components/common/AppMessage.vue'
+import BoardColorPicker from './BoardColorPicker.vue'
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from '@/composables/confirm'
@@ -142,6 +143,7 @@ async function remove() {
         :disabled="!name.trim()"
       />
     </form>
+    <BoardColorPicker :board-id="props.boardId" />
     <fieldset class="features">
       <legend>Funzionalità</legend>
       <span class="meta">Movimenti, ricorrenze e trasferimenti: sempre attivi</span>

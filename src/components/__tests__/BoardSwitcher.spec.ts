@@ -29,6 +29,18 @@ describe('BoardSwitcher', () => {
     store.currentBoardId = 1
   })
 
+  describe('given the current board has a color', () => {
+    describe('when the switcher is shown', () => {
+      it('then the color dot is shown next to the board name', () => {
+        useBoardsStore().boards[0]!.color = 'rose'
+
+        const wrapper = mount(BoardSwitcher, { global: { plugins: [router, ui] } })
+
+        expect(wrapper.find('[data-testid="board-color-dot"]').classes()).toContain('bg-rose-500')
+      })
+    })
+  })
+
   describe('given the user is on the settings of a board', () => {
     describe('when another board is chosen', () => {
       it('then the same section of the new board is opened', async () => {

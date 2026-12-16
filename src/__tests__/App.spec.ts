@@ -6,6 +6,8 @@ import ui from '@nuxt/ui/vue-plugin'
 import App from '../App.vue'
 import { createAppRouter } from '../router'
 import { useAuthStore } from '../stores/auth'
+import { useBoardsStore } from '../stores/boards'
+import { nextTick } from 'vue'
 
 describe('App', () => {
   describe('given the application mounted on the root path', () => {
@@ -31,6 +33,25 @@ describe('App', () => {
 
       it('then shows the home view', () => {
         expect(wrapper.find('[data-testid="home-view"]').exists()).toBe(true)
+      })
+
+      it('then the top bar is neutral without a colored board', () => {
+        expect(wrapper.find('header').classes()).not.toContain('tinted')
+      })
+    })
+
+    describe('when the current board has a color', () => {
+      it('then the top bar is tinted with that color', async () => {
+        const boards = useBoardsStore()
+        boards.boards = [
+          { id: 1, name: 'Casa', currency: 'EUR', role: 'OWNER', createdAt: '', color: 'violet' },
+        ]
+        boards.currentBoardId = 1
+        await nextTick()
+
+        const header = wrapper.find('header')
+        expect(header.classes()).toContain('tinted')
+        expect(header.attributes('style')).toContain('var(--color-violet-500)')
       })
     })
   })
