@@ -135,6 +135,16 @@ function logout() {
         />
         <UButton
           v-if="session.canUse"
+          icon="i-lucide-user"
+          aria-label="Profilo"
+          color="neutral"
+          variant="ghost"
+          class="icon-btn"
+          data-testid="profile"
+          @click="router.push({ name: 'profile' })"
+        />
+        <UButton
+          v-if="session.canUse"
           icon="i-lucide-log-out"
           aria-label="Esci"
           color="neutral"

@@ -16,8 +16,8 @@ vi.mock('@/api/boards', () => ({
 }))
 
 const MEMBERS: BoardMember[] = [
-  { userId: 1, username: 'alice', role: 'OWNER', joinedAt: '' },
-  { userId: 2, username: 'bob', role: 'MEMBER', joinedAt: '' },
+  { userId: 1, username: 'alice', displayName: 'alice', role: 'OWNER', joinedAt: '' },
+  { userId: 2, username: 'bob', displayName: 'Roberto', role: 'MEMBER', joinedAt: '' },
 ]
 
 function givenCurrentBoard(role: BoardRole) {
@@ -44,14 +44,14 @@ describe('MembersPanel', () => {
     beforeEach(() => givenCurrentBoard('OWNER'))
 
     describe('when the panel is shown', () => {
-      it('then lists the members with their role', async () => {
+      it('then lists the members by display name with their role', async () => {
         const wrapper = mountWithApp(MembersPanel, { pinia, props: { boardId: 10 } })
         await flushPromises()
 
         const rows = wrapper.findAll('li')
         expect(rows.map((r) => r.text())).toEqual([
           expect.stringMatching(/alice.*Owner/),
-          expect.stringMatching(/bob.*Membro/),
+          expect.stringMatching(/Roberto.*Membro/),
         ])
       })
     })
@@ -80,7 +80,7 @@ describe('MembersPanel', () => {
         await flushPromises()
 
         expect(boardsApi.removeMember).toHaveBeenCalledWith(10, 2)
-        expect(wrapper.text()).not.toContain('bob')
+        expect(wrapper.text()).not.toContain('Roberto')
       })
     })
   })
