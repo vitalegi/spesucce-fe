@@ -18,7 +18,7 @@ describe('session store', () => {
       it('then it is remembered on the device for the offline mode', async () => {
         const session = useSessionStore()
         useAuthStore().accessToken = 'token'
-        useAuthStore().user = { id: 7, sub: 'giorgio', username: 'Giorgio' }
+        useAuthStore().user = { id: 7, sub: 'giorgio', username: 'Giorgio', displayName: 'Giorgio' }
         await nextTick()
 
         expect(rememberedUser()).toEqual({ id: 7, sub: 'giorgio', username: 'Giorgio' })
@@ -30,7 +30,7 @@ describe('session store', () => {
   describe('given a remembered user without a session', () => {
     describe('when the network is missing or comes back', () => {
       it('then the app is usable offline only while there is no network', async () => {
-        useAuthStore().user = { id: 7, sub: 'giorgio', username: 'Giorgio' }
+        useAuthStore().user = { id: 7, sub: 'giorgio', username: 'Giorgio', displayName: 'Giorgio' }
         const session = useSessionStore()
         await nextTick()
         useAuthStore().expireSession()
@@ -49,7 +49,7 @@ describe('session store', () => {
   describe('given a remembered user', () => {
     describe('when the user signs out', () => {
       it('then the device forgets the user and the offline data', async () => {
-        useAuthStore().user = { id: 7, sub: 'giorgio', username: 'Giorgio' }
+        useAuthStore().user = { id: 7, sub: 'giorgio', username: 'Giorgio', displayName: 'Giorgio' }
         const session = useSessionStore()
         await nextTick()
         localStorage.setItem('spesucce.offline.giorgio.queue', '[]')

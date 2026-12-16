@@ -6,6 +6,8 @@ export interface AuthUser {
   id: number
   sub: string
   username: string | null
+  /** nome scelto dall'utente; se non impostato e' lo username */
+  displayName: string | null
 }
 
 const config = await loadAuthConfig({
