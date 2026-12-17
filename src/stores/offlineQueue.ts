@@ -4,17 +4,24 @@ import { ApiError } from '@vitalegi/api-client'
 import { entriesApi } from '@/api/entries'
 import { transfersApi } from '@/api/transfers'
 import { recurrencesApi } from '@/api/recurrences'
+import { transferRecurrencesApi } from '@/api/transferRecurrences'
 import { errorMessage } from '@/composables/errors'
 import { isNetworkError, setOnline } from '@/offline/network'
 import { readJson, userKey, writeJson } from '@/offline/storage'
-import type { EntryRequest, RecurrenceRequest, TransferRequest } from '@/types/api'
+import type {
+  EntryRequest,
+  RecurrenceRequest,
+  TransferRecurrenceRequest,
+  TransferRequest,
+} from '@/types/api'
 
-export type QueuedKind = 'entry' | 'transfer' | 'recurrence'
+export type QueuedKind = 'entry' | 'transfer' | 'recurrence' | 'transferRecurrence'
 
 interface RequestOf {
   entry: EntryRequest
   transfer: TransferRequest
   recurrence: RecurrenceRequest
+  transferRecurrence: TransferRecurrenceRequest
 }
 
 /** Operazione creata offline e non ancora accettata dal backend. */
@@ -45,11 +52,13 @@ function send(item: QueuedOperation): Promise<unknown> {
       return transfersApi.create(item.boardId, item.request as TransferRequest)
     case 'recurrence':
       return recurrencesApi.create(item.boardId, item.request as RecurrenceRequest)
+    case 'transferRecurrence':
+      return transferRecurrencesApi.create(item.boardId, item.request as TransferRecurrenceRequest)
   }
 }
 
 /**
- * Coda delle nuove operazioni (movimenti, trasferimenti, ricorrenze) salvate senza rete, persistita per utente in
+ * Coda delle nuove operazioni (movimenti, trasferimenti, ricorrenze di movimenti e di trasferimenti) salvate senza rete, persistita per utente in
  * localStorage. Si invia in ordine al ritorno della rete: quelle rifiutate dal backend restano in coda con il motivo,
  * un nuovo errore di rete ferma l'invio lasciando tutto com'era.
  */

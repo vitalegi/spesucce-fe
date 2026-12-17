@@ -12,9 +12,14 @@ import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
 import { errorMessage } from '@/composables/errors'
 import { formatDate, formatMoney } from '@/composables/format'
+import { isRealTransfer, type SavedTransfer } from './transferForm'
 import type { Transfer, TransferQuery } from '@/types/api'
 
-const emit = defineEmits<{ edit: [transfer: Transfer] }>()
+const emit = defineEmits<{
+  edit: [transfer: SavedTransfer]
+  /** occorrenza di un trasferimento ricorrente: si apre la sua serie, con la data dell'occorrenza */
+  editOccurrence: [recurrenceId: number, date: string]
+}>()
 
 const boards = useBoardsStore()
 const registry = useRegistryStore()
@@ -63,7 +68,13 @@ function onPage(event: PageEvent) {
 watch(accountId, () => void reload())
 onMounted(load)
 
-async function remove(transfer: Transfer) {
+function onRowClick(transfer: Transfer) {
+  if (isRealTransfer(transfer)) emit('edit', transfer)
+  else if (transfer.recurrenceId !== null)
+    emit('editOccurrence', transfer.recurrenceId, transfer.date)
+}
+
+async function remove(transfer: SavedTransfer) {
   if (boards.currentBoardId === null) return
   try {
     await transfersApi.remove(boards.currentBoardId, transfer.id)
@@ -73,7 +84,7 @@ async function remove(transfer: Transfer) {
   }
 }
 
-function askRemove(transfer: Transfer) {
+function askRemove(transfer: SavedTransfer) {
   confirm.require({
     header: 'Eliminare il trasferimento?',
     message: `${registry.accountName(transfer.fromAccountId)} → ${registry.accountName(transfer.toAccountId)} del ${formatDate(transfer.date)}`,
@@ -83,7 +94,7 @@ function askRemove(transfer: Transfer) {
   })
 }
 
-defineExpose({ accountId, reload, remove })
+defineExpose({ accountId, reload, remove, onRowClick })
 </script>
 
 <template>
@@ -107,7 +118,7 @@ defineExpose({ accountId, reload, remove })
     :data="transfers"
     :loading="loading"
     data-testid="transfers-table"
-    :on-select="(_e: Event, row: TableRow<Transfer>) => emit('edit', row.original)"
+    :on-select="(_e: Event, row: TableRow<Transfer>) => onRowClick(row.original)"
     class="clickable-rows"
     :ui="MOBILE_TABLE_UI"
     :columns="[
@@ -137,7 +148,12 @@ defineExpose({ accountId, reload, remove })
       <div class="compact">
         <div class="compact-main">
           <span class="compact-title"
-            >{{ registry.accountName(row.original.fromAccountId) }} →
+            ><UIcon
+              v-if="row.original.recurrenceId !== null"
+              name="i-lucide-rotate-ccw"
+              class="recurring"
+              title="Occorrenza di un trasferimento ricorrente"
+            />{{ registry.accountName(row.original.fromAccountId) }} →
             {{ registry.accountName(row.original.toAccountId) }}</span
           >
           <span class="compact-amount">{{
@@ -150,7 +166,16 @@ defineExpose({ accountId, reload, remove })
         </div>
       </div>
     </template>
-    <template #c2-cell="{ row }">{{ formatDate(row.original.date) }}</template>
+    <template #c2-cell="{ row }">
+      <UIcon
+        v-if="row.original.recurrenceId !== null"
+        name="i-lucide-rotate-ccw"
+        class="recurring"
+        title="Occorrenza di un trasferimento ricorrente"
+        data-testid="recurring-badge"
+      />
+      {{ formatDate(row.original.date) }}
+    </template>
     <template #c3-cell="{ row }">{{ registry.accountName(row.original.fromAccountId) }}</template>
     <template #c4-cell="{ row }">{{ registry.accountName(row.original.toAccountId) }}</template>
     <template #c5-cell="{ row }">{{ row.original.description ?? '—' }}</template>
@@ -159,12 +184,13 @@ defineExpose({ accountId, reload, remove })
     }}</template>
     <template #c7-cell="{ row }">
       <UButton
+        v-if="isRealTransfer(row.original)"
         icon="i-lucide-trash-2"
         aria-label="Elimina trasferimento"
         variant="ghost"
         size="sm"
         color="error"
-        @click.stop="askRemove(row.original)"
+        @click.stop="isRealTransfer(row.original) && askRemove(row.original)"
       />
     </template>
   </UTable>
@@ -187,6 +213,15 @@ defineExpose({ accountId, reload, remove })
 
 .compact-title {
   font-weight: 600;
+}
+
+.recurring {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: -0.1rem;
+  margin-right: 0.25rem;
+  color: var(--ui-primary);
 }
 
 .compact-amount {

@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import RecurrenceFormDialog from '../RecurrenceFormDialog.vue'
 import { recurrencesApi } from '@/api/recurrences'
+import { transferRecurrencesApi } from '@/api/transferRecurrences'
 import { entriesApi } from '@/api/entries'
 import { useBoardsStore } from '@/stores/boards'
 import { useRegistryStore } from '@/stores/registry'
@@ -16,6 +17,8 @@ import type {
   Recurrence,
   RecurrenceRequest,
   RecurrenceScope,
+  TransferRecurrence,
+  TransferRecurrenceRequest,
 } from '@/types/api'
 
 vi.mock('@/api/recurrences', () => ({
@@ -35,6 +38,40 @@ vi.mock('@/api/recurrences', () => ({
       vi.fn<(b: number, id: number, scope?: RecurrenceScope, from?: string) => Promise<void>>(),
   },
 }))
+
+vi.mock('@/api/transferRecurrences', () => ({
+  transferRecurrencesApi: {
+    create: vi.fn<(b: number, r: TransferRecurrenceRequest) => Promise<TransferRecurrence>>(),
+    update:
+      vi.fn<
+        (
+          b: number,
+          id: number,
+          r: TransferRecurrenceRequest,
+          scope?: RecurrenceScope,
+          from?: string,
+        ) => Promise<TransferRecurrence>
+      >(),
+    remove:
+      vi.fn<(b: number, id: number, scope?: RecurrenceScope, from?: string) => Promise<void>>(),
+  },
+}))
+
+const TRANSFER_RECURRENCE: TransferRecurrence = {
+  id: 9,
+  boardId: 1,
+  frequency: 'MONTHLY',
+  startDate: '2026-06-05',
+  endDate: null,
+  fromAccountId: 2,
+  toAccountId: 3,
+  amount: 150,
+  description: 'quota casa',
+  createdBy: 'g',
+  createdAt: '',
+  updatedBy: 'g',
+  updatedAt: '',
+}
 
 const RECURRENCE: Recurrence = {
   id: 7,
@@ -86,12 +123,18 @@ describe('RecurrenceFormDialog', () => {
     boards.currentBoardId = 1
     const registry = useRegistryStore()
     registry.boardId = 1
-    registry.accounts = [{ id: 2, boardId: 1, name: 'Federica', initialBalance: 0 }]
+    registry.accounts = [
+      { id: 2, boardId: 1, name: 'Federica', initialBalance: 0 },
+      { id: 3, boardId: 1, name: 'Giorgio', initialBalance: 0 },
+    ]
     registry.categories = [{ id: 5, boardId: 1, name: 'Bollette', type: 'EXPENSE' }]
     registry.favouriteAccountId = 2
     vi.mocked(recurrencesApi.create).mockReset().mockResolvedValue(RECURRENCE)
     vi.mocked(recurrencesApi.update).mockReset().mockResolvedValue(RECURRENCE)
     vi.mocked(recurrencesApi.remove).mockReset().mockResolvedValue()
+    vi.mocked(transferRecurrencesApi.create).mockReset().mockResolvedValue(TRANSFER_RECURRENCE)
+    vi.mocked(transferRecurrencesApi.update).mockReset().mockResolvedValue(TRANSFER_RECURRENCE)
+    vi.mocked(transferRecurrencesApi.remove).mockReset().mockResolvedValue()
     let nextId = 100
     vi.mocked(entriesApi.create)
       .mockReset()
@@ -244,6 +287,113 @@ describe('RecurrenceFormDialog', () => {
     })
   })
 
+  describe('given a new recurrence switched to transfer', () => {
+    describe('when the form is shown', () => {
+      it('then it asks for origin and destination instead of category and tags', async () => {
+        const wrapper = mountWithApp(RecurrenceFormDialog, {
+          pinia,
+          props: { visible: true, recurrence: null, occurrenceDate: null },
+        })
+        await flushPromises()
+
+        wrapper.vm.kind = 'TRANSFER'
+        await flushPromises()
+
+        expect(inBody().find('[data-testid="transfer-accounts"]').exists()).toBe(true)
+        expect(inBody().text()).not.toContain('Categoria')
+        expect(inBody().text()).not.toContain('Totale a rate')
+      })
+    })
+
+    describe('when a complete form is saved', () => {
+      it('then a transfer recurrence is created from the favourite account', async () => {
+        const wrapper = mountWithApp(RecurrenceFormDialog, {
+          pinia,
+          props: { visible: true, recurrence: null, occurrenceDate: null },
+        })
+        await flushPromises()
+        wrapper.vm.kind = 'TRANSFER'
+        wrapper.vm.transferForm.toAccountId = 3
+        wrapper.vm.transferForm.amount = 150
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(transferRecurrencesApi.create).toHaveBeenCalledWith(
+          1,
+          expect.objectContaining({
+            frequency: 'MONTHLY',
+            fromAccountId: 2,
+            toAccountId: 3,
+            amount: 150,
+          }),
+        )
+        expect(recurrencesApi.create).not.toHaveBeenCalled()
+        expect(wrapper.emitted('saved')).toHaveLength(1)
+      })
+    })
+  })
+
+  describe('given a transfer recurrence opened from one of its occurrences', () => {
+    const open = async () => {
+      const wrapper = mountWithApp(RecurrenceFormDialog, {
+        pinia,
+        props: {
+          visible: false,
+          recurrence: null,
+          transferRecurrence: TRANSFER_RECURRENCE,
+          occurrenceDate: '2026-12-05',
+        },
+      })
+      await wrapper.setProps({ visible: true })
+      await flushPromises()
+      return wrapper
+    }
+
+    describe('when the dialog is shown', () => {
+      it('then it edits the transfer series without offering to change its kind', async () => {
+        const wrapper = await open()
+
+        expect(wrapper.vm.kind).toBe('TRANSFER')
+        expect(wrapper.vm.transferForm.toAccountId).toBe(3)
+        expect(inBody().find('[data-testid="recurrence-kind"]').exists()).toBe(false)
+        expect(inBody().text()).toContain('Modifica trasferimento ricorrente')
+      })
+    })
+
+    describe('when it is saved for this and the future occurrences', () => {
+      it('then the transfer series is split from the occurrence date', async () => {
+        const wrapper = await open()
+        wrapper.vm.transferForm.amount = 160
+        wrapper.vm.scope = 'FUTURE'
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(transferRecurrencesApi.update).toHaveBeenCalledWith(
+          1,
+          9,
+          expect.objectContaining({ amount: 160 }),
+          'FUTURE',
+          '2026-12-05',
+        )
+        expect(recurrencesApi.update).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('when the whole series is deleted', () => {
+      it('then the transfer recurrence is removed with scope ALL', async () => {
+        const wrapper = await open()
+
+        await wrapper.vm.remove()
+        await flushPromises()
+
+        expect(transferRecurrencesApi.remove).toHaveBeenCalledWith(1, 9, 'ALL', '2026-12-05')
+        expect(recurrencesApi.remove).not.toHaveBeenCalled()
+      })
+    })
+  })
+
   describe('given no network (FE-19)', () => {
     beforeEach(() => {
       localStorage.clear()
@@ -268,6 +418,29 @@ describe('RecurrenceFormDialog', () => {
         expect(useOfflineQueue().forBoard(1, 'recurrence')[0]!.request).toMatchObject({
           frequency: 'MONTHLY',
           amount: 30,
+        })
+        expect(wrapper.emitted('queued')).toHaveLength(1)
+      })
+    })
+
+    describe('when a new transfer recurrence is saved', () => {
+      it('then the transfer recurrence is queued', async () => {
+        const wrapper = mountWithApp(RecurrenceFormDialog, {
+          pinia,
+          props: { visible: true, recurrence: null, occurrenceDate: null },
+        })
+        wrapper.vm.kind = 'TRANSFER'
+        wrapper.vm.transferForm.toAccountId = 3
+        wrapper.vm.transferForm.amount = 150
+
+        await wrapper.vm.save()
+        await flushPromises()
+
+        expect(transferRecurrencesApi.create).not.toHaveBeenCalled()
+        expect(useOfflineQueue().forBoard(1, 'transferRecurrence')[0]!.request).toMatchObject({
+          fromAccountId: 2,
+          toAccountId: 3,
+          amount: 150,
         })
         expect(wrapper.emitted('queued')).toHaveLength(1)
       })

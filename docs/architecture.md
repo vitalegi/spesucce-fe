@@ -80,8 +80,8 @@ La logica non banale dei componenti è estratta in funzioni pure accanto al comp
 | `/profile` | `profile` | `ProfileView`: username Cognito e nome visualizzato modificabile (`PUT /users/me`, vuoto = username); il risultato aggiorna `auth.user` | sì |
 | `/boards` | `boards` | `BoardsView`: elenco (con il pallino del colore personale) e creazione board (con la scelta delle funzionalità: obiettivi opzionali, proposti attivi) | sì |
 | `/boards/:boardId/entries` | `entries` | `EntriesView`: tabella movimenti (con le occorrenze delle ricorrenze già applicate) e dialog di inserimento/modifica; il click su un'occorrenza apre la sua ricorrenza | sì |
-| `/boards/:boardId/recurrences` | `recurrences` | `RecurrencesView`: sezione Ricorrenze (FE-25): elenco delle ricorrenze, pulsante "Nuova" (stessa grafica di "Nuovo" in Movimenti), creazione e modifica dell'intera serie | sì |
-| `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti e dialog di inserimento/modifica | sì |
+| `/boards/:boardId/recurrences` | `recurrences` | `RecurrencesView`: sezione Ricorrenze (FE-25): elenco delle ricorrenze e, sotto, dei trasferimenti ricorrenti, pulsante "Nuova" (stessa grafica di "Nuovo" in Movimenti), creazione e modifica dell'intera serie | sì |
+| `/boards/:boardId/transfers` | `transfers` | `TransfersView`: tabella dei trasferimenti (con le occorrenze dei trasferimenti ricorrenti) e dialog di inserimento/modifica; il click su un'occorrenza apre il suo trasferimento ricorrente | sì |
 | `/boards/:boardId/stats` | `stats` | `StatsView`: schede "Andamento" (periodo, totali, grafici, tabella per account) e "Cashflow" | sì |
 | `/boards/:boardId/goals` | `goals` | `GoalsView`: saldo cumulato per account (le entrate contano come uscite negative), stato del periodo, definizione degli obiettivi; con gli obiettivi disabilitati sulla board solo un avviso | sì |
 | `/boards/:boardId/settings` | `board-settings` | `BoardSettingsView`: schede Generale, Account, Categorie, Tag, Membri, Import/Export, Storico | sì |
@@ -120,10 +120,10 @@ I movimenti non stanno in uno store: la tabella li chiede al server pagina per p
 | `entry/EntryFormDialog` | dialog di inserimento/modifica: tipo, data, account (preferito di default), categoria filtrata per tipo, importo, descrizione, tag, "spalma nel cashflow su N mesi" (facoltativo, 2–120) |
 | `entry/EntriesTable` | DataTable lazy: ricerca con debounce su tutta la prima riga, filtri tag/account/categoria insieme sulla seconda in tre colonne uguali, da PC e da mobile (FE-23), ordinamento e paginazione lato server, importi con segno, click per modificare, eliminazione; selezione multipla con barra delle operazioni in blocco; occorrenze delle ricorrenze marcate con l'icona ⟳ |
 
-| `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione |
+| `transfer/TransfersTable` | DataTable lazy dei trasferimenti (più recenti prima) con filtro per account (origine o destinazione), click per modificare, eliminazione; occorrenze dei trasferimenti ricorrenti marcate con l'icona ⟳, senza eliminazione |
 | `transfer/TransferFormDialog` | dialog di inserimento/modifica: data, da (preferito di default), a, importo, descrizione; avviso se origine = destinazione |
 
-| `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza: tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi". Per una nuova serie anche la modalità "Totale a rate" (vedi sotto) |
+| `recurrence/RecurrenceFormDialog` | dialog di una ricorrenza di movimenti o di trasferimenti (per una serie nuova il selettore Movimento/Trasferimento, che conserva frequenza, date, importo e descrizione già scritti; per un trasferimento "Da" e "A" al posto di account, categoria, tipo e tag): tipo, frequenza (mensile/settimanale), dal/al, account, categoria, importo, descrizione, tag, eliminazione; se aperta da un'occorrenza chiede "Tutte le occorrenze" o "Dal <data> in poi". Per una nuova serie anche la modalità "Totale a rate" (vedi sotto) |
 | `cashflow/CashflowPanel` | cashflow mensile di un anno (navigazione avanti/indietro): grafico entrate/uscite, uscite per categoria a barre impilate e tabella con netto e netto progressivo |
 | `csv/CsvPanel` | scheda "Import/Export": download CSV di movimenti e trasferimenti (tutti i membri); import per l'owner da testo incollato o file, nei formati Spesucce (movimenti/trasferimenti, come l'export), con esito ed errori per riga |
 | `audit/AuditPanel` | storico delle modifiche (scheda "Storico" delle impostazioni, per tutti i membri): tabella paginata dal più recente con quando, chi, azione, tipo di elemento e riassunto; filtro per tipo di elemento |
@@ -241,7 +241,7 @@ Chart.js calcolerebbe le barre senza disegnarle).
 ### Storico (audit log)
 `AuditPanel` legge `GET /audit` pagina per pagina. Il riassunto di ogni riga (`audit/auditFormat.ts`) si ricava
 dall'istantanea salvata dal backend: per movimenti e ricorrenze data, importo con segno, categoria, account e
-descrizione; per i trasferimenti "origine → destinazione" e importo; per anagrafiche e board il nome; per gli
+descrizione; per trasferimenti e trasferimenti ricorrenti "origine → destinazione" e importo; per anagrafiche e board il nome; per gli
 obiettivi l'ambito; per i membri lo username. I nomi di account e categorie sono quelli attuali delle anagrafiche
 ("?" se l'elemento è stato eliminato).
 
@@ -255,7 +255,7 @@ stati creati.
 
 ### Uso offline (FE-19)
 Senza rete l'app si apre, mostra i dati dell'ultimo aggiornamento in sola lettura e accetta **nuovi movimenti,
-trasferimenti e ricorrenze**, che si inviano al ritorno della rete. Il resto (modifiche, eliminazioni, impostazioni,
+trasferimenti e ricorrenze** (anche di trasferimenti), che si inviano al ritorno della rete. Il resto (modifiche, eliminazioni, impostazioni,
 statistiche non ancora viste) risponde "Sei offline: quest'operazione richiede la rete".
 
 - **Cache dell'app** (eccezione di spesucce allo stack comune, che non prevede cache nel service worker): `sw.js` è
@@ -338,6 +338,17 @@ con account, categoria, importo positivo e fine non precedente all'inizio. Apert
 eliminazione mandano `scope=ALL|FUTURE&from=<data occorrenza>`: con "dal … in poi" il backend chiude la serie il giorno
 prima e ne crea una nuova da quella data (il campo "Dal" è disabilitato). Dall'elenco si modifica sempre tutta la
 serie.
+
+### Trasferimenti ricorrenti
+Si creano da Ricorrenze con il selettore "Trasferimento" del dialog e si elencano in una tabella a parte sotto le
+ricorrenze dei movimenti (`/transfer-recurrences`, `api/transferRecurrences.ts`). Il form
+(`recurrence/transferRecurrenceForm.ts`) parte da un trasferimento mensile da oggi, senza fine, in uscita dall'account
+preferito; è completo con due account diversi, importo positivo e fine non precedente all'inizio. Le occorrenze
+arrivano da `/transfers` con `id` null e `recurrenceId`: in `TransfersTable` non si eliminano e il click emette
+`editOccurrence(recurrenceId, date)`, con cui `TransfersView` apre il dialog sulla serie e sulla data, con la stessa
+scelta "Tutte le occorrenze" / "Dal <data> in poi". Il tipo `SavedTransfer` (`transfer/transferForm.ts`) distingue i
+trasferimenti reali, gli unici che `TransferFormDialog` modifica. Offline una nuova serie va in coda con il tipo
+`transferRecurrence`.
 
 **Totale a rate.** Nel dialog di una nuova ricorrenza la modalità "Totale a rate" chiede importo totale, numero di
 rate (2–120), data della prima rata e frequenza, e mostra l'anteprima delle rate. Al salvataggio **non** nasce una

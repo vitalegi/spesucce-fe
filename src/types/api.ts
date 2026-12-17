@@ -155,8 +155,10 @@ export interface EntryPage {
   size: number
 }
 
+/** Trasferimento; le occorrenze dei trasferimenti ricorrenti hanno `id` null e `recurrenceId`. */
 export interface Transfer {
-  id: number
+  id: number | null
+  recurrenceId: number | null
   boardId: number
   date: string
   fromAccountId: number
@@ -308,6 +310,33 @@ export interface RecurrenceRequest {
   tagIds: number[]
 }
 
+/** Serie ricorrente di trasferimenti: le occorrenze compaiono tra i trasferimenti, mai tra le spese. */
+export interface TransferRecurrence {
+  id: number
+  boardId: number
+  frequency: Frequency
+  startDate: string
+  endDate: string | null
+  fromAccountId: number
+  toAccountId: number
+  amount: number
+  description: string | null
+  createdBy: string | null
+  createdAt: string
+  updatedBy: string | null
+  updatedAt: string
+}
+
+export interface TransferRecurrenceRequest {
+  frequency: Frequency
+  startDate: string
+  endDate: string | null
+  fromAccountId: number
+  toAccountId: number
+  amount: number
+  description: string | null
+}
+
 /** Mese della vista cashflow (`month` = primo giorno del mese). */
 export interface CashflowPoint {
   month: string
@@ -324,7 +353,16 @@ export interface CashflowCategoryPoint extends CashflowPoint {
 
 export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE'
 export type AuditEntityType =
-  'BOARD' | 'MEMBER' | 'ACCOUNT' | 'CATEGORY' | 'TAG' | 'ENTRY' | 'TRANSFER' | 'RECURRENCE' | 'GOAL'
+  | 'BOARD'
+  | 'MEMBER'
+  | 'ACCOUNT'
+  | 'CATEGORY'
+  | 'TAG'
+  | 'ENTRY'
+  | 'TRANSFER'
+  | 'RECURRENCE'
+  | 'TRANSFER_RECURRENCE'
+  | 'GOAL'
 
 /** Modifica registrata: `data` e' l'elemento dopo la modifica (o prima dell'eliminazione), come dalle API. */
 export interface AuditLog {
