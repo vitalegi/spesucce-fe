@@ -10,6 +10,7 @@ export const ENTITY_LABELS: Record<AuditEntityType, string> = {
   ENTRY: 'Movimento',
   TRANSFER: 'Trasferimento',
   RECURRENCE: 'Ricorrenza',
+  TRANSFER_RECURRENCE: 'Trasferimento ricorrente',
   GOAL: 'Obiettivo',
 }
 
@@ -48,6 +49,7 @@ export function describeChange(log: AuditLog, names: Names, currency: string): s
       ])
     }
     case 'TRANSFER':
+    case 'TRANSFER_RECURRENCE':
       return join([
         date ? formatDate(date) : null,
         `${names.accountName(num(d.fromAccountId))} → ${names.accountName(num(d.toAccountId))}`,

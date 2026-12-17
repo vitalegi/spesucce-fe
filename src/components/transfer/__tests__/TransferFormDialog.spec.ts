@@ -20,6 +20,7 @@ vi.mock('@/api/transfers', () => ({
 
 const SAVED: Transfer = {
   id: 8,
+  recurrenceId: null,
   boardId: 1,
   date: '2026-11-25',
   fromAccountId: 2,

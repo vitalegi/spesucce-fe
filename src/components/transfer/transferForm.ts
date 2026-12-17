@@ -1,6 +1,13 @@
 import { toIsoDate } from '@/composables/format'
 import type { Transfer, TransferRequest } from '@/types/api'
 
+/** Trasferimento salvato (non un'occorrenza di un trasferimento ricorrente): si modifica e si elimina. */
+export type SavedTransfer = Transfer & { id: number }
+
+export function isRealTransfer(transfer: Transfer): transfer is SavedTransfer {
+  return transfer.id !== null
+}
+
 export interface TransferForm {
   date: Date
   fromAccountId: number | null

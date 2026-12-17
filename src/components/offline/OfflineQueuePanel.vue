@@ -7,7 +7,12 @@ import { useAuthStore } from '@/stores/auth'
 import { useBoardsStore } from '@/stores/boards'
 import { useOfflineQueue, type QueuedKind, type QueuedOperation } from '@/stores/offlineQueue'
 import { useRegistryStore } from '@/stores/registry'
-import type { EntryRequest, RecurrenceRequest, TransferRequest } from '@/types/api'
+import type {
+  EntryRequest,
+  RecurrenceRequest,
+  TransferRecurrenceRequest,
+  TransferRequest,
+} from '@/types/api'
 
 /**
  * Operazioni della board corrente salvate offline e non ancora accettate (FE-19), di un solo tipo: da inviare o
@@ -29,11 +34,11 @@ const money = (value: number) => formatMoney(value, boards.currentBoard?.currenc
 
 /** Titolo, data e importo con il segno come negli elenchi. */
 function describe(item: QueuedOperation) {
-  if (item.kind === 'transfer') {
-    const r = item.request as TransferRequest
+  if (item.kind === 'transfer' || item.kind === 'transferRecurrence') {
+    const r = item.request as TransferRequest | TransferRecurrenceRequest
     return {
       title: `${registry.accountName(r.fromAccountId)} → ${registry.accountName(r.toAccountId)}`,
-      date: r.date,
+      date: 'date' in r ? r.date : r.startDate,
       amount: money(r.amount),
     }
   }

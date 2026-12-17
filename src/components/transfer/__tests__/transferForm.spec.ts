@@ -4,6 +4,7 @@ import type { Transfer } from '@/types/api'
 
 const TRANSFER: Transfer = {
   id: 4,
+  recurrenceId: null,
   boardId: 1,
   date: '2026-11-20',
   fromAccountId: 1,

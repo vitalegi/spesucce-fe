@@ -55,6 +55,26 @@ describe('audit format', () => {
     })
   })
 
+  describe('given a transfer recurrence change', () => {
+    describe('when it is described', () => {
+      it('then the start date, both accounts and the amount are shown', () => {
+        const text = describeChange(
+          log('TRANSFER_RECURRENCE', {
+            startDate: '2026-12-05',
+            fromAccountId: 1,
+            toAccountId: 2,
+            amount: 150,
+            description: 'quota casa',
+          }),
+          names,
+          'EUR',
+        )
+
+        expect(text).toMatch(/^05\/12\/2026 · Intesa → Contanti · 150,00\s€ · quota casa$/)
+      })
+    })
+  })
+
   describe('given registry and member changes', () => {
     describe('when they are described', () => {
       it('then the name is shown', () => {
@@ -76,6 +96,7 @@ describe('audit format', () => {
         expect(actionLabel('DELETE')).toBe('Eliminato')
         expect(entityLabel('ENTRY')).toBe('Movimento')
         expect(entityLabel('RECURRENCE')).toBe('Ricorrenza')
+        expect(entityLabel('TRANSFER_RECURRENCE')).toBe('Trasferimento ricorrente')
       })
     })
   })

@@ -125,6 +125,10 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 - **Ricorrenze** (BE-15, implementate): settimanali/mensili, data fine opzionale, occorrenze calcolate al volo (niente job né tabella
   di eccezioni); modifica "applica a tutte" o "solo questa e le future" (chiude la ricorrenza e ne crea una nuova). Le occorrenze contano come entry in elenco movimenti (fino a `to`
   o a oggi), saldi, statistiche e obiettivi.
+- **Trasferimenti ricorrenti** (implementati): stesse regole delle ricorrenze (settimanali/mensili, fine opzionale,
+  modifica ALL/FUTURE) in una tabella separata `transfer_recurrence`, così non finiscono mai tra le spese; le occorrenze
+  contano come trasferimenti (elenco trasferimenti, saldi, statistiche per account, obiettivi), non in statistiche di
+  spesa e cashflow. Nel frontend si gestiscono dalla sezione Ricorrenze.
 - **Cashflow** (BE-16, implementato): una entry esistente si spalma su N mesi (`cashflowMonths`, 2–120) nella sola
   vista `/cashflow`; statistiche e obiettivi usano l'importo intero.
 - **Audit log** (BE-17, implementato): ogni scrittura registra autore, azione e istantanea JSON; leggibile dai membri.
@@ -148,7 +152,7 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
 - Dove/come mostrare lo stato degli obiettivi nelle board multi-utente (FE-11): ipotesi per account, visibile a tutti,
   evidenziando l'account preferito.
 - Valuta: sulla board (attuale) o EUR fisso.
-- Rimandati: trasferimenti ricorrenti, notifiche di sforamento obiettivo, allegati/scontrini.
+- Rimandati: notifiche di sforamento obiettivo, allegati/scontrini.
 
 ## 6. Stato delle issue
 
@@ -157,13 +161,13 @@ Spesucce segue lo **stack standard** e l'**architettura comune** delle applicazi
   BE-07 categorie, BE-08 tag, BE-09 entry, BE-10 operazioni in blocco, BE-11 trasferimenti, BE-12 saldi e statistiche,
   BE-13 obiettivi, BE-14 stato obiettivi, BE-15 ricorrenze, BE-16 cashflow, BE-17 audit log, BE-18 import/export CSV,
   BE-20 account chiusi e categorie archiviate, BE-23 bulk su tag e descrizione, BE-24 funzionalità per board.
-  283 test verdi.
+  309 test verdi.
 - Frontend: FE-01 setup, FE-02 autenticazione, FE-03 layout e navigazione, FE-04 board e membri,
   FE-05 account/categorie/tag, FE-06 inserimento entry, FE-07 tabella entry, FE-08 operazioni in blocco,
   FE-09 trasferimenti, FE-10 statistiche e grafici, FE-11 obiettivi, FE-12 ricorrenze, FE-13 cashflow,
   FE-14 storico (audit log), FE-15 import/export CSV, FE-16 account chiusi e categorie archiviate, FE-20 grafici
   senza sfarfallio, FE-21 bulk su tag e descrizione, FE-24 funzionalità per board, migrazione a Nuxt UI e vue-kit, FE-22 ordinamento su mobile, FE-25 Ricorrenze come sezione, FE-26 uscite per categoria a ciambella, FE-27 andamento
-  delle uscite per categoria, FE-19 uso offline (cache dell'app, coda delle nuove operazioni). 227 test verdi
+  delle uscite per categoria, FE-19 uso offline (cache dell'app, coda delle nuove operazioni). 279 test verdi
   (i test di login e client API sono passati in vue-kit).
 - Documentazione `docs/` in entrambi i repository; CI GitHub Actions verde.
 

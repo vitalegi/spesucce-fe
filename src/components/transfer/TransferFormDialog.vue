@@ -16,12 +16,13 @@ import {
   isComplete,
   toRequest,
   type TransferForm,
+  type SavedTransfer,
 } from './transferForm'
 import type { Transfer } from '@/types/api'
 
 const props = defineProps<{
   visible: boolean
-  transfer: Transfer | null
+  transfer: SavedTransfer | null
   /** trasferimento in coda offline da correggere (FE-19) */
   queued?: QueuedOperation<'transfer'> | null
 }>()

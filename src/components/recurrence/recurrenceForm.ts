@@ -95,7 +95,9 @@ export function toRequest(form: RecurrenceForm): RecurrenceRequest {
 }
 
 /** "Ogni mese dal 05/06/2026", "Ogni settimana dal 05/06/2026 al 31/12/2026". */
-export function describeRecurrence(recurrence: Recurrence): string {
+export function describeRecurrence(
+  recurrence: Pick<Recurrence, 'frequency' | 'startDate' | 'endDate'>,
+): string {
   const every = recurrence.frequency === 'MONTHLY' ? 'Ogni mese' : 'Ogni settimana'
   const end = recurrence.endDate ? ` al ${formatDate(recurrence.endDate)}` : ''
   return `${every} dal ${formatDate(recurrence.startDate)}${end}`
