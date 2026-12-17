@@ -295,10 +295,15 @@ statistiche non ancora viste) risponde "Sei offline: quest'operazione richiede l
 L'app è pensata anche per l'uso da telefono e come PWA installata (`viewport-fit=cover`, `apple-mobile-web-app-*`).
 Le regole globali sono in `assets/main.css`, la soglia è 768px:
 - navigazione: sezioni nella barra in basso (`BottomNav`), barra in alto fissa con margine per la safe area;
+- la barra in alto non supera mai la larghezza dello schermo (se la supera, Safari rimpicciolisce tutta la pagina): il
+  `BoardSwitcher` si stringe e tronca il nome, le icone restano fisse; sotto i 360px il titolo "Spesucce" sparisce;
+  tra 769 e 1279px le sezioni mostrano solo l'icona (etichetta nel `title` e per i lettori di schermo);
 - il pulsante principale delle pagine ("Nuovo" in Movimenti, Trasferimenti e Ricorrenze, classe `fab-mobile`) diventa
   un pulsante flottante sopra la barra in basso; il contenuto ha un margine inferiore per non finirci sotto;
 - tabelle di movimenti, trasferimenti e ricorrenze: su mobile le colonne (`desktop-col`) lasciano il posto a una riga
-  compatta (`mobile-col`: descrizione e importo, sotto data · categoria · account); le altre tabelle scorrono in
+  compatta (`mobile-col`: descrizione e importo, sotto data · categoria · account); `MOBILE_TABLE_UI` in
+  `common/table.ts` toglie `whitespace-nowrap` e riduce i margini delle celle, così la riga compatta sta nello
+  schermo invece di allargare la tabella; le altre tabelle scorrono in
   orizzontale dentro un contenitore, mai la pagina;
 - ordinamento dei movimenti su mobile (FE-22): le intestazioni delle colonne sono nascoste, quindi sopra la tabella
   c'è "Ordina per" (Data, Importo, Descrizione, Tag) con un pulsante a sola icona per la direzione (crescente/decrescente, nome accessibile nell'`aria-label`). Usa lo stesso stato della

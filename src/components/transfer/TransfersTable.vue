@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MOBILE_TABLE_UI } from '@/components/common/table'
 import { toOptions } from '@/composables/options'
 import type { TableRow } from '@nuxt/ui'
 import TablePager from '@/components/common/TablePager.vue'
@@ -108,6 +109,7 @@ defineExpose({ accountId, reload, remove })
     data-testid="transfers-table"
     :on-select="(_e: Event, row: TableRow<Transfer>) => emit('edit', row.original)"
     class="clickable-rows"
+    :ui="MOBILE_TABLE_UI"
     :columns="[
       {
         id: 'c1',
