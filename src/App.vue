@@ -109,7 +109,9 @@ function logout() {
           :key="section.key"
           :to="section.to"
           :label="section.label"
+          :title="section.label"
           :icon="section.icon"
+          class="section-btn"
           :color="active === section.key ? 'primary' : 'neutral'"
           variant="ghost"
           :aria-current="active === section.key ? 'page' : undefined"
@@ -117,9 +119,11 @@ function logout() {
         <UButton
           :to="{ name: 'boards' }"
           label="Board"
+          title="Board"
           icon="i-lucide-layout-grid"
           color="neutral"
           variant="ghost"
+          class="section-btn"
         />
       </nav>
       <div class="end">
@@ -192,6 +196,7 @@ function logout() {
 }
 
 .app-title {
+  flex-shrink: 0;
   font-weight: 700;
   font-size: 1.15rem;
   padding: 0 0.5rem;
@@ -203,6 +208,8 @@ function logout() {
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem;
+  /* su schermi medi le voci vanno a capo invece di spingere fuori le icone di destra */
+  min-width: 0;
 }
 
 .end {
@@ -210,6 +217,12 @@ function logout() {
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;
+  /* la barra non deve mai superare lo schermo: si stringe il selettore della board (nome troncato), non le icone */
+  min-width: 0;
+}
+
+.end > :not(.board-switcher) {
+  flex-shrink: 0;
 }
 
 .container {
@@ -232,12 +245,42 @@ function logout() {
     display: inline-flex;
   }
 
+  .end {
+    gap: 0.25rem;
+  }
+
   .container {
     padding-top: 0.75rem;
   }
 
   .container.with-bottom-nav {
     padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 5rem);
+  }
+}
+
+/* desktop: le icone di destra hanno sempre il loro spazio, sono le voci delle sezioni ad andare a capo */
+@media (min-width: 769px) {
+  .end {
+    flex-shrink: 0;
+  }
+}
+
+/* schermi medi (tablet): le sezioni restano su una riga con le sole icone; il nome resta per gli screen reader */
+@media (min-width: 769px) and (max-width: 1279px) {
+  .section-btn :deep(span:not(.iconify)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* telefoni molto stretti (320 px): il titolo lascia spazio al selettore e alle icone */
+@media (max-width: 359px) {
+  .app-title {
+    display: none;
   }
 }
 </style>

@@ -33,10 +33,10 @@ defineExpose({ onChange })
     placeholder="Seleziona board"
     aria-label="Board corrente"
     data-testid="board-switcher"
-    class="min-w-32"
+    class="board-switcher min-w-0 sm:min-w-32 max-w-60"
     @update:model-value="(id: number) => onChange(id)"
   >
-    <template #leading>
+    <template v-if="store.currentBoard?.color" #leading>
       <BoardColorDot :color="store.currentBoard?.color" />
     </template>
     <template #item-leading="{ item }">
