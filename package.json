@@ -29,7 +29,7 @@
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.168",
     "@tsconfig/node24": "^24.0.6",
-    "@types/jsdom": "^28.0.3",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.5",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/eslint-plugin": "^1.6.28",
